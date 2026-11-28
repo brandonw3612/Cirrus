@@ -119,8 +119,8 @@
                     </layout:Row>
                     <controls:GlidySlider
                         x:Name="TimelineSlider"
-                        Height="16"
-                        Margin="-4,0"
+                        Height="16" Margin="-4,0"
+                        ForegroundColor="#FFFFFFFF" BackgroundColor="#3FFFFFFF"
                         communityAnimations:Implicit.Animations="{StaticResource LayoutTransition}"
                         Maximum="{x:Bind ViewModel.PlaybackServiceBridge.DurationMilliseconds, Mode=OneWay}"
                         Minimum="0"
@@ -274,10 +274,11 @@
                             </communityControls:SwitchPresenter>
                             <Button.Flyout>
                                 <Flyout FlyoutPresenterStyle="{ThemeResource TransparentFlyoutPresenterStyle}" Placement="TopEdgeAlignedRight">
-                                    <Border Background="{ThemeResource SystemControlAcrylicElementBrush}">
+                                    <Border Background="Transparent">
                                         <controls:GlidySlider
                                             Width="160"
                                             Height="16"
+                                            ForegroundColor="#FFFFFFFF" BackgroundColor="#3FFFFFFF"
                                             AnimationScaleFactor="1"
                                             CornerRadius="8"
                                             Maximum="1"
