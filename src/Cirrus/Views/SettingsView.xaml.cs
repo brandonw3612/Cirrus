@@ -48,6 +48,7 @@ public sealed partial class SettingsView
                     {
                         Command = new RelayCommandEx<ScrollViewer, ScrollViewerViewChangedEventArgs>((sender, _) =>
                         {
+                            if (sender is null) return;
                             UpdateHeaders(sender.VerticalOffset);
                         }) 
                     }

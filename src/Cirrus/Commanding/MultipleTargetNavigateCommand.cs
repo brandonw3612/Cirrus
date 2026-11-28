@@ -14,8 +14,9 @@ public sealed partial class MultipleTargetNavigateCommand : CommandWrapper
     {
         InnerCommand = new RelayCommandEx<FrameworkElement, TappedRoutedEventArgs>(static (sender, args) =>
         {
-            if (sender.DataContext is not IEnumerable enumerableContext ||
-                enumerableContext.OfType<INavigatiable>().ToArray() is not { Length: > 0 } targets) return;
+            if (sender?.DataContext is not IEnumerable enumerableContext ||
+                enumerableContext.OfType<INavigatiable>().ToArray() is not { Length: > 0 } targets ||
+                args is null) return;
             if (targets is { Length: 1 })
             {
                 NavigateCommand.Instance.Execute(targets[0]);

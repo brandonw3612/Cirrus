@@ -65,6 +65,7 @@ public sealed partial class PlaylistDetailView
                     {
                         Command = new RelayCommandEx<ScrollViewer, ScrollViewerViewChangedEventArgs>((sender, _) =>
                         {
+                            if (sender is null) return;
                             UpdateHeaders(sender.VerticalOffset);
                         }) 
                     }

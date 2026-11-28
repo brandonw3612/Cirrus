@@ -18,7 +18,8 @@ public sealed partial class TrackSourceNavigateCommand : CommandWrapper
     {
         InnerCommand = new RelayCommandEx<FrameworkElement, TappedRoutedEventArgs>(static (sender, args) =>
         {
-            if (sender.DataContext is not OnlineTrack track) return;
+            if (sender?.DataContext is not OnlineTrack track ||
+                args is null) return;
             new MenuFlyout
             {
                 MenuFlyoutPresenterStyle = new(typeof(MenuFlyoutPresenter))

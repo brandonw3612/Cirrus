@@ -279,7 +279,11 @@ public partial class SettingsViewModel : ViewModel
     private static RelayCommandEx<FrameworkElement, RoutedEventArgs>? _showAttachedFlyoutCommand;
 
     public RelayCommandEx<FrameworkElement, RoutedEventArgs> ShowAttachedFlyoutCommand => _showAttachedFlyoutCommand ??=
-        new((sender, _) => { FlyoutBase.GetAttachedFlyout(sender).ShowAt(sender); });
+        new((sender, _) =>
+        {
+            if (sender is null) return;
+            FlyoutBase.GetAttachedFlyout(sender).ShowAt(sender);
+        });
 
     [RelayCommand]
     private async Task ConnectLastFmAsync()

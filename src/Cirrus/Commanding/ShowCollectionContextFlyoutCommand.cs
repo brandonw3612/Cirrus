@@ -24,6 +24,7 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
     {
         InnerCommand = new RelayCommandEx<FrameworkElement, object>(static (sender, args) =>
             {
+                if (sender is null || args is null) return;
                 if (!GetPosition(args, sender, out var position))
                 {
                     position = new(0, 0);

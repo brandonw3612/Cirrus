@@ -16,19 +16,19 @@ public sealed partial class RelayCommandEx<TSender, TEventArgs> : IRelayCommand,
     /// <summary>
     ///     The optional action to invoke when <see cref="CanExecute" /> is used.
     /// </summary>
-    private readonly Func<TSender, TEventArgs, bool>? _canExecute;
+    private readonly Func<TSender?, TEventArgs?, bool>? _canExecute;
 
     /// <summary>
     ///     The <see cref="Action" /> to invoke when <see cref="Execute" /> is used.
     /// </summary>
-    private readonly Action<TSender, TEventArgs> _execute;
+    private readonly Action<TSender?, TEventArgs?> _execute;
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="RelayCommand" /> class that can always execute.
     /// </summary>
     /// <param name="execute">The execution logic.</param>
     /// <exception cref="System.ArgumentNullException">Thrown if <paramref name="execute" /> is <see langword="null" />.</exception>
-    public RelayCommandEx(Action<TSender, TEventArgs> execute)
+    public RelayCommandEx(Action<TSender?, TEventArgs?> execute)
     {
         _execute = execute ?? throw new ArgumentNullException(nameof(execute));
     }
@@ -42,7 +42,7 @@ public sealed partial class RelayCommandEx<TSender, TEventArgs> : IRelayCommand,
     ///     Thrown if <paramref name="execute" /> or <paramref name="canExecute" />
     ///     are <see langword="null" />.
     /// </exception>
-    public RelayCommandEx(Action<TSender, TEventArgs>? execute, Func<TSender, TEventArgs, bool>? canExecute)
+    public RelayCommandEx(Action<TSender?, TEventArgs?>? execute, Func<TSender?, TEventArgs?, bool>? canExecute)
     {
         _execute = execute ?? throw new ArgumentNullException(nameof(execute));
         _canExecute = canExecute ?? throw new ArgumentNullException(nameof(canExecute));
@@ -62,15 +62,20 @@ public sealed partial class RelayCommandEx<TSender, TEventArgs> : IRelayCommand,
     public bool CanExecute(object? parameter)
     {
         if (parameter is not ValueTuple<object, object> composedParameter) return false;
-        if (composedParameter.Item1 is not TSender sender || composedParameter.Item2 is not TEventArgs args)
+        var (sender, args) = composedParameter;
+        if (sender is not null && sender is not TSender)
             return false;
-        return _canExecute?.Invoke(sender, args) != false;
+        if (args is not null && args is not TEventArgs)
+            return false;
+        return _canExecute?.Invoke((TSender?)sender, (TEventArgs?)args) != false;
     }
 
     public void Execute(object? parameter)
     {
         if (parameter is not ValueTuple<object, object> composedParameter) return;
-        if (composedParameter.Item1 is not TSender sender || composedParameter.Item2 is not TEventArgs args) return;
-        _execute(sender, args);
+        var (sender, args) = composedParameter;
+        if (sender is not null && sender is not TSender) return;
+        if (args is not null && args is not TEventArgs) return;
+        _execute((TSender?)sender, (TEventArgs?)args);
     }
 }

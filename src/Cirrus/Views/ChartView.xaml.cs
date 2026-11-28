@@ -57,6 +57,7 @@ public sealed partial class ChartView
                     {
                         Command = new RelayCommandEx<ScrollViewer, ScrollViewerViewChangedEventArgs>((sender, _) =>
                         {
+                            if (sender is null) return;
                             UpdateHeaders(sender.VerticalOffset);
                         })
                     }

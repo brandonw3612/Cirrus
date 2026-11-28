@@ -30,6 +30,7 @@ public sealed partial class ShowTrackContextFlyoutCommand : CommandWrapper
     {
         InnerCommand = new RelayCommandEx<FrameworkElement, object>((sender, args) =>
         {
+            if (sender is null || args is null) return;
             if (!GetPosition(args, sender, out var position))
             {
                 position = new(0, 0);

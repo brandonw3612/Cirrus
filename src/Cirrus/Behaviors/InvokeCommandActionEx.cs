@@ -51,7 +51,7 @@ public sealed class InvokeCommandActionEx : DependencyObject, IAction
     /// </param>
     /// <param name="parameter">The value of this parameter is determined by the caller.</param>
     /// <returns>True if the command is successfully executed; else false.</returns>
-    public object Execute(object sender, object parameter)
+    public object Execute(object? sender, object? parameter)
     {
         var realCommand = Command switch
         {
@@ -73,9 +73,13 @@ public sealed class InvokeCommandActionEx : DependencyObject, IAction
                 {
                     var typeArguments = realCommand.GetType().GetGenericArguments();
                     if (typeArguments.Length != 2) return false;
-                    if (sender.GetType() != typeArguments[0] && !sender.GetType().IsAssignableTo(typeArguments[0]))
+                    if (sender is not null &&
+                        sender.GetType() != typeArguments[0] &&
+                        !sender.GetType().IsAssignableTo(typeArguments[0]))
                         return false;
-                    if (parameter.GetType() != typeArguments[1] && !parameter.GetType().IsAssignableTo(typeArguments[1]))
+                    if (parameter is not null &&
+                        parameter.GetType() != typeArguments[1] &&
+                        !parameter.GetType().IsAssignableTo(typeArguments[1]))
                         return false;
                     object composedArgument = (sender, parameter);
                     if (!realCommand.CanExecute(composedArgument)) return false;
