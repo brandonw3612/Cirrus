@@ -1,8 +1,6 @@
 using Windows.Foundation;
 using Windows.UI;
-using Cirrus.Behaviors;
 using Cirrus.Extensions;
-using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.WinUI;
 using Microsoft.UI.Composition;
 using Microsoft.UI.Input;
@@ -63,6 +61,26 @@ public sealed partial class GlidySlider : RangeBase
         DependencyProperty.Register(nameof(UpdateOnInteraction), typeof(bool), typeof(GlidySlider),
             new PropertyMetadata(false));
 
+    public Color BackgroundColor
+    {
+        get => (Color)GetValue(BackgroundColorProperty);
+        set => SetValue(BackgroundColorProperty, value);
+    }
+
+    public static readonly DependencyProperty BackgroundColorProperty =
+        DependencyProperty.Register(nameof(BackgroundColor), typeof(Color), typeof(GlidySlider),
+            new PropertyMetadata(Color.FromArgb(0x3F, 0x50, 0x50, 0x50), OnBackgroundColorChanged));
+
+    public Color ForegroundColor
+    {
+        get => (Color)GetValue(ForegroundColorProperty);
+        set => SetValue(ForegroundColorProperty, value);
+    }
+
+    public static readonly DependencyProperty ForegroundColorProperty =
+        DependencyProperty.Register(nameof(ForegroundColor), typeof(Color), typeof(GlidySlider),
+            new PropertyMetadata(Color.FromArgb(0xBF, 0xFF, 0xFF, 0xFF), OnForegroundColorChanged));
+
     private static void OnOrientationChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is not GlidySlider { _foregroundVisual: { } foregroundVisual } slider ||
@@ -118,12 +136,24 @@ public sealed partial class GlidySlider : RangeBase
         clipGeometry.Size = new((float)unfocusedWidth, (float)unfocusedHeight);
         clipGeometry.CornerRadius = new(cornerRadius);
     }
+
+    private static void OnBackgroundColorChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not GlidySlider { _backgroundBrush: { } backgroundBrush } ||
+            e.NewValue is not Color newColor) return;
+        backgroundBrush.Color = newColor;
+    }
+
+    private static void OnForegroundColorChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is not GlidySlider { _foregroundBrush: { } foregroundBrush } ||
+            e.NewValue is not Color newColor) return;
+        foregroundBrush.Color = newColor;
+    }
     
     public GlidySlider()
     {
         DefaultStyleKey = typeof(GlidySlider);
-        this.AttachEventTriggerBehaviorToCommand<FrameworkElement, ActualThemeChangedEventTriggerBehavior>
-            (ThemeChangedCommand);
     }
 
     protected override Size MeasureOverride(Size availableSize)
@@ -154,19 +184,6 @@ public sealed partial class GlidySlider : RangeBase
         _clipGeometry.Size = new(unfocusedWidth, unfocusedHeight);
         (GetTemplateChild("RootBorder") as Border)?.Arrange(new(new(0f, 0f), finalSize));
         return finalSize;
-    }
-    
-    [RelayCommand]
-    private void OnThemeChanged()
-    {
-        if (_backgroundBrush is null || _foregroundBrush is null) return;
-        _backgroundBrush.Color = ActualTheme is ElementTheme.Light
-            ? Color.FromArgb(0x3F, 0xBF, 0xBF, 0xBF)
-            : Color.FromArgb(0x3F, 0x50, 0x50, 0x50);
-        _foregroundBrush.Color = ActualTheme is ElementTheme.Light
-            ? Color.FromArgb(0xBF, 0x7F, 0x7F, 0x7F)
-            : Color.FromArgb(0xBF, 0xFF, 0xFF, 0xFF);
-
     }
 
     protected override void OnApplyTemplate()
@@ -201,11 +218,7 @@ public sealed partial class GlidySlider : RangeBase
                     [
                         _compositor.BuildSpriteVisual(
                             relativeSizeAdjustment: new(1f, 1f),
-                            brush: _compositor.BuildColorBrush(out _backgroundBrush,
-                                ActualTheme is ElementTheme.Light
-                                    ? Color.FromArgb(0x3F, 0xBF, 0xBF, 0xBF)
-                                    : Color.FromArgb(0x3F, 0x50, 0x50, 0x50)
-                            )
+                            brush: _compositor.BuildColorBrush(out _backgroundBrush, BackgroundColor)
                         ),
                         _compositor.BuildSpriteVisual(out _foregroundVisual,
                             relativeSizeAdjustment: Orientation is Orientation.Horizontal
@@ -214,11 +227,7 @@ public sealed partial class GlidySlider : RangeBase
                             relativeOffsetAdjustment: Orientation is Orientation.Horizontal
                                 ? new(0f, 0f, 0f)
                                 : new(0f, 1f - ratio, 0f),
-                            brush: _compositor.BuildColorBrush(out _foregroundBrush,
-                                ActualTheme is ElementTheme.Light
-                                    ? Color.FromArgb(0xBF, 0x7F, 0x7F, 0x7F)
-                                    : Color.FromArgb(0xBF, 0xFF, 0xFF, 0xFF)
-                            ),
+                            brush: _compositor.BuildColorBrush(out _foregroundBrush, ForegroundColor),
                             opacity: 0.5f
                         )
                     ],

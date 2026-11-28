@@ -2,7 +2,19 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:Cirrus.Controls">
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Default">
+            <Color x:Key="GlidySliderBackgroundColor">#3F505050</Color>
+            <Color x:Key="GlidySliderForegroundColor">#BFFFFFFF</Color>
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+            <Color x:Key="GlidySliderBackgroundColor">#3FBFBFBF</Color>
+            <Color x:Key="GlidySliderForegroundColor">#BF7F7F7F</Color>
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
     <Style TargetType="local:GlidySlider">
+        <Setter Property="BackgroundColor" Value="{ThemeResource GlidySliderBackgroundColor}" />
+        <Setter Property="ForegroundColor" Value="{ThemeResource GlidySliderForegroundColor}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="local:GlidySlider">
