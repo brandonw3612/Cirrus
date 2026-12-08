@@ -11,7 +11,7 @@
     <PropertyGroup>
         <Platforms>x64;ARM64</Platforms>
         <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
-        <OutputPath>../../build/Cirrus/$(Configuration)</OutputPath>
+        <OutputPath>../../../build/windows/Cirrus/$(Configuration)</OutputPath>
         <Configurations>Debug;Release</Configurations>
     </PropertyGroup>
 
@@ -37,7 +37,7 @@
         <StripSymbols>false</StripSymbols>
         <SetSymbols>true</SetSymbols>
         <PublishProfile>win-$(Platform).pubxml</PublishProfile>
-        <AppxPackageDir>../../packages</AppxPackageDir>
+        <AppxPackageDir>../../../packages</AppxPackageDir>
     </PropertyGroup>
 
     <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
@@ -57,11 +57,12 @@
 	</ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Cirrus.Data\Cirrus.Data.csproj" />
-        <ProjectReference Include="..\Cirrus.Models\Cirrus.Models.csproj" />
-        <ProjectReference Include="..\Cirrus.Network\Cirrus.Network.csproj" />
-        <ProjectReference Include="..\Cirrus.Playback\Cirrus.Playback.csproj" />
-        <ProjectReference Include="..\Cirrus.SourceGenerators\Cirrus.SourceGenerators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+        <ProjectReference Include="..\..\shared\Cirrus.Data\Cirrus.Data.csproj" />
+        <ProjectReference Include="..\..\shared\Cirrus.Models\Cirrus.Models.csproj" />
+        <ProjectReference Include="..\..\shared\Cirrus.Network\Cirrus.Network.csproj" />
+        <ProjectReference Include="..\..\shared\Cirrus.Playback\Cirrus.Playback.csproj" />
+        <ProjectReference Include="..\..\shared\Cirrus.SourceGenerators\Cirrus.SourceGenerators.csproj"
+                          OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     </ItemGroup>
 
     <ItemGroup>

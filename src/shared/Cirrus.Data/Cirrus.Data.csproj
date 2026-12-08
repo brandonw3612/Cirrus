@@ -7,21 +7,26 @@
         <LangVersion>latest</LangVersion>
         <Platforms>AnyCPU</Platforms>
     </PropertyGroup>
-    
+
     <PropertyGroup>
         <IsAotCompatible>true</IsAotCompatible>
-        <OutputPath>../../build/Cirrus.Network/$(Configuration)</OutputPath>
+        <OutputPath>../../../build/shared/Cirrus.Data/$(Configuration)</OutputPath>
         <Configurations>Debug;Release</Configurations>
     </PropertyGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Cirrus.Models\Cirrus.Models.csproj" />
+        <AdditionalFiles Include="SQL/**/*.sql" />
+        <CompilerVisibleProperty Include="MSBuildProjectDirectory" />
+    </ItemGroup>
+    
+    <ItemGroup>
         <ProjectReference Include="..\Cirrus.Base\Cirrus.Base.csproj" />
+        <ProjectReference Include="..\Cirrus.Models\Cirrus.Models.csproj" />
         <ProjectReference Include="..\Cirrus.SourceGenerators\Cirrus.SourceGenerators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
     </ItemGroup>
-
+    
     <ItemGroup>
-        <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
+        <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.14" />
     </ItemGroup>
-
+    
 </Project>

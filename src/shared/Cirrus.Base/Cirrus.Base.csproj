@@ -10,7 +10,7 @@
 
     <PropertyGroup>
         <IsAotCompatible>true</IsAotCompatible>
-        <OutputPath>../../build/Cirrus.Base/$(Configuration)</OutputPath>
+        <OutputPath>../../../build/shared/Cirrus.Base/$(Configuration)</OutputPath>
         <Configurations>Debug;Release</Configurations>
     </PropertyGroup>
 

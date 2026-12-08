@@ -15,7 +15,7 @@
     </PropertyGroup>
     
     <PropertyGroup>
-        <OutputPath>../../build/Cirrus.SourceGenerators/$(Configuration)</OutputPath>
+        <OutputPath>../../../build/shared/Cirrus.SourceGenerators/$(Configuration)</OutputPath>
         <Configurations>Debug;Release</Configurations>
     </PropertyGroup>
 
