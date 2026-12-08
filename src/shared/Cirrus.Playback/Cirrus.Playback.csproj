@@ -1,40 +1,19 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <TargetFrameworks>net10.0;net10.0-windows10.0.26100.0</TargetFrameworks>
+        <TargetFramework>net10.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <LangVersion>latest</LangVersion>
+        <Platforms>AnyCPU</Platforms>
     </PropertyGroup>
     
     <PropertyGroup>
         <IsAotCompatible>true</IsAotCompatible>
-        <Platforms>x64;ARM64</Platforms>
-        <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
         <OutputPath>../../../build/shared/Cirrus.Playback/$(Configuration)</OutputPath>
         <Configurations>Debug;Release</Configurations>
     </PropertyGroup>
-
-    <PropertyGroup Condition="'$(TargetFramework.Contains(windows))'">
-        <WindowsSdkPackageVersion>10.0.26100.84</WindowsSdkPackageVersion>
-        <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
-        <UseWinUI>true</UseWinUI>
-        <EnablePreviewMsixTooling>true</EnablePreviewMsixTooling>
-        <GenerateLibraryLayout>true</GenerateLibraryLayout>
-    </PropertyGroup>
-
-    <ItemGroup>
-        <Compile Remove="PlatformSpecific/**/*" />
-    </ItemGroup>
-
-    <ItemGroup Condition="'$(TargetFramework.Contains(windows))'">
-        <Compile Include="PlatformSpecific/Windows/**/*" />
-    </ItemGroup>
     
-    <PropertyGroup Condition="'$(TargetFramework.Contains(windows))' AND $([MSBuild]::IsOSPlatform('OSX'))">
-        <EnableWindowsTargeting>True</EnableWindowsTargeting>
-    </PropertyGroup>
-
     <ItemGroup>
         <ProjectReference Include="..\Cirrus.Models\Cirrus.Models.csproj" />
         <ProjectReference Include="..\Cirrus.Base\Cirrus.Base.csproj" />
@@ -44,12 +23,8 @@
     <ItemGroup>
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
         <PackageReference Include="DynamicData" Version="9.5.0" />
+        <PackageReference Include="SoundFlow" Version="1.4.2" />
         <PackageReference Include="System.Reactive" Version="7.0.0" />
-    </ItemGroup>
-
-    <ItemGroup Condition="'$(TargetFramework)' == 'net10.0-windows10.0.26100.0'">
-      <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2957" />
-      <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
     </ItemGroup>
     
 </Project>

@@ -9,12 +9,13 @@
     <Project Path="src/shared/Cirrus.Data/Cirrus.Data.csproj" />
     <Project Path="src/shared/Cirrus.Models/Cirrus.Models.csproj" />
     <Project Path="src/shared/Cirrus.Network/Cirrus.Network.csproj" />
-    <Project Path="src/shared/Cirrus.Playback/Cirrus.Playback.csproj">
+    <Project Path="src/shared/Cirrus.Playback/Cirrus.Playback.csproj" />
+  </Folder>
+  <Folder Name="/windows/">
+    <Project Path="src/windows/Cirrus.Playback.Windows/Cirrus.Playback.Windows.csproj">
       <Platform Solution="*|ARM64" Project="ARM64" />
       <Platform Solution="*|x64" Project="x64" />
     </Project>
-  </Folder>
-  <Folder Name="/windows/">
     <Project Path="src/windows/Cirrus/Cirrus.csproj">
       <Platform Solution="*|ARM64" Project="ARM64" />
       <Platform Solution="*|x64" Project="x64" />
