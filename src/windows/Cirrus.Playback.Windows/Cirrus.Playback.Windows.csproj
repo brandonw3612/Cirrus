@@ -1,0 +1,36 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <LangVersion>latest</LangVersion>
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <IsAotCompatible>true</IsAotCompatible>
+        <Platforms>x64;ARM64</Platforms>
+        <RuntimeIdentifiers>win-x64;win-arm64</RuntimeIdentifiers>
+        <OutputPath>../../../build/windows/Cirrus.Playback.Windows/$(Configuration)</OutputPath>
+        <Configurations>Debug;Release</Configurations>
+    </PropertyGroup>
+    
+    <PropertyGroup Condition="'$(TargetFramework.Contains(windows))'">
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <WindowsSdkPackageVersion>10.0.26100.84</WindowsSdkPackageVersion>
+        <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
+        <UseWinUI>true</UseWinUI>
+        <EnablePreviewMsixTooling>true</EnablePreviewMsixTooling>
+        <GenerateLibraryLayout>true</GenerateLibraryLayout>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\..\shared\Cirrus.Playback\Cirrus.Playback.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2957" />
+        <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
+    </ItemGroup>
+    
+</Project>

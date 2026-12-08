@@ -1,18 +1,21 @@
-﻿using Cirrus.Base.Services;
-using Cirrus.Base.Services.Abstract;
+﻿using Cirrus.Base.Services.Abstract;
+using Cirrus.Base.Services;
 using Cirrus.Data;
-using Cirrus.LiveModels;
 using Cirrus.Network;
-using Cirrus.Playback.PlaybackServices;
 using Cirrus.Playback.Primitives;
+using Cirrus.Playback.Windows.Codecs;
+using Cirrus.Playback.Windows.Devices;
+using Cirrus.Playback.Windows.SystemMediaControls;
+using Cirrus.Playback.X;
 using Cirrus.Services;
 using Cirrus.Utilities;
 using Cirrus.Views;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
+using SoundFlow.Interfaces;
 using Windows.Storage;
 
 namespace Cirrus;
@@ -30,9 +33,15 @@ public sealed partial class App
             col.AddSingleton<IPreferenceAccessService, PreferenceAccessService>()
                 .AddSingleton<ILocalizationService, LocalizationService>()
                 .AddSingleton<ISynchronizationContextService>(new SynchronizationContextService(SynchronizationContext.Current!))
-                .AddSingleton<IPlaybackService<ulong>, SerenadePlaybackService>()
-                .AddSingleton<IConfigurationService, ConfigurationService>()
                 .AddSingleton<IScrobbleService, LastFmService>()
+                // Codec factory using Windows Media Foundation.
+                .AddSingleton<ICodecFactory, MediaFoundationCodecFactory>()
+                // Media player service via SMTC.
+                .AddSingleton<ISystemMediaControlsService<ulong>, WindowsSystemMediaControlsService>()
+                // Audio device monitor.
+                .AddSingleton<ISystemAudioDeviceMonitor, WindowsSystemAudioDeviceMonitor>()
+                .AddSingleton<IPlaybackService<ulong>, NocturnePlaybackService>()
+                .AddSingleton<IConfigurationService, ConfigurationService>()
                 .AddSingleton<ICacheService>(new SqliteCacheService(ApplicationData.Current.LocalCacheFolder.Path))
         // .AddSingleton<ISoftwareUpdateService, SoftwareUpdateService>()
         // .RegisterHttpClientForConsumerService<SoftwareUpdateService>()
@@ -40,8 +49,6 @@ public sealed partial class App
         if (UserPreferenceService.GetService() is { } userPreferenceService)
             Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride =
                 LanguageUtility.GetSupportedSystemLanguage(userPreferenceService.General.DisplayLanguage);
-        if (ICacheService.GetService() is { } cacheService)
-            Task.Run(async () => await cacheService.InitializeAsync());
     }
 
     protected override async void OnLaunched(LaunchActivatedEventArgs args)
@@ -84,9 +91,16 @@ public sealed partial class App
         CurrentAccount = await NeteaseAccount.LoadAsync();
         MainWindow = new MainWindow();
         MainWindow.Activate();
-        if (ServicesProvider.GetService<IPlaybackService<ulong>>() is SerenadePlaybackService playbackService)
+        if (ICacheService.GetService() is { } cacheService)
         {
-            playbackService.InitializeSystemMediaTransportControls(MainWindow);
+            await cacheService.InitializeAsync();
+        } 
+        if (ServicesProvider.GetService<ISystemMediaControlsService<ulong>>() is WindowsSystemMediaControlsService smtc)
+        {
+            smtc.Initialize(MainWindow);
+        }
+        if (ServicesProvider.GetService<IPlaybackService<ulong>>() is NocturnePlaybackService playbackService)
+        {
             await playbackService.InitializeAsync();
         }
     }

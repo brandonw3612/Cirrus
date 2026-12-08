@@ -63,6 +63,7 @@
         <ProjectReference Include="..\..\shared\Cirrus.Playback\Cirrus.Playback.csproj" />
         <ProjectReference Include="..\..\shared\Cirrus.SourceGenerators\Cirrus.SourceGenerators.csproj"
                           OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+        <ProjectReference Include="..\Cirrus.Playback.Windows\Cirrus.Playback.Windows.csproj" />
     </ItemGroup>
 
     <ItemGroup>
