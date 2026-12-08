@@ -3,18 +3,22 @@
     <Platform Name="x64" />
     <Platform Name="ARM64" />
   </Configurations>
-  <Project Path="src/shared/Cirrus.SourceGenerators/Cirrus.SourceGenerators.csproj" />
-  <Project Path="src/shared/Cirrus.Base/Cirrus.Base.csproj" />
-  <Project Path="src/shared/Cirrus.Data/Cirrus.Data.csproj" />
-  <Project Path="src/shared/Cirrus.Models/Cirrus.Models.csproj" />
-  <Project Path="src/shared/Cirrus.Network/Cirrus.Network.csproj" />
-  <Project Path="src/shared/Cirrus.Playback/Cirrus.Playback.csproj">
-    <Platform Solution="*|x64" Project="x64" />
-    <Platform Solution="*|ARM64" Project="ARM64" />
-  </Project>
-  <Project Path="src/windows/Cirrus/Cirrus.csproj">
-    <Platform Solution="*|x64" Project="x64" />
-    <Platform Solution="*|ARM64" Project="ARM64" />
-    <Deploy />
-  </Project>
+  <Folder Name="/shared/">
+    <Project Path="src/shared/Cirrus.SourceGenerators/Cirrus.SourceGenerators.csproj" />
+    <Project Path="src/shared/Cirrus.Base/Cirrus.Base.csproj" />
+    <Project Path="src/shared/Cirrus.Data/Cirrus.Data.csproj" />
+    <Project Path="src/shared/Cirrus.Models/Cirrus.Models.csproj" />
+    <Project Path="src/shared/Cirrus.Network/Cirrus.Network.csproj" />
+    <Project Path="src/shared/Cirrus.Playback/Cirrus.Playback.csproj">
+      <Platform Solution="*|ARM64" Project="ARM64" />
+      <Platform Solution="*|x64" Project="x64" />
+    </Project>
+  </Folder>
+  <Folder Name="/windows/">
+    <Project Path="src/windows/Cirrus/Cirrus.csproj">
+      <Platform Solution="*|ARM64" Project="ARM64" />
+      <Platform Solution="*|x64" Project="x64" />
+      <Deploy />
+    </Project>
+  </Folder>
 </Solution>
