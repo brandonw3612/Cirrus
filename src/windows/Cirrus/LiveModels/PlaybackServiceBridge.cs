@@ -58,6 +58,7 @@ public partial class PlaybackServiceBridge : ObservableObject
 
     public string VolumeLevel => _playbackService.Volume switch
     {
+        <= 0.001d => "Mute",
         < 1d / 3d => "0",
         < 2d / 3d => "1",
         _ => "2"

@@ -489,6 +489,10 @@
     <value>音频质量</value>
     <comment>设置页 - 播放模块 - 音频质量 Header</comment>
   </data>
+  <data name="Views.SettingsView.Playback.AudioOutputDeviceSubmodule.DefaultDevice" xml:space="preserve">
+    <value>系统默认</value>
+    <comment>设置页 - 播放模块 - 音频输出设备 - 系统默认项</comment>
+  </data>
   <data name="Views.SettingsView.Playback.AudioOutputDeviceSubmodule.SelectDeviceContent.Text" xml:space="preserve">
     <value>选择设备</value>
     <comment>设置页 - 播放模块 - 音频输出设备 - 选择按钮 Text</comment>
@@ -1062,5 +1066,80 @@
   </data>
   <data name="Views.PlaybackControlView.AdjustFontSize.Text" xml:space="preserve">
     <value>调节字体大小</value>
+  </data>
+  <data name="Controls.AudioControlPanel.OutputDeviceTitle.Text" xml:space="preserve">
+    <value>输出设备</value>
+  </data>
+  <data name="Controls.AudioControlPanel.EqualizerTitle.Text" xml:space="preserve">
+    <value>均衡器</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Off" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Custom" xml:space="preserve">
+    <value>自定义</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Acoustic" xml:space="preserve">
+    <value>原声</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.BassBooster" xml:space="preserve">
+    <value>低音增强</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.BassReducer" xml:space="preserve">
+    <value>低音减弱</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Classical" xml:space="preserve">
+    <value>古典</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Dance" xml:space="preserve">
+    <value>舞曲</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Deep" xml:space="preserve">
+    <value>深沉</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Electronic" xml:space="preserve">
+    <value>电子</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.HipHop" xml:space="preserve">
+    <value>嘻哈</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Jazz" xml:space="preserve">
+    <value>爵士</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Latin" xml:space="preserve">
+    <value>拉丁</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Loudness" xml:space="preserve">
+    <value>响度</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Lounge" xml:space="preserve">
+    <value>沙发音乐</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Piano" xml:space="preserve">
+    <value>钢琴</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Pop" xml:space="preserve">
+    <value>流行</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.RNB" xml:space="preserve">
+    <value>节奏布鲁斯</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Rock" xml:space="preserve">
+    <value>摇滚</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.SmallSpeakers" xml:space="preserve">
+    <value>小型扬声器</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.SpokenWord" xml:space="preserve">
+    <value>语音</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.TrebleBooster" xml:space="preserve">
+    <value>高音增强</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.TrebleReducer" xml:space="preserve">
+    <value>高音减弱</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.VocalBooster" xml:space="preserve">
+    <value>人声增强</value>
   </data>
 </root>

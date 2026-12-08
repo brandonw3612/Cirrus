@@ -12,6 +12,7 @@ namespace Cirrus.Behaviors;
 [NamedEventTriggerBehavior(typeof(FrameworkElement), nameof(ButtonBase.Click))]
 [NamedEventTriggerBehavior(typeof(FrameworkElement), nameof(FrameworkElement.DataContextChanged))]
 [NamedEventTriggerBehavior(typeof(UIElement), nameof(UIElement.DoubleTapped))]
+[NamedEventTriggerBehavior(typeof(ComboBox), nameof(ComboBox.DropDownOpened))]
 [NamedEventTriggerBehavior(typeof(KeyboardAccelerator), nameof(KeyboardAccelerator.Invoked))]
 [NamedEventTriggerBehavior(typeof(UIElement), nameof(SplitView.PaneClosed))]
 [NamedEventTriggerBehavior(typeof(UIElement), nameof(TitleBar.PaneToggleRequested), Assemblies = ["Microsoft.WinUI"])]

@@ -161,8 +161,18 @@
                 <Button Width="36" Height="36" CornerRadius="4" Padding="0"
                         Style="{ThemeResource TextBlockButtonStyle}"
                         VerticalAlignment="Center">
+                    <interactivity:Interaction.Behaviors>
+                        <behaviors:TappedEventTriggerBehavior>
+                            <behaviors:InvokeCommandActionEx Command="{x:Bind VolumeButtonClickCommand}" />
+                        </behaviors:TappedEventTriggerBehavior>
+                    </interactivity:Interaction.Behaviors>
                     <communityControls:SwitchPresenter AllowFocusOnInteraction="False"
                                                        Value="{x:Bind ViewModel.PlaybackServiceBridge.VolumeLevel, Mode=OneWay}">
+                        <communityControls:Case Value="Mute">
+                            <FontIcon Glyph="{StaticResource FontIconGlyphSpeakerMuteFilled}" FontSize="16"
+                                      FontFamily="{ThemeResource CirrusIconSetFontFamily}"
+                                      Foreground="{ThemeResource SystemBaseMediumHighColor}" />
+                        </communityControls:Case>
                         <communityControls:Case Value="0">
                             <FontIcon Glyph="{StaticResource FontIconGlyphSpeaker0Filled}" FontSize="16"
                                       FontFamily="{ThemeResource CirrusIconSetFontFamily}"
@@ -179,17 +189,6 @@
                                       Foreground="{ThemeResource SystemBaseMediumHighColor}" />
                         </communityControls:Case>
                     </communityControls:SwitchPresenter>
-                    <Button.Flyout>
-                        <Flyout FlyoutPresenterStyle="{ThemeResource TransparentFlyoutPresenterStyle}">
-                            <Border Background="{ThemeResource SystemControlAcrylicElementBrush}">
-                                <controls:GlidySlider Width="30" Height="120" CornerRadius="8" AnimationScaleFactor="1"
-                                                      UpdateOnInteraction="True"
-                                                      Orientation="Vertical"
-                                                      Minimum="0" Maximum="1"
-                                                      Value="{x:Bind ViewModel.PlaybackServiceBridge.Volume, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                            </Border>
-                        </Flyout>
-                    </Button.Flyout>
                 </Button>
                 <Button Width="36" Height="36" CornerRadius="4" Padding="0"
                         Style="{ThemeResource TextBlockButtonStyle}"

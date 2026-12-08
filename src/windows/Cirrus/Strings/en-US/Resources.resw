@@ -489,6 +489,10 @@
     <value>Audio quality</value>
     <comment>设置页 - 播放模块 - 音频质量 Header</comment>
   </data>
+  <data name="Views.SettingsView.Playback.AudioOutputDeviceSubmodule.DefaultDevice" xml:space="preserve">
+    <value>System default</value>
+    <comment>设置页 - 播放模块 - 音频输出设备 - 系统默认项</comment>
+  </data>
   <data name="Views.SettingsView.Playback.AudioOutputDeviceSubmodule.SelectDeviceContent.Text" xml:space="preserve">
     <value>Select device</value>
     <comment>设置页 - 播放模块 - 音频输出设备 - 选择按钮 Text</comment>
@@ -1096,5 +1100,80 @@
   <data name="Views.PlaybackControlView.AdjustFontSize.Text" xml:space="preserve">
     <value>Adjust font size</value>
     <comment>播放控制页 - 调节字体大小</comment>
+  </data>
+  <data name="Controls.AudioControlPanel.OutputDeviceTitle.Text" xml:space="preserve">
+    <value>Output device</value>
+  </data>
+  <data name="Controls.AudioControlPanel.EqualizerTitle.Text" xml:space="preserve">
+    <value>Equalizer</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Off" xml:space="preserve">
+    <value>Off</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Custom" xml:space="preserve">
+    <value>Custom</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Acoustic" xml:space="preserve">
+    <value>Acoustic</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.BassBooster" xml:space="preserve">
+    <value>Bass Booster</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.BassReducer" xml:space="preserve">
+    <value>Bass Reducer</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Classical" xml:space="preserve">
+    <value>Classical</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Dance" xml:space="preserve">
+    <value>Dance</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Deep" xml:space="preserve">
+    <value>Deep</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Electronic" xml:space="preserve">
+    <value>Electronic</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.HipHop" xml:space="preserve">
+    <value>Hip-Hop</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Jazz" xml:space="preserve">
+    <value>Jazz</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Latin" xml:space="preserve">
+    <value>Latin</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Loudness" xml:space="preserve">
+    <value>Loudness</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Lounge" xml:space="preserve">
+    <value>Lounge</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Piano" xml:space="preserve">
+    <value>Piano</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Pop" xml:space="preserve">
+    <value>Pop</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.RNB" xml:space="preserve">
+    <value>R&amp;B</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.Rock" xml:space="preserve">
+    <value>Rock</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.SmallSpeakers" xml:space="preserve">
+    <value>Small Speakers</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.SpokenWord" xml:space="preserve">
+    <value>Spoken Word</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.TrebleBooster" xml:space="preserve">
+    <value>Treble Booster</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.TrebleReducer" xml:space="preserve">
+    <value>Treble Reducer</value>
+  </data>
+  <data name="Controls.AudioControlPanel.Presets.VocalBooster" xml:space="preserve">
+    <value>Vocal Booster</value>
   </data>
 </root>

@@ -1,4 +1,5 @@
-﻿using Cirrus.Composition;
+﻿using Cirrus.Commanding.Primitives;
+using Cirrus.Composition;
 using Cirrus.Extensions;
 using Cirrus.ViewModels;
 using Cirrus.Views;
@@ -136,4 +137,12 @@ public sealed partial class PlaybackControlBar
         _isFocused = false;
         base.OnPointerExited(e);
     }
+
+    public RelayCommandEx<FrameworkElement, TappedRoutedEventArgs> VolumeButtonClickCommand => field ??=
+        new(static (sender, _) =>
+            {
+                if (sender is null) return;
+                AudioControlPanel.ShowExpandingFrom(sender);
+            }
+        );
 }

@@ -1,3 +1,4 @@
+using Cirrus.Commanding.Primitives;
 using Cirrus.Controls;
 using Cirrus.Extensions;
 using Cirrus.Models.Business.Lyrics;
@@ -6,6 +7,7 @@ using Cirrus.ViewModels;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Data;
+using Microsoft.UI.Xaml.Input;
 
 namespace Cirrus.Views;
 
@@ -99,4 +101,12 @@ public sealed partial class PlaybackControlView
         if (MainWindow.Current is not { } window) return;
         window.TogglePlaybackDrawer(false);
     }
+
+    public RelayCommandEx<FrameworkElement, TappedRoutedEventArgs> VolumeButtonClickCommand => field ??=
+        new(static (sender, _) =>
+            {
+                if (sender is null) return;
+                AudioControlPanel.ShowExpandingFrom(sender);
+            }
+        );
 }
