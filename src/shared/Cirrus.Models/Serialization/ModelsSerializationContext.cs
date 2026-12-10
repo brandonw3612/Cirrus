@@ -21,6 +21,7 @@ namespace Cirrus.Models.Serialization;
 [JsonSerializable(typeof(Network.Artist.ArtistDetail2))]
 [JsonSerializable(typeof(Network.Artist.ArtistIdentity))]
 [JsonSerializable(typeof(Network.Artist.MusicVideoArtist))]
+[JsonSerializable(typeof(Network.Artist.TrackArtist))]
 [JsonSerializable(typeof(Network.Lyrics.VersionedLyrics))]
 [JsonSerializable(typeof(Network.MusicVideo.MusicVideoDetail))]
 [JsonSerializable(typeof(Network.Permission.TrackChargingInfo))]
@@ -114,6 +115,5 @@ namespace Cirrus.Models.Serialization;
 [JsonSerializable(typeof(Network.User.MembershipStatus))]
 [JsonSerializable(typeof(Network.User.PlaybackRecordItem))]
 [JsonSerializable(typeof(Shared.Album.TrackAlbum))]
-[JsonSerializable(typeof(Shared.Artist.TrackArtist))]
 [JsonSerializable(typeof(Shared.User.UserProfile))]
 public partial class ModelsSerializationContext : JsonSerializerContext;

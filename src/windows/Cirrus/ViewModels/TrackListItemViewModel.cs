@@ -1,5 +1,5 @@
 ﻿using Cirrus.Models.Abstract;
-using Cirrus.Models.Shared.Artist;
+using Cirrus.Models.Business.Artist;
 using CommunityToolkit.Mvvm.ComponentModel;
 using WinRT;
 
@@ -16,7 +16,7 @@ public partial class TrackListItemViewModel : ObservableObject
 
     [ObservableProperty] public partial string? AlbumArtworkUrl { get; set; }
 
-    [ObservableProperty] public partial TrackArtist[] Artists { get; set; } = [];
+    [ObservableProperty] public partial ArtistBrief[] Artists { get; set; } = [];
 
     [ObservableProperty] public partial string AlbumTitle { get; set; } = string.Empty;
 

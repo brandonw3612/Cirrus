@@ -1,10 +1,10 @@
 using System.Diagnostics;
 using System.Text.Json.Serialization;
+using Cirrus.Models.Business.Artist;
 using Cirrus.Models.Business.Track;
 using Cirrus.Models.Network.Album;
 using Cirrus.Models.Network.Artist;
 using Cirrus.Models.Shared.Album;
-using Cirrus.Models.Shared.Artist;
 using TrackPermission = Cirrus.Models.Network.Permission.TrackPermission;
 
 namespace Cirrus.Models.Network.Track;
@@ -167,7 +167,7 @@ public class TrackDetail
         Alias = Alias?.ToArray() ?? [],
         TitleTranslations = TitleTranslations?.ToArray() ?? [],
         IsExplicit = (SpecialMarks & 0xFF0000) == 0x140000,
-        Artists = Artists?.ToArray() ?? [],
+        Artists = Artists?.Select(static a => a.ToBusinessModel()).ToArray() ?? [],
         Album = Album,
         PublishDate = DateTimeOffset.FromUnixTimeMilliseconds(PublishTimestamp),
         DiscNumber = int.TryParse(DiscTitle, out var number) ? number : -1,
@@ -247,12 +247,12 @@ public class TrackDetail2
         Alias = Alias?.ToArray() ?? [],
         TitleTranslations = [],
         IsExplicit = false,
-        Artists = Artists?.Select(a => new TrackArtist
+        Artists = Artists?.Select(a => new ArtistBrief
         {
             ArtistId = a.ArtistId,
             Name = a.Name,
             NameTranslations = a.NameTranslation is { Length: > 0 } ? [a.NameTranslation] : [],
-            Alias = a.Alias
+            Alias = a.Alias.ToArray()
         }).ToArray() ?? [],
         Album = Album is { } album ? new TrackAlbum
         {
@@ -437,11 +437,11 @@ public class TrackDetail3
         Alias = Alias.ToArray(),
         TitleTranslations = TitleTranslations?.ToArray() ?? [],
         IsExplicit = (SpecialMarks & 0xFF0000) == 0x140000,
-        Artists = Artists.Select(static a => new TrackArtist
+        Artists = Artists.Select(static a => new ArtistBrief
         {
             ArtistId = a.ArtistId,
             Name = a.Name,
-            Alias = a.Alias,
+            Alias = a.Alias.ToArray(),
             NameTranslations = a.NameTranslation is not null ? [a.NameTranslation] : []
         }).ToArray(),
         Album = Album is not null ? new()

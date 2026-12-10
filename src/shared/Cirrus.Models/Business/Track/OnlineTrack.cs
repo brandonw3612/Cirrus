@@ -1,7 +1,7 @@
 ﻿using Cirrus.Models.Abstract;
+using Cirrus.Models.Business.Artist;
 using Cirrus.Models.Business.Playback;
 using Cirrus.Models.Shared.Album;
-using Cirrus.Models.Shared.Artist;
 
 namespace Cirrus.Models.Business.Track;
 
@@ -12,7 +12,7 @@ public class OnlineTrack : IAudioTrack<ulong>, ITrack
     public required string[] Alias { get; init; }
     public required string[] TitleTranslations { get; init; }
     public required bool IsExplicit { get; init; }
-    public required TrackArtist[] Artists { get; init; }
+    public required ArtistBrief[] Artists { get; init; }
     public required TrackAlbum? Album { get; init; }
     public required DateTimeOffset PublishDate { get; init; }
     public required int DiscNumber { get; init; }

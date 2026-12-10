@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json.Serialization;
+using Cirrus.Models.Network.Artist;
 using Cirrus.Models.Shared.Album;
-using Cirrus.Models.Shared.Artist;
 
 namespace Cirrus.Models.Network.Track;
 
