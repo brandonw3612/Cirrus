@@ -25,15 +25,15 @@ public sealed partial class PrefetchedIntelligentQueueProvider<TTrackIdentifier>
     public PrefetchedIntelligentQueueProvider(IAudioTrack<TTrackIdentifier>[] audioTracks)
     {
         _normalQueueProvider = new(audioTracks, 0, PlaybackMode.RepeatAll);
-        _normalQueueProvider.CurrentTrackChanged += OnCurrentTrackChanged;
-        _normalQueueProvider.UpcomingTracksChanged += OnUpcomingTracksChanged;
+        _normalQueueProvider.CurrentTrackChanged += OnInnerCurrentTrackChanged;
+        _normalQueueProvider.UpcomingTracksChanged += OnInnerUpcomingTracksChanged;
         _normalQueueProvider.PropertyChanged += OnInnerPropertyChanged;
     }
     
     public override void Dispose()
     {
-        _normalQueueProvider.CurrentTrackChanged -= OnCurrentTrackChanged;
-        _normalQueueProvider.UpcomingTracksChanged -= OnUpcomingTracksChanged;
+        _normalQueueProvider.CurrentTrackChanged -= OnInnerCurrentTrackChanged;
+        _normalQueueProvider.UpcomingTracksChanged -= OnInnerUpcomingTracksChanged;
         _normalQueueProvider.PropertyChanged -= OnInnerPropertyChanged;
         _normalQueueProvider.Dispose();
     }
@@ -43,14 +43,14 @@ public sealed partial class PrefetchedIntelligentQueueProvider<TTrackIdentifier>
         OnPropertyChanged(args.PropertyName);
     }
 
-    private void OnCurrentTrackChanged(object? _, CurrentTrackChangedEventArgs<TTrackIdentifier> args)
+    private void OnInnerCurrentTrackChanged(object? _, CurrentTrackChangedEventArgs<TTrackIdentifier> args)
     {
-        CurrentTrackChanged?.Invoke(this, args);
+        OnCurrentTrackChanged(args);
     }
 
-    private void OnUpcomingTracksChanged(object? _, UpcomingTracksChangedEventArgs<TTrackIdentifier> args)
+    private void OnInnerUpcomingTracksChanged(object? _, UpcomingTracksChangedEventArgs<TTrackIdentifier> args)
     {
-        UpcomingTracksChanged?.Invoke(this, args);
+        OnUpcomingTracksChanged(args);
     }
 
     #region Supported actions
@@ -95,9 +95,6 @@ public sealed partial class PrefetchedIntelligentQueueProvider<TTrackIdentifier>
 
     public override IReadOnlyList<IAudioTrack<TTrackIdentifier>> UpcomingTracks =>
         _normalQueueProvider.UpcomingTracks;
-
-    public override event EventHandler<CurrentTrackChangedEventArgs<TTrackIdentifier>>? CurrentTrackChanged;
-    public override event EventHandler<UpcomingTracksChangedEventArgs<TTrackIdentifier>>? UpcomingTracksChanged;
 
     internal override void InitiateState() => _normalQueueProvider.InitiateState();
 

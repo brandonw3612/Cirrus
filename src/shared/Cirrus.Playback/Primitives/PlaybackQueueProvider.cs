@@ -231,15 +231,25 @@ public abstract class PlaybackQueueProvider<TTrackIdentifier> : ObservableObject
 
     #endregion
 
+    #region Events
+
     /// <summary>
     /// Event raised when the current track in the playback queue changes.
     /// </summary>
-    public abstract event EventHandler<CurrentTrackChangedEventArgs<TTrackIdentifier>>? CurrentTrackChanged;
+    public event EventHandler<CurrentTrackChangedEventArgs<TTrackIdentifier>>? CurrentTrackChanged;
 
     /// <summary>
     /// Event raised when the upcoming tracks snapshot in the playback queue changes.
     /// </summary>
-    public virtual event EventHandler<UpcomingTracksChangedEventArgs<TTrackIdentifier>>? UpcomingTracksChanged;
+    public event EventHandler<UpcomingTracksChangedEventArgs<TTrackIdentifier>>? UpcomingTracksChanged;
+
+    protected void OnCurrentTrackChanged(CurrentTrackChangedEventArgs<TTrackIdentifier> args) =>
+        CurrentTrackChanged?.Invoke(this, args);
+    
+    protected void OnUpcomingTracksChanged(UpcomingTracksChangedEventArgs<TTrackIdentifier> args) =>
+        UpcomingTracksChanged?.Invoke(this, args);
+
+    #endregion
 
     internal abstract void InitiateState();
     

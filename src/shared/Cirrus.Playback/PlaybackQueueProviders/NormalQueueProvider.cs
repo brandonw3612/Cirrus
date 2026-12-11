@@ -2,7 +2,6 @@
 using Cirrus.Base.Extensions;
 using Cirrus.Base.Services;
 using Cirrus.Models.Business.Playback;
-using Cirrus.Playback.EventArgs;
 using Cirrus.Playback.Primitives;
 
 namespace Cirrus.Playback.PlaybackQueueProviders;
@@ -76,9 +75,6 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
     private IReadOnlyList<IAudioTrack<TTrackIdentifier>> _upcomingTracks = [];
     public override IReadOnlyList<IAudioTrack<TTrackIdentifier>> UpcomingTracks => Volatile.Read(ref _upcomingTracks);
 
-    public override event EventHandler<CurrentTrackChangedEventArgs<TTrackIdentifier>>? CurrentTrackChanged;
-    public override event EventHandler<UpcomingTracksChangedEventArgs<TTrackIdentifier>>? UpcomingTracksChanged;
-
     #endregion
 
     internal List<IAudioTrack<TTrackIdentifier>> Queue
@@ -132,7 +128,7 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
     {
         // Notify CurrentTrack changed.
         OnPropertyChanged(nameof(CurrentTrack));
-        CurrentTrackChanged?.Invoke(this, new(CurrentTrack));
+        OnCurrentTrackChanged(new(CurrentTrack));
         // Generate UpcomingTracks.
         UpdateUpcomingTracks();
     }
@@ -163,7 +159,7 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
             }
             // Notify CurrentTrack changed.
             OnPropertyChanged(nameof(CurrentTrack));
-            CurrentTrackChanged?.Invoke(this, new(CurrentTrack));
+            OnCurrentTrackChanged(new(CurrentTrack));
             // Update UpcomingTracks.
             UpdateUpcomingTracks();
             return Task.FromResult(true);
@@ -185,7 +181,7 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
             _currentTrackIndex = (_currentTrackIndex + 1) % _queue.Count;
             // Notify CurrentTrack changed.
             OnPropertyChanged(nameof(CurrentTrack));
-            CurrentTrackChanged?.Invoke(this, new(CurrentTrack));
+            OnCurrentTrackChanged(new(CurrentTrack));
             // Update UpcomingTracks.
             UpdateUpcomingTracks();
             return Task.FromResult(true);
@@ -204,7 +200,7 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
             _currentTrackIndex = _trackIndexSequence.IndexOf(index);
             // Notify CurrentTrack changed.
             OnPropertyChanged(nameof(CurrentTrack));
-            CurrentTrackChanged?.Invoke(this, new(CurrentTrack));
+            OnCurrentTrackChanged(new(CurrentTrack));
             // Update UpcomingTracks.
             UpdateUpcomingTracks();
             return Task.FromResult(true);
@@ -236,7 +232,7 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
                 _currentTrackIndex = 0;
                 // Notify CurrentTrack changed.
                 OnPropertyChanged(nameof(CurrentTrack));
-                CurrentTrackChanged?.Invoke(this, new(CurrentTrack));
+                OnCurrentTrackChanged(new(CurrentTrack));
             }
             // Update UpcomingTracks.
             UpdateUpcomingTracks();
@@ -280,7 +276,7 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
                 _currentTrackIndex = 0;
                 // Notify CurrentTrack changed.
                 OnPropertyChanged(nameof(CurrentTrack));
-                CurrentTrackChanged?.Invoke(this, new(CurrentTrack));
+                OnCurrentTrackChanged(new(CurrentTrack));
             }
             // Update UpcomingTracks.
             UpdateUpcomingTracks();
@@ -305,7 +301,7 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
                 _currentTrackIndex = 0;
                 // Notify CurrentTrack changed.
                 OnPropertyChanged(nameof(CurrentTrack));
-                CurrentTrackChanged?.Invoke(this, new(CurrentTrack));
+                OnCurrentTrackChanged(new(CurrentTrack));
             }
             // Update UpcomingTracks.
             UpdateUpcomingTracks();
@@ -339,7 +335,7 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
                 _currentTrackIndex = 0;
                 // Notify CurrentTrack changed.
                 OnPropertyChanged(nameof(CurrentTrack));
-                CurrentTrackChanged?.Invoke(this, new(CurrentTrack));
+                OnCurrentTrackChanged(new(CurrentTrack));
             }
             // Update UpcomingTracks.
             UpdateUpcomingTracks();
@@ -378,7 +374,7 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
                 _currentTrackIndex--;
                 // Notify CurrentTrack changed.
                 OnPropertyChanged(nameof(CurrentTrack));
-                CurrentTrackChanged?.Invoke(this, new(CurrentTrack));
+                OnCurrentTrackChanged(new(CurrentTrack));
             }
             // Update UpcomingTracks.
             UpdateUpcomingTracks();
@@ -495,7 +491,7 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
             }
             // Notify CurrentTrack changed.
             OnPropertyChanged(nameof(CurrentTrack));
-            CurrentTrackChanged?.Invoke(this, new(CurrentTrack));
+            OnCurrentTrackChanged(new(CurrentTrack));
             // Update UpcomingTracks.
             UpdateUpcomingTracks();
             return Task.CompletedTask;
@@ -560,7 +556,7 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
         {
             IAudioTrack<TTrackIdentifier>[] empty = [];
             Volatile.Write(ref _upcomingTracks, empty);
-            UpcomingTracksChanged?.Invoke(this, new(empty));
+            OnUpcomingTracksChanged(new(empty));
             return;
         }
         // Limit list size to the maximum count.
@@ -573,7 +569,7 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
             .Select(i => _queue[i])
             .ToArray();
         Volatile.Write(ref _upcomingTracks, updatedList);
-        UpcomingTracksChanged?.Invoke(this, new(updatedList));
+        OnUpcomingTracksChanged(new(updatedList));
     }
 
     #region Helpers

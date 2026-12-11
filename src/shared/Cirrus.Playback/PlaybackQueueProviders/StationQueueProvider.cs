@@ -1,5 +1,4 @@
 using Cirrus.Models.Business.Playback;
-using Cirrus.Playback.EventArgs;
 using Cirrus.Playback.Primitives;
 
 namespace Cirrus.Playback.PlaybackQueueProviders;
@@ -53,7 +52,7 @@ public sealed partial class StationQueueProvider<TTrackIdentifier> : PlaybackQue
             _currentTrack = _queue.Dequeue();
             // Notify CurrentTrack changed.
             OnPropertyChanged(nameof(CurrentTrack));
-            CurrentTrackChanged?.Invoke(this, new(CurrentTrack));
+            OnCurrentTrackChanged(new(CurrentTrack));
             return true;
         }
         catch
@@ -81,7 +80,7 @@ public sealed partial class StationQueueProvider<TTrackIdentifier> : PlaybackQue
             _currentTrack ??= _queue.Dequeue();
             // Notify CurrentTrack changed.
             OnPropertyChanged(nameof(CurrentTrack));
-            CurrentTrackChanged?.Invoke(this, new(CurrentTrack));
+            OnCurrentTrackChanged(new(CurrentTrack));
         }
         finally
         {
@@ -93,13 +92,11 @@ public sealed partial class StationQueueProvider<TTrackIdentifier> : PlaybackQue
 
     #endregion
 
-    public override event EventHandler<CurrentTrackChangedEventArgs<TTrackIdentifier>>? CurrentTrackChanged;
-
     internal override void InitiateState()
     {
         // Notify CurrentTrack changed.
         OnPropertyChanged(nameof(CurrentTrack));
-        CurrentTrackChanged?.Invoke(this, new(CurrentTrack));
+        OnCurrentTrackChanged(new(CurrentTrack));
     }
     
     internal override async Task<bool> StepForwardAsync()
@@ -175,7 +172,7 @@ public sealed partial class StationQueueProvider<TTrackIdentifier> : PlaybackQue
         provider._currentTrack = provider._queue.Dequeue();
         // Notify CurrentTrack changed.
         provider.OnPropertyChanged(nameof(provider.CurrentTrack));
-        provider.CurrentTrackChanged?.Invoke(provider, new(provider.CurrentTrack));
+        provider.OnCurrentTrackChanged(new(provider.CurrentTrack));
         provider._queueSemaphore.Release();
         // Refill the queue when empty.
         await provider.RefillQueueAsync(true);
