@@ -2,7 +2,7 @@
 using System.Reactive.Linq;
 using Cirrus.Base.Extensions;
 using Cirrus.Base.Services.Abstract;
-using Cirrus.Extensions;
+using Cirrus.LiveModels;
 using Cirrus.Models.Business.Playlist;
 using CommunityToolkit.Mvvm.ComponentModel;
 using DynamicData;

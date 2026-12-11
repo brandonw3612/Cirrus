@@ -1,7 +1,7 @@
-﻿using Cirrus.Models.Abstract;
+using Cirrus.Models.Abstract;
 using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace Cirrus.Models.Business.User;
+namespace Cirrus.LiveModels;
 
 public partial class TopChart : ObservableObject, ITopChart
 {

@@ -1,5 +1,5 @@
-﻿using Cirrus.Models.Business.Playlist;
-using Cirrus.Models.Business.User;
+﻿using Cirrus.LiveModels;
+using Cirrus.Models.Business.Playlist;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 

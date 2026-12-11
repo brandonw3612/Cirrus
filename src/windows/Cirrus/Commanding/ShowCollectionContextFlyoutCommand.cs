@@ -2,9 +2,9 @@
 using Cirrus.Commanding.Primitives;
 using Cirrus.Extensions;
 using Cirrus.Generated.Attributes;
+using Cirrus.LiveModels;
 using Cirrus.Models.Business.Album;
 using Cirrus.Models.Business.Playlist;
-using Cirrus.Models.Business.User;
 using Cirrus.Models.Network.Album;
 using Cirrus.Models.Network.Playlist;
 using CommunityToolkit.WinUI;

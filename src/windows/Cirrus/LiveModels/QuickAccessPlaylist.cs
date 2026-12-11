@@ -1,7 +1,8 @@
-﻿using Cirrus.Models.Abstract;
+using Cirrus.Models.Abstract;
+using Cirrus.Models.Business.Playlist;
 using CommunityToolkit.Mvvm.ComponentModel;
 
-namespace Cirrus.Models.Business.Playlist;
+namespace Cirrus.LiveModels;
 
 public partial class QuickAccessPlaylist : ObservableObject, IPlaylist
 {
@@ -13,7 +14,7 @@ public partial class QuickAccessPlaylist : ObservableObject, IPlaylist
 public class QuickAccessPlaylistEqualityComparer : IEqualityComparer<QuickAccessPlaylist>
 {
     public static QuickAccessPlaylistEqualityComparer Default => field ??= new();
-    
+
     public bool Equals(QuickAccessPlaylist? x, QuickAccessPlaylist? y)
     {
         if (ReferenceEquals(x, y)) return true;
@@ -27,4 +28,14 @@ public class QuickAccessPlaylistEqualityComparer : IEqualityComparer<QuickAccess
     {
         return obj.PlaylistId.GetHashCode();
     }
+}
+
+public static class QuickAccessPlaylistExtensions
+{
+    public static QuickAccessPlaylist ToQuickAccess(this OnlinePlaylist playlist) => new()
+    {
+        PlaylistId = playlist.PlaylistId,
+        Title = playlist.Title,
+        CoverImageUrl = playlist.CoverImageUrl
+    };
 }

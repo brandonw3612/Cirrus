@@ -29,13 +29,6 @@ public class OnlinePlaylist : IPlaylist
     public required PlaylistType Type { get; init; }
     public required string? UpdateFrequency { get; init; }
     public required DateTimeOffset UpdatedTime { get; init; }
-
-    public QuickAccessPlaylist ToQuickAccess() => new()
-    {
-        PlaylistId = PlaylistId,
-        Title = Title,
-        CoverImageUrl = CoverImageUrl
-    };
 }
 
 public sealed class OnlinePlaylistIdComparer : IEqualityComparer<OnlinePlaylist>

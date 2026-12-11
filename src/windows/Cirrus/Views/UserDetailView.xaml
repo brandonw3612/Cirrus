@@ -12,7 +12,6 @@
     xmlns:interactivity="using:Microsoft.Xaml.Interactivity"
     xmlns:liveModels="using:Cirrus.LiveModels"
     xmlns:modelPlaylist="using:Cirrus.Models.Business.Playlist"
-    xmlns:modelUser="using:Cirrus.Models.Business.User"
     xmlns:themes="using:Cirrus.Themes"
     xmlns:community="using:CommunityToolkit.WinUI"
     mc:Ignorable="d">
@@ -242,7 +241,7 @@
             <GridView.ItemTemplateSelector>
                 <themes:UserPlaylistDataTemplateSelector>
                     <themes:UserPlaylistDataTemplateSelector.PlaybackRecordTemplate>
-                        <DataTemplate x:DataType="modelUser:TopChart">
+                        <DataTemplate x:DataType="liveModels:TopChart">
                             <controls:NavigatiableDisplayCard Image="ms-appx:///Assets/Images/PlaybackRecord.svg"
                                                               Title="{x:Bind Nickname, Converter={StaticResource LanguageResourceConverter}, ConverterParameter=Views/UserDetailView/PlaybackRecord/Title/Format}"
                                                               Subtitle="{x:Bind PlayedTrackCount, Converter={StaticResource LanguageResourceConverter}, ConverterParameter=Views/UserDetailView/PlaybackRecord/Subtitle/Format}"

@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:businessPlaylist="using:Cirrus.Models.Business.Playlist"
+    xmlns:liveModels="using:Cirrus.LiveModels"
     mc:Ignorable="d">
     <UserControl.Resources>
         <LinearGradientBrush x:Key="ThemeGradientBrush" StartPoint="0,0" EndPoint="1,1" Opacity="0.8">
@@ -58,7 +58,7 @@
             <ListView Grid.Row="2" Padding="6 0 16 0" Margin="-8 0"
                       ItemsSource="{x:Bind Account.QuickAccessPlaylists.Playlists, Mode=OneWay}">
                 <ListView.ItemTemplate>
-                    <DataTemplate x:DataType="businessPlaylist:QuickAccessPlaylist">
+                    <DataTemplate x:DataType="liveModels:QuickAccessPlaylist">
                         <Button CornerRadius="4" Padding="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                 Command="{StaticResource NavigateCommand}" CommandParameter="{Binding Mode=OneWay}"
                                 Style="{ThemeResource TextBlockButtonStyle}">
