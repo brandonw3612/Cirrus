@@ -1,5 +1,3 @@
-using System.Reactive.Linq;
-using System.Reactive.Subjects;
 using Cirrus.Playback.Primitives;
 using Cirrus.Playback.X.EventArgs;
 using SoundFlow.Abstracts;
@@ -18,9 +16,9 @@ namespace Cirrus.Playback.X;
 internal sealed class SoundFlowAudioController : IDisposable
 {
     private readonly Lock _deviceLock = new();
+    private readonly Lock _monitorLock = new();
     private readonly TenBandEqualizerModifier _equalizer;
-    private readonly BehaviorSubject<bool> _isMonitoringSubject;
-    private readonly IDisposable _monitorSubscription;
+    private readonly Timer _monitorTimer;
 
     private AudioPlaybackDevice _playbackDevice;
     private double _volume = 1d;
@@ -28,6 +26,8 @@ internal sealed class SoundFlowAudioController : IDisposable
     private string? _lastDefaultDeviceName;
     private bool _isCrossfading;
     private TimeSpan? _currentCrossfadeLength;
+    private bool _isMonitoring;
+    private int _monitoringTickActive;
     private int _disposed;
 
     public AudioEngine Engine { get; }
@@ -69,14 +69,7 @@ internal sealed class SoundFlowAudioController : IDisposable
 
         DualNodeFlow = new SoundFlowDualNodeFlow<ulong>(AttachNode, DetachNode);
 
-        _isMonitoringSubject = new BehaviorSubject<bool>(false);
-        _monitorSubscription = _isMonitoringSubject
-            .DistinctUntilChanged()
-            .Select(static isMonitoring => isMonitoring
-                ? Observable.Interval(TimeSpan.FromMilliseconds(100))
-                : Observable.Empty<long>())
-            .Switch()
-            .Subscribe(_ => OnGraphMonitoring());
+        _monitorTimer = new Timer(OnMonitorTimerTick, null, Timeout.InfiniteTimeSpan, Timeout.InfiniteTimeSpan);
 
         _playbackDevice.Start();
     }
@@ -283,8 +276,13 @@ internal sealed class SoundFlowAudioController : IDisposable
 
     public void SetMonitorStatus(bool isMonitoring)
     {
-        if (Volatile.Read(ref _disposed) != 0) return;
-        _isMonitoringSubject.OnNext(isMonitoring);
+        lock (_monitorLock)
+        {
+            if (Volatile.Read(ref _disposed) != 0 || _isMonitoring == isMonitoring) return;
+            _isMonitoring = isMonitoring;
+            var period = isMonitoring ? TimeSpan.FromMilliseconds(100) : Timeout.InfiniteTimeSpan;
+            _monitorTimer.Change(period, period);
+        }
     }
 
     public void SetVolume(double volume)
@@ -382,6 +380,20 @@ internal sealed class SoundFlowAudioController : IDisposable
         TrackEnded?.Invoke(this, new SoundFlowTrackEndedEventArgs(wasCrossfading));
     }
 
+    private void OnMonitorTimerTick(object? _)
+    {
+        if (Volatile.Read(ref _disposed) != 0) return;
+        if (Interlocked.Exchange(ref _monitoringTickActive, 1) != 0) return;
+        try
+        {
+            OnGraphMonitoring();
+        }
+        finally
+        {
+            Volatile.Write(ref _monitoringTickActive, 0);
+        }
+    }
+
     private void OnGraphMonitoring()
     {
         if (Volatile.Read(ref _disposed) != 0) return;
@@ -453,8 +465,11 @@ internal sealed class SoundFlowAudioController : IDisposable
     {
         if (Interlocked.Exchange(ref _disposed, 1) != 0) return;
 
-        _monitorSubscription.Dispose();
-        _isMonitoringSubject.Dispose();
+        lock (_monitorLock)
+        {
+            _isMonitoring = false;
+            _monitorTimer.Dispose();
+        }
 
         // Detach all active nodes before disposing the device's MasterMixer so node cache owns disposal cleanly.
         DualNodeFlow.Dispose();
