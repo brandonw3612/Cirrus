@@ -2,6 +2,7 @@
 using System.Reactive.Linq;
 using Cirrus.Base.Extensions;
 using Cirrus.Base.Services.Abstract;
+using Cirrus.Extensions;
 using Cirrus.LiveModels;
 using Cirrus.Models.Business.Playlist;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -45,19 +46,7 @@ public partial class QuickAccessPlaylistCollection : ObservableObject, IDisposab
             .ToList();
         _playlistsSource.Edit(inner =>
         {
-            var comparer = QuickAccessPlaylistEqualityComparer.Default;
-            var playlistsToRemove = inner.Except(pls, comparer).ToList();
-            playlistsToRemove.ForEach(t => inner.Remove(t));
-            var intersection = pls.Intersect(inner, comparer).ToList();
-            inner.RearrangeWith(intersection, comparer);
-            int m = 0, n = 0;
-            while (m < pls.Count)
-            {
-                if (n >= inner.Count || !comparer.Equals(inner[n], pls[m]))
-                    inner.Insert(n, pls[m]);
-                m++;
-                n++;
-            }
+            inner.SyncWith(pls, QuickAccessPlaylistEqualityComparer.Default);
         });
 
         for (var i = 0; i < pls.Count; i++)

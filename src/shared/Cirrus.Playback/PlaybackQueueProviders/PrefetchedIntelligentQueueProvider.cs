@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.ComponentModel;
 using Cirrus.Models.Business.Playback;
 using Cirrus.Playback.EventArgs;
@@ -27,12 +26,14 @@ public sealed partial class PrefetchedIntelligentQueueProvider<TTrackIdentifier>
     {
         _normalQueueProvider = new(audioTracks, 0, PlaybackMode.RepeatAll);
         _normalQueueProvider.CurrentTrackChanged += OnCurrentTrackChanged;
+        _normalQueueProvider.UpcomingTracksChanged += OnUpcomingTracksChanged;
         _normalQueueProvider.PropertyChanged += OnInnerPropertyChanged;
     }
     
     public override void Dispose()
     {
         _normalQueueProvider.CurrentTrackChanged -= OnCurrentTrackChanged;
+        _normalQueueProvider.UpcomingTracksChanged -= OnUpcomingTracksChanged;
         _normalQueueProvider.PropertyChanged -= OnInnerPropertyChanged;
         _normalQueueProvider.Dispose();
     }
@@ -45,6 +46,11 @@ public sealed partial class PrefetchedIntelligentQueueProvider<TTrackIdentifier>
     private void OnCurrentTrackChanged(object? _, CurrentTrackChangedEventArgs<TTrackIdentifier> args)
     {
         CurrentTrackChanged?.Invoke(this, args);
+    }
+
+    private void OnUpcomingTracksChanged(object? _, UpcomingTracksChangedEventArgs<TTrackIdentifier> args)
+    {
+        UpcomingTracksChanged?.Invoke(this, args);
     }
 
     #region Supported actions
@@ -87,10 +93,11 @@ public sealed partial class PrefetchedIntelligentQueueProvider<TTrackIdentifier>
 
     public override IAudioTrack<TTrackIdentifier>? CurrentTrack => _normalQueueProvider.CurrentTrack;
 
-    public override ReadOnlyObservableCollection<IAudioTrack<TTrackIdentifier>> UpcomingTracks =>
+    public override IReadOnlyList<IAudioTrack<TTrackIdentifier>> UpcomingTracks =>
         _normalQueueProvider.UpcomingTracks;
 
     public override event EventHandler<CurrentTrackChangedEventArgs<TTrackIdentifier>>? CurrentTrackChanged;
+    public override event EventHandler<UpcomingTracksChangedEventArgs<TTrackIdentifier>>? UpcomingTracksChanged;
 
     internal override void InitiateState() => _normalQueueProvider.InitiateState();
 

@@ -1,13 +1,9 @@
-﻿using System.Collections.ObjectModel;
-using System.Diagnostics.CodeAnalysis;
-using System.Reactive.Linq;
+﻿using System.Diagnostics.CodeAnalysis;
 using Cirrus.Base.Extensions;
 using Cirrus.Base.Services;
-using Cirrus.Base.Services.Abstract;
 using Cirrus.Models.Business.Playback;
 using Cirrus.Playback.EventArgs;
 using Cirrus.Playback.Primitives;
-using DynamicData;
 
 namespace Cirrus.Playback.PlaybackQueueProviders;
 
@@ -77,12 +73,11 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
         }
     }
 
-    private readonly SourceList<IAudioTrack<TTrackIdentifier>> _upcomingTracksSource;
-    private readonly IDisposable _upcomingTracksSubscription;
-    private readonly ReadOnlyObservableCollection<IAudioTrack<TTrackIdentifier>> _upcomingTracks;
-    public override ReadOnlyObservableCollection<IAudioTrack<TTrackIdentifier>> UpcomingTracks => _upcomingTracks;
+    private IReadOnlyList<IAudioTrack<TTrackIdentifier>> _upcomingTracks = [];
+    public override IReadOnlyList<IAudioTrack<TTrackIdentifier>> UpcomingTracks => Volatile.Read(ref _upcomingTracks);
 
     public override event EventHandler<CurrentTrackChangedEventArgs<TTrackIdentifier>>? CurrentTrackChanged;
+    public override event EventHandler<UpcomingTracksChangedEventArgs<TTrackIdentifier>>? UpcomingTracksChanged;
 
     #endregion
 
@@ -111,13 +106,6 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
         PlaybackMode? playbackMode = null)
     {
         _queue = audioTracks.ToList();
-        _upcomingTracksSource = new();
-        var synchronizationContext = ISynchronizationContextService.GetService()!.Get();
-        _upcomingTracksSubscription = _upcomingTracksSource
-            .Connect()
-            .ObserveOn(synchronizationContext)
-            .Bind(out _upcomingTracks)
-            .Subscribe();
         _currentPlaybackMode = playbackMode ??
                                UserPreferenceService.GetService()?.Playback.PlaybackMode ??
                                PlaybackMode.Sequential;
@@ -568,51 +556,24 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
             ? _queue.Count - _currentTrackIndex - 1
             : _queue.Count - 1;
         // Clear UpcomingTracks if queue is empty, or we are at the end of the queue.
-        if (_queue.Count is 0 || totalUpcomingTracksCount is 0)
+        if (_queue.Count is 0 || totalUpcomingTracksCount <= 0)
         {
-            _upcomingTracksSource.Clear();
+            IAudioTrack<TTrackIdentifier>[] empty = [];
+            Volatile.Write(ref _upcomingTracks, empty);
+            UpcomingTracksChanged?.Invoke(this, new(empty));
             return;
         }
         // Limit list size to the maximum count.
         var listSize = Math.Min(totalUpcomingTracksCount, UpcomingTracksMaxCount);
-        // Compute the updated list.
+        // Compute the updated snapshot.
         var updatedList = _trackIndexSequence
             .Repeat(2)
             .Skip(_currentTrackIndex + 1)
             .Take(listSize)
             .Select(i => _queue[i])
             .ToArray();
-        // In our design, the UpcomingTracks list is a bindable observable collection.
-        // Thus, when updating the list, we had better not to clear it and add all items back.
-        // Instead, we should remove items that are no longer in the list, rearrange the list, and insert new items.
-        // The algorithm below is used to perform such operations.
-        // First, we except the updated list from UpcomingTracks and obtain a list of tracks to remove.
-        //      Then the removal is performed, after which UpcomingTracks would be a subset of the updated list.
-        // Second, we compute the intersection of the updated list and UpcomingTracks.
-        //      From this we have the new order of the tracks in UpcomingTracks that is kept in this update.
-        // Third, we rearrange UpcomingTracks with the intersection.
-        //      The rearrangement is described in RearrangeWith method. For reference, you can check the docs there.
-        // Last, we insert the tracks that are not in UpcomingTracks.
-        _upcomingTracksSource.Edit(inner =>
-        {
-            var comparer = DefaultAudioTrackEqualityComparer<TTrackIdentifier>.Instance;
-            
-            var tracksToRemove = inner.Except(updatedList, comparer).ToList();
-            tracksToRemove.ForEach(t => inner.Remove(t));
-            
-            var intersection = updatedList.Intersect(inner, comparer).ToList();
-            inner.RearrangeWith(intersection, comparer);
-            int m = 0, n = 0;
-            while (m < updatedList.Length)
-            {
-                if (n >= inner.Count || !comparer.Equals(inner[n], updatedList[m]))
-                    inner.Insert(n, updatedList[m]);
-                m++;
-                n++;
-            }
-        });
-        // After all these operations, UpcomingTracks is updated.
-        // Here we do not need to notify the change since the collection is observable.
+        Volatile.Write(ref _upcomingTracks, updatedList);
+        UpcomingTracksChanged?.Invoke(this, new(updatedList));
     }
 
     #region Helpers
@@ -638,10 +599,4 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
     }
     
     #endregion
-
-    public override void Dispose()
-    {
-        _upcomingTracksSubscription.Dispose();
-        _upcomingTracksSource.Dispose();
-    }
 }

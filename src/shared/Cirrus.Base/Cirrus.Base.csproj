@@ -19,7 +19,6 @@
     </ItemGroup>
     
     <ItemGroup>
-        <PackageReference Include="DynamicData" Version="9.5.0" />
         <PackageReference Include="Injectio" Version="6.3.0" PrivateAssets="all" />
         <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.14" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />

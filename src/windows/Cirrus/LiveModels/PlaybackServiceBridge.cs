@@ -1,4 +1,5 @@
 ﻿using Cirrus.Base.Services;
+using Cirrus.Extensions;
 using Cirrus.Models.Business.Playback;
 using Cirrus.Playback.EventArgs;
 using Cirrus.Playback.Primitives;
@@ -13,9 +14,10 @@ public partial class PlaybackServiceBridge : ObservableObject
 {
     private readonly DispatcherQueue _dispatcherQueue;
     private readonly IPlaybackService<ulong> _playbackService;
+    private readonly ObservableCollection<IAudioTrack<ulong>> _upcomingTracks = [];
     private PlaybackQueueProvider<ulong>? _playbackQueueProvider;
 
-    [ObservableProperty] public partial ReadOnlyObservableCollection<IAudioTrack<ulong>> UpcomingTracks { get; set; }
+    public ReadOnlyObservableCollection<IAudioTrack<ulong>> UpcomingTracks { get; }
 
     [ObservableProperty] public partial bool IsControlAvailable { get; set; }
 
@@ -86,6 +88,7 @@ public partial class PlaybackServiceBridge : ObservableObject
     {
         _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
         _playbackService = ServicesProvider.GetService<IPlaybackService<ulong>>()!;
+        UpcomingTracks = new(_upcomingTracks);
         Volume = _playbackService.Volume;
         IsPlaying = _playbackService.IsPlaying ?? false;
         _playbackService.PropertyChanged -= OnPlaybackServicePropertyChanged;
@@ -96,14 +99,14 @@ public partial class PlaybackServiceBridge : ObservableObject
         if (_playbackQueueProvider is null) return;
         _playbackQueueProvider.PropertyChanged -= OnQueueProviderPropertyChanged;
         _playbackQueueProvider.PropertyChanged += OnQueueProviderPropertyChanged;
+        _playbackQueueProvider.UpcomingTracksChanged -= OnUpcomingTracksChanged;
+        _playbackQueueProvider.UpcomingTracksChanged += OnUpcomingTracksChanged;
         IsPreviousAvailable = _playbackQueueProvider.IsPreviousSupported;
         IsNextAvailable = _playbackQueueProvider.IsNextSupported;
         IsPlaybackModeSwitchable = _playbackQueueProvider.IsSwitchPlaybackModeSupported;
         CurrentPlaybackMode = (_playbackQueueProvider.CurrentPlaybackMode ?? PlaybackMode.Sequential).ToString();
         LoadCurrentTrack();
-        UpcomingTracks = _playbackQueueProvider.IsPeekSupported
-            ? _playbackQueueProvider.UpcomingTracks ?? ReadOnlyObservableCollection<IAudioTrack<ulong>>.Empty
-            : ReadOnlyObservableCollection<IAudioTrack<ulong>>.Empty;
+        SyncUpcomingTracks(_playbackQueueProvider.IsPeekSupported ? _playbackQueueProvider.UpcomingTracks : null);
     }
 
     private async void Seek(double timestamp)
@@ -122,7 +125,9 @@ public partial class PlaybackServiceBridge : ObservableObject
                 {
                     _playbackQueueProvider?.PropertyChanged -= OnQueueProviderPropertyChanged;
                     _playbackQueueProvider?.CurrentTrackChanged -= OnCurrentTrackChanged;
+                    _playbackQueueProvider?.UpcomingTracksChanged -= OnUpcomingTracksChanged;
                     _playbackQueueProvider = _playbackService.QueueProvider;
+                    IsQueueAvailable = _playbackQueueProvider is { IsPeekSupported: true };
                     IsControlAvailable = _playbackQueueProvider is not null;
                     if (_playbackQueueProvider is not null)
                     {
@@ -130,15 +135,21 @@ public partial class PlaybackServiceBridge : ObservableObject
                         _playbackQueueProvider.PropertyChanged += OnQueueProviderPropertyChanged;
                         _playbackQueueProvider.CurrentTrackChanged -= OnCurrentTrackChanged;
                         _playbackQueueProvider.CurrentTrackChanged += OnCurrentTrackChanged;
-                        UpcomingTracks = _playbackQueueProvider.IsPeekSupported
-                            ? _playbackQueueProvider.UpcomingTracks ?? ReadOnlyObservableCollection<IAudioTrack<ulong>>.Empty
-                            : ReadOnlyObservableCollection<IAudioTrack<ulong>>.Empty;
+                        _playbackQueueProvider.UpcomingTracksChanged -= OnUpcomingTracksChanged;
+                        _playbackQueueProvider.UpcomingTracksChanged += OnUpcomingTracksChanged;
+                        SyncUpcomingTracks(_playbackQueueProvider.IsPeekSupported
+                            ? _playbackQueueProvider.UpcomingTracks
+                            : null);
                         IsPreviousAvailable = _playbackQueueProvider.IsPreviousSupported;
                         IsNextAvailable = _playbackQueueProvider.IsNextSupported;
                         CurrentPlaybackMode = (_playbackQueueProvider.CurrentPlaybackMode ?? PlaybackMode.Sequential)
                             .ToString();
                         IsPlaybackModeSwitchable = _playbackQueueProvider.IsSwitchPlaybackModeSupported;
                         LoadCurrentTrack();
+                    }
+                    else
+                    {
+                        SyncUpcomingTracks(null);
                     }
 
                     break;
@@ -171,6 +182,26 @@ public partial class PlaybackServiceBridge : ObservableObject
 
     private void OnCurrentTrackChanged(object? sender, CurrentTrackChangedEventArgs<ulong> e) =>
         CurrentTrackChanged?.Invoke(this, e);
+
+    private void OnUpcomingTracksChanged(object? sender, UpcomingTracksChangedEventArgs<ulong> e)
+    {
+        _dispatcherQueue.TryEnqueue(() =>
+        {
+            if (!ReferenceEquals(sender, _playbackQueueProvider)) return;
+            SyncUpcomingTracks(e.UpcomingTracks);
+        });
+    }
+
+    private void SyncUpcomingTracks(IReadOnlyList<IAudioTrack<ulong>>? upcomingTracks)
+    {
+        if (upcomingTracks is null || upcomingTracks.Count == 0)
+        {
+            _upcomingTracks.Clear();
+            return;
+        }
+
+        _upcomingTracks.SyncWith(upcomingTracks, DefaultAudioTrackEqualityComparer<ulong>.Instance);
+    }
 
     private void OnQueueProviderPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {

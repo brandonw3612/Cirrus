@@ -250,19 +250,7 @@ public partial class PlaylistDetailViewModel : ViewModel<ulong>
         }
         _tracksSource.Edit(inner =>
         {
-            var comparer = EqualityComparer<IndexedOnlineTrack>.Default;
-            var tracksToRemove = inner.Except(visibleTracks, comparer).ToList();
-            tracksToRemove.ForEach(t => inner.Remove(t));
-            var intersection = visibleTracks.Intersect(inner, comparer).ToList();
-            inner.RearrangeWith(intersection, comparer);
-            int m = 0, n = 0;
-            while (m < visibleTracks.Count)
-            {
-                if (n >= inner.Count || !comparer.Equals(inner[n], visibleTracks.ElementAt(m)))
-                    inner.Insert(n, visibleTracks.ElementAt(m));
-                m++;
-                n++;
-            }
+            inner.SyncWith(visibleTracks, EqualityComparer<IndexedOnlineTrack>.Default);
         });
         PlayableTracks.Clear();
         PlayableTracks.AddRange(visibleTracks.Select(static t => (IAudioTrack<ulong>)t.Track));

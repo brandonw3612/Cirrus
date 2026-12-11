@@ -1,5 +1,4 @@
-﻿using System.Collections.ObjectModel;
-using Cirrus.Models.Business.Playback;
+﻿using Cirrus.Models.Business.Playback;
 using Cirrus.Playback.EventArgs;
 using CommunityToolkit.Mvvm.ComponentModel;
 
@@ -228,7 +227,7 @@ public abstract class PlaybackQueueProvider<TTrackIdentifier> : ObservableObject
     /// Upcoming tracks in the playback queue.
     /// </summary>
     /// <remarks>Null if <see cref="PlaybackQueueActions.Peek"/> is not supported.</remarks>
-    public virtual ReadOnlyObservableCollection<IAudioTrack<TTrackIdentifier>>? UpcomingTracks => null;
+    public virtual IReadOnlyList<IAudioTrack<TTrackIdentifier>>? UpcomingTracks => null;
 
     #endregion
 
@@ -236,6 +235,11 @@ public abstract class PlaybackQueueProvider<TTrackIdentifier> : ObservableObject
     /// Event raised when the current track in the playback queue changes.
     /// </summary>
     public abstract event EventHandler<CurrentTrackChangedEventArgs<TTrackIdentifier>>? CurrentTrackChanged;
+
+    /// <summary>
+    /// Event raised when the upcoming tracks snapshot in the playback queue changes.
+    /// </summary>
+    public virtual event EventHandler<UpcomingTracksChangedEventArgs<TTrackIdentifier>>? UpcomingTracksChanged;
 
     internal abstract void InitiateState();
     
@@ -256,5 +260,8 @@ public abstract class PlaybackQueueProvider<TTrackIdentifier> : ObservableObject
     /// </remarks>
     internal abstract Task<IAudioTrack<TTrackIdentifier>?> InternalPeekAsync();
 
-    public abstract void Dispose();
+    public virtual void Dispose()
+    {
+        // Do nothing.
+    }
 }
