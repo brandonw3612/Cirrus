@@ -26,7 +26,7 @@ public partial class QuickAccessPlaylistCollection : ObservableObject, IDisposab
         _userId = userId;
         
         _playlistsSource = new();
-        var synchronizationContext = ISynchronizationContextService.GetService()!.Get();
+        var synchronizationContext = SynchronizationContext.Current ?? new();
         _playlistsSubscription = _playlistsSource
             .Connect()
             .ObserveOn(synchronizationContext)

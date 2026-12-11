@@ -52,9 +52,7 @@ public partial class PlaylistDetailViewModel : ViewModel<ulong>
 
     public PlaylistDetailViewModel()
     {
-        var synchronizationContext = ISynchronizationContextService.GetService()?.Get()
-            ?? SynchronizationContext.Current
-            ?? new SynchronizationContext();
+        var synchronizationContext = SynchronizationContext.Current ?? new();
         _tracksSubscription = _tracksSource
             .Connect()
             .ObserveOn(synchronizationContext)

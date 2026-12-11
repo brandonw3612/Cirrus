@@ -51,9 +51,7 @@ public partial class UserDetailViewModel : ViewModel<ulong>
 
     public UserDetailViewModel()
     {
-        var synchronizationContext = ISynchronizationContextService.GetService()?.Get()
-            ?? SynchronizationContext.Current
-            ?? new SynchronizationContext();
+        var synchronizationContext = SynchronizationContext.Current ?? new();
         _playlistSubscriptions =
         [
             .._playlistSources.Select((source, index) => source

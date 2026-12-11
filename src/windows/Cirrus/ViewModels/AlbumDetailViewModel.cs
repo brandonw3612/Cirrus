@@ -43,9 +43,7 @@ public partial class AlbumDetailViewModel : ViewModel<ulong>
 
     public AlbumDetailViewModel()
     {
-        var synchronizationContext = ISynchronizationContextService.GetService()?.Get()
-            ?? SynchronizationContext.Current
-            ?? new SynchronizationContext();
+        var synchronizationContext = SynchronizationContext.Current ?? new();
         _trackSubscription = _trackSource
             .Connect()
             .ObserveOn(synchronizationContext)
