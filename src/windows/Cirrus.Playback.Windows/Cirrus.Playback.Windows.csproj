@@ -17,7 +17,7 @@
     
     <PropertyGroup Condition="'$(TargetFramework.Contains(windows))'">
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
-        <WindowsSdkPackageVersion>10.0.26100.84</WindowsSdkPackageVersion>
+        <WindowsSdkPackageVersion>10.0.26100.87</WindowsSdkPackageVersion>
         <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
         <UseWinUI>true</UseWinUI>
         <EnablePreviewMsixTooling>true</EnablePreviewMsixTooling>
@@ -29,8 +29,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.2957" />
-        <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.0" />
+        <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.28000.3231" />
+        <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
     </ItemGroup>
     
 </Project>

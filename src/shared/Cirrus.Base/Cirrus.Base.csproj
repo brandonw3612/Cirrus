@@ -20,9 +20,9 @@
     
     <ItemGroup>
         <PackageReference Include="Injectio" Version="6.3.0" PrivateAssets="all" />
-        <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.14" />
-        <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
-        <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.14" />
+        <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="11.0.1" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
+        <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.1" />
     </ItemGroup>
 
     <PropertyGroup>
