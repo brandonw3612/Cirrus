@@ -1,6 +1,5 @@
 ﻿using Cirrus.Models.Business.Playback;
 using Cirrus.Playback.EventArgs;
-using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Cirrus.Playback.Primitives;
 
@@ -10,10 +9,10 @@ namespace Cirrus.Playback.Primitives;
 /// <typeparam name="TTrackIdentifier">The type of the track identifier.</typeparam>
 /// <remarks>
 ///     Any class that implements this interface must be thread-safe. 
-///     A provider only exposes the actions it supports and bindable stateful properties.
+///     A provider only exposes the actions it supports and stateful properties.
 ///     All internal operations and special logics should be encapsulated.
 /// </remarks>
-public abstract class PlaybackQueueProvider<TTrackIdentifier> : ObservableObject, IDisposable where TTrackIdentifier : notnull
+public abstract class PlaybackQueueProvider<TTrackIdentifier> : IDisposable where TTrackIdentifier : notnull
 {
     /// <summary>
     /// Actions supported by the provider.
@@ -239,12 +238,21 @@ public abstract class PlaybackQueueProvider<TTrackIdentifier> : ObservableObject
     public event EventHandler<CurrentTrackChangedEventArgs<TTrackIdentifier>>? CurrentTrackChanged;
 
     /// <summary>
+    /// Event raised when the current playback mode changes.
+    /// </summary>
+    /// <remarks>Never raised if <see cref="PlaybackQueueActions.SwitchPlaybackMode"/> is not supported.</remarks>
+    public event EventHandler<PlaybackModeChangedEventArgs>? PlaybackModeChanged;
+
+    /// <summary>
     /// Event raised when the upcoming tracks snapshot in the playback queue changes.
     /// </summary>
     public event EventHandler<UpcomingTracksChangedEventArgs<TTrackIdentifier>>? UpcomingTracksChanged;
 
     protected void OnCurrentTrackChanged(CurrentTrackChangedEventArgs<TTrackIdentifier> args) =>
         CurrentTrackChanged?.Invoke(this, args);
+
+    protected void OnPlaybackModeChanged(PlaybackModeChangedEventArgs args) =>
+        PlaybackModeChanged?.Invoke(this, args);
     
     protected void OnUpcomingTracksChanged(UpcomingTracksChangedEventArgs<TTrackIdentifier> args) =>
         UpcomingTracksChanged?.Invoke(this, args);

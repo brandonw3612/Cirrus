@@ -1,5 +1,5 @@
-﻿using System.ComponentModel;
-using Cirrus.Models.Shared.Track;
+﻿using Cirrus.Models.Shared.Track;
+using Cirrus.Playback.EventArgs;
 
 namespace Cirrus.Playback.Primitives;
 
@@ -7,8 +7,7 @@ namespace Cirrus.Playback.Primitives;
 /// Playback service interface.
 /// </summary>
 /// <typeparam name="TTrackIdentifier">Non-nullable type of the identifier of the audio track.</typeparam>
-public interface IPlaybackService<TTrackIdentifier> : INotifyPropertyChanged
-    where TTrackIdentifier : notnull
+public interface IPlaybackService<TTrackIdentifier> where TTrackIdentifier : notnull
 {
     #region Persistent properties
 
@@ -68,6 +67,22 @@ public interface IPlaybackService<TTrackIdentifier> : INotifyPropertyChanged
     
     object? PlaybackSource { get; }
     
+    #endregion
+
+    #region Events
+
+    event EventHandler<QueueProviderChangedEventArgs<TTrackIdentifier>>? QueueProviderChanged;
+
+    event EventHandler<IsPlayingChangedEventArgs>? IsPlayingChanged;
+
+    event EventHandler<PlaybackPositionChangedEventArgs>? PlaybackPositionChanged;
+
+    event EventHandler<VolumeChangedEventArgs>? VolumeChanged;
+
+    event EventHandler<EqualizerChangedEventArgs>? EqualizerChanged;
+
+    event EventHandler<AudioOutputDeviceChangedEventArgs>? AudioOutputDeviceChanged;
+
     #endregion
     
     Task InitializeAsync();

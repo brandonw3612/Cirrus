@@ -8,7 +8,6 @@ using Cirrus.Playback.Extensions;
 using Cirrus.Playback.PlaybackQueueProviders;
 using Cirrus.Playback.Primitives;
 using Cirrus.Playback.X.EventArgs;
-using CommunityToolkit.Mvvm.ComponentModel;
 using SoundFlow.Interfaces;
 
 namespace Cirrus.Playback.X;
@@ -18,8 +17,8 @@ namespace Cirrus.Playback.X;
 /// Platform-specific integrations (such as Windows SMTC, macOS Now Playing, or Linux MPRIS)
 /// are decoupled via <see cref="ISystemMediaControlsService{TTrackIdentifier}"/>.
 /// </summary>
-public partial class NocturnePlaybackService
-    : ObservableObject, IPlaybackService<ulong>, IAudioOutputDeviceProvider, IDisposable
+public class NocturnePlaybackService
+    : IPlaybackService<ulong>, IAudioOutputDeviceProvider, IDisposable
 {
     #region Persistent properties
 
@@ -31,7 +30,7 @@ public partial class NocturnePlaybackService
             if (Math.Abs(_userPreferenceService.Playback.Volume - value) < 0.001d) return;
             _userPreferenceService.Playback.Volume = value;
             _audioController?.SetVolume(value);
-            OnPropertyChanged();
+            VolumeChanged?.Invoke(this, new(value));
         }
     }
 
@@ -82,7 +81,7 @@ public partial class NocturnePlaybackService
             _audioController?.ApplyEqualizerEffects(
                 value,
                 CustomEqualizerEffect ?? new double[AudioEqualizerPresets.BandCount]);
-            OnPropertyChanged();
+            EqualizerChanged?.Invoke(this, new(value, CustomEqualizerEffect));
         }
     }
 
@@ -101,7 +100,7 @@ public partial class NocturnePlaybackService
 
             _userPreferenceService.Playback.CustomEqualizerEffect = value;
             _audioController?.ApplyEqualizerEffects(EqualizerEffectKey, value);
-            OnPropertyChanged();
+            EqualizerChanged?.Invoke(this, new(EqualizerEffectKey, value));
         }
     }
 
@@ -116,16 +115,63 @@ public partial class NocturnePlaybackService
             }
 
             _userPreferenceService.Playback.AudioOutputDeviceId = value;
-            OnPropertyChanged();
+            AudioOutputDeviceChanged?.Invoke(this, new(value));
         }
     }
 
     #endregion
 
-    [ObservableProperty] public partial PlaybackQueueProvider<ulong>? QueueProvider { get; set; }
-    [ObservableProperty] public partial (TimeSpan Current, TimeSpan Total)? PlaybackPosition { get; set; }
-    [ObservableProperty] public partial bool? IsPlaying { get; set; }
-    [ObservableProperty] public partial object? PlaybackSource { get; set; }
+    public PlaybackQueueProvider<ulong>? QueueProvider
+    {
+        get;
+        set
+        {
+            if (ReferenceEquals(field, value)) return;
+            var oldValue = field;
+            field = value;
+            OnQueueProviderChanged(oldValue, value);
+            QueueProviderChanged?.Invoke(this, new(oldValue, value));
+        }
+    }
+
+    private (TimeSpan Current, TimeSpan Total)? _playbackPosition;
+    public (TimeSpan Current, TimeSpan Total)? PlaybackPosition
+    {
+        get => _playbackPosition;
+        private set
+        {
+            if (Nullable.Equals(_playbackPosition, value)) return;
+            _playbackPosition = value;
+            OnPlaybackPositionChanged(value);
+            PlaybackPositionChanged?.Invoke(this, new() { NewPosition = value });
+        }
+    }
+
+    private bool? _isPlaying;
+    public bool? IsPlaying
+    {
+        get => _isPlaying;
+        private set
+        {
+            if (_isPlaying == value) return;
+            _isPlaying = value;
+            OnIsPlayingChanged(value);
+            IsPlayingChanged?.Invoke(this, new(value));
+        }
+    }
+
+    public object? PlaybackSource { get; set; }
+
+    #region Events
+
+    public event EventHandler<QueueProviderChangedEventArgs<ulong>>? QueueProviderChanged;
+    public event EventHandler<IsPlayingChangedEventArgs>? IsPlayingChanged;
+    public event EventHandler<PlaybackPositionChangedEventArgs>? PlaybackPositionChanged;
+    public event EventHandler<VolumeChangedEventArgs>? VolumeChanged;
+    public event EventHandler<EqualizerChangedEventArgs>? EqualizerChanged;
+    public event EventHandler<AudioOutputDeviceChangedEventArgs>? AudioOutputDeviceChanged;
+
+    #endregion
 
     private readonly UserPreferenceService _userPreferenceService;
     private readonly IScrobbleService[] _scrobbleServices;
@@ -382,9 +428,7 @@ public partial class NocturnePlaybackService
         await QueueProvider.ResetAsync().ConfigureAwait(false);
     }
 
-    partial void OnQueueProviderChanged(
-        PlaybackQueueProvider<ulong>? oldValue,
-        PlaybackQueueProvider<ulong>? newValue)
+    private void OnQueueProviderChanged(PlaybackQueueProvider<ulong>? oldValue, PlaybackQueueProvider<ulong>? newValue)
     {
         if (oldValue is not null)
         {
@@ -422,7 +466,7 @@ public partial class NocturnePlaybackService
         _queueCacheSuppressed = false;
     }
 
-    partial void OnIsPlayingChanged(bool? value)
+    private void OnIsPlayingChanged(bool? value)
     {
         if (_systemMediaControls is null) return;
         var status = value switch
@@ -434,7 +478,7 @@ public partial class NocturnePlaybackService
         _systemMediaControls.UpdatePlaybackStatus(status);
     }
 
-    partial void OnPlaybackPositionChanged((TimeSpan Current, TimeSpan Total)? value)
+    private void OnPlaybackPositionChanged((TimeSpan Current, TimeSpan Total)? value)
     {
         _systemMediaControls?.UpdateTimeline(value);
     }
@@ -499,6 +543,7 @@ public partial class NocturnePlaybackService
         try
         {
             _systemMediaControls?.UpdateMetadata(e.CurrentTrack);
+            if (e.Reason is CurrentTrackChangeReason.AutoAdvanced) return;
             await HandleCurrentTrackChangedAsync(e.CurrentTrack).ConfigureAwait(false);
         }
         catch

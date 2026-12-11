@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Cirrus.Models.Business.Playback;
 using Cirrus.Playback.EventArgs;
 using Cirrus.Playback.Primitives;
@@ -27,20 +26,13 @@ public sealed partial class PrefetchedIntelligentQueueProvider<TTrackIdentifier>
         _normalQueueProvider = new(audioTracks, 0, PlaybackMode.RepeatAll);
         _normalQueueProvider.CurrentTrackChanged += OnInnerCurrentTrackChanged;
         _normalQueueProvider.UpcomingTracksChanged += OnInnerUpcomingTracksChanged;
-        _normalQueueProvider.PropertyChanged += OnInnerPropertyChanged;
     }
     
     public override void Dispose()
     {
         _normalQueueProvider.CurrentTrackChanged -= OnInnerCurrentTrackChanged;
         _normalQueueProvider.UpcomingTracksChanged -= OnInnerUpcomingTracksChanged;
-        _normalQueueProvider.PropertyChanged -= OnInnerPropertyChanged;
         _normalQueueProvider.Dispose();
-    }
-
-    private void OnInnerPropertyChanged(object? _, PropertyChangedEventArgs args)
-    {
-        OnPropertyChanged(args.PropertyName);
     }
 
     private void OnInnerCurrentTrackChanged(object? _, CurrentTrackChangedEventArgs<TTrackIdentifier> args)

@@ -2,6 +2,7 @@
 using Cirrus.Base.Extensions;
 using Cirrus.Base.Services;
 using Cirrus.Models.Business.Playback;
+using Cirrus.Playback.EventArgs;
 using Cirrus.Playback.Primitives;
 
 namespace Cirrus.Playback.PlaybackQueueProviders;
@@ -64,11 +65,12 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
         set
         {
             if (value is null || value.Value == _currentPlaybackMode) return;
+            var oldValue = _currentPlaybackMode;
             _currentPlaybackMode = value.Value;
-            OnPlaybackModeChanged(_currentPlaybackMode, value.Value);
+            RebuildSequenceForPlaybackMode(oldValue, value.Value);
             if (UserPreferenceService.GetService() is { } userPreferenceService)
                 userPreferenceService.Playback.PlaybackMode = value.Value;
-            OnPropertyChanged();
+            OnPlaybackModeChanged(new(oldValue, value.Value));
         }
     }
 
@@ -127,7 +129,6 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
     internal override void InitiateState()
     {
         // Notify CurrentTrack changed.
-        OnPropertyChanged(nameof(CurrentTrack));
         OnCurrentTrackChanged(new(CurrentTrack));
         // Generate UpcomingTracks.
         UpdateUpcomingTracks();
@@ -158,7 +159,6 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
                 _currentTrackIndex = (_currentTrackIndex + _queue.Count - 1) % _queue.Count;
             }
             // Notify CurrentTrack changed.
-            OnPropertyChanged(nameof(CurrentTrack));
             OnCurrentTrackChanged(new(CurrentTrack));
             // Update UpcomingTracks.
             UpdateUpcomingTracks();
@@ -180,7 +180,6 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
             }
             _currentTrackIndex = (_currentTrackIndex + 1) % _queue.Count;
             // Notify CurrentTrack changed.
-            OnPropertyChanged(nameof(CurrentTrack));
             OnCurrentTrackChanged(new(CurrentTrack));
             // Update UpcomingTracks.
             UpdateUpcomingTracks();
@@ -199,7 +198,6 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
             if (index is -1) return Task.FromResult(false);
             _currentTrackIndex = _trackIndexSequence.IndexOf(index);
             // Notify CurrentTrack changed.
-            OnPropertyChanged(nameof(CurrentTrack));
             OnCurrentTrackChanged(new(CurrentTrack));
             // Update UpcomingTracks.
             UpdateUpcomingTracks();
@@ -231,7 +229,6 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
             {
                 _currentTrackIndex = 0;
                 // Notify CurrentTrack changed.
-                OnPropertyChanged(nameof(CurrentTrack));
                 OnCurrentTrackChanged(new(CurrentTrack));
             }
             // Update UpcomingTracks.
@@ -275,7 +272,6 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
             {
                 _currentTrackIndex = 0;
                 // Notify CurrentTrack changed.
-                OnPropertyChanged(nameof(CurrentTrack));
                 OnCurrentTrackChanged(new(CurrentTrack));
             }
             // Update UpcomingTracks.
@@ -300,7 +296,6 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
             {
                 _currentTrackIndex = 0;
                 // Notify CurrentTrack changed.
-                OnPropertyChanged(nameof(CurrentTrack));
                 OnCurrentTrackChanged(new(CurrentTrack));
             }
             // Update UpcomingTracks.
@@ -334,7 +329,6 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
             {
                 _currentTrackIndex = 0;
                 // Notify CurrentTrack changed.
-                OnPropertyChanged(nameof(CurrentTrack));
                 OnCurrentTrackChanged(new(CurrentTrack));
             }
             // Update UpcomingTracks.
@@ -373,7 +367,6 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
             {
                 _currentTrackIndex--;
                 // Notify CurrentTrack changed.
-                OnPropertyChanged(nameof(CurrentTrack));
                 OnCurrentTrackChanged(new(CurrentTrack));
             }
             // Update UpcomingTracks.
@@ -455,7 +448,7 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
         }
     }
 
-    private void OnPlaybackModeChanged(PlaybackMode oldValue, PlaybackMode newValue)
+    private void RebuildSequenceForPlaybackMode(PlaybackMode oldValue, PlaybackMode newValue)
     {
         lock (_lock)
         {
@@ -490,7 +483,6 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
                 _currentTrackIndex = 0;
             }
             // Notify CurrentTrack changed.
-            OnPropertyChanged(nameof(CurrentTrack));
             OnCurrentTrackChanged(new(CurrentTrack));
             // Update UpcomingTracks.
             UpdateUpcomingTracks();
@@ -515,7 +507,7 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
             }
             _currentTrackIndex = (_currentTrackIndex + 1) % _queue.Count;
             // Update CurrentTrack.
-            OnPropertyChanged(nameof(CurrentTrack));
+            OnCurrentTrackChanged(new(CurrentTrack, CurrentTrackChangeReason.AutoAdvanced));
             // Update UpcomingTracks.
             UpdateUpcomingTracks();
             return Task.FromResult(true);

@@ -1,4 +1,5 @@
 using Cirrus.Models.Business.Playback;
+using Cirrus.Playback.EventArgs;
 using Cirrus.Playback.Primitives;
 
 namespace Cirrus.Playback.PlaybackQueueProviders;
@@ -51,7 +52,6 @@ public sealed partial class StationQueueProvider<TTrackIdentifier> : PlaybackQue
         {
             _currentTrack = _queue.Dequeue();
             // Notify CurrentTrack changed.
-            OnPropertyChanged(nameof(CurrentTrack));
             OnCurrentTrackChanged(new(CurrentTrack));
             return true;
         }
@@ -79,7 +79,6 @@ public sealed partial class StationQueueProvider<TTrackIdentifier> : PlaybackQue
         {
             _currentTrack ??= _queue.Dequeue();
             // Notify CurrentTrack changed.
-            OnPropertyChanged(nameof(CurrentTrack));
             OnCurrentTrackChanged(new(CurrentTrack));
         }
         finally
@@ -95,7 +94,6 @@ public sealed partial class StationQueueProvider<TTrackIdentifier> : PlaybackQue
     internal override void InitiateState()
     {
         // Notify CurrentTrack changed.
-        OnPropertyChanged(nameof(CurrentTrack));
         OnCurrentTrackChanged(new(CurrentTrack));
     }
     
@@ -108,7 +106,7 @@ public sealed partial class StationQueueProvider<TTrackIdentifier> : PlaybackQue
         {
             _currentTrack = _queue.Dequeue();
             // Update CurrentTrack.
-            OnPropertyChanged(nameof(CurrentTrack));
+            OnCurrentTrackChanged(new(CurrentTrack, CurrentTrackChangeReason.AutoAdvanced));
             return true;
         }
         catch
@@ -171,7 +169,6 @@ public sealed partial class StationQueueProvider<TTrackIdentifier> : PlaybackQue
         await provider._queueSemaphore.WaitAsync();
         provider._currentTrack = provider._queue.Dequeue();
         // Notify CurrentTrack changed.
-        provider.OnPropertyChanged(nameof(provider.CurrentTrack));
         provider.OnCurrentTrackChanged(new(provider.CurrentTrack));
         provider._queueSemaphore.Release();
         // Refill the queue when empty.

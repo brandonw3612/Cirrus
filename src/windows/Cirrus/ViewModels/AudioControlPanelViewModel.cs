@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using Cirrus.Base.Services;
 using Cirrus.LiveModels;
+using Cirrus.Playback.EventArgs;
 using Cirrus.Playback.Primitives;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -141,7 +141,9 @@ public sealed partial class AudioControlPanelViewModel : ObservableObject
         SyncEqualizerFromService();
         SyncVolumeDisplay();
 
-        _playbackService.PropertyChanged += OnPlaybackServicePropertyChanged;
+        _playbackService.VolumeChanged += OnPlaybackServiceVolumeChanged;
+        _playbackService.AudioOutputDeviceChanged += OnPlaybackServiceAudioOutputDeviceChanged;
+        _playbackService.EqualizerChanged += OnPlaybackServiceEqualizerChanged;
     }
 
     [RelayCommand]
@@ -219,7 +221,7 @@ public sealed partial class AudioControlPanelViewModel : ObservableObject
 
     partial void OnSelectedPresetChanged(LocalizedText<string> value)
     {
-        if (_isSyncingFromService || value?.Attachment is not { } presetKey) return;
+        if (_isSyncingFromService || value.Attachment is not { } presetKey) return;
 
         _isSyncingFromService = true;
         try
@@ -272,25 +274,23 @@ public sealed partial class AudioControlPanelViewModel : ObservableObject
         }
     }
 
-    private void OnPlaybackServicePropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnPlaybackServiceVolumeChanged(object? sender, VolumeChangedEventArgs e)
+    {
+        _dispatcherQueue.TryEnqueue(SyncVolumeDisplay);
+    }
+
+    private void OnPlaybackServiceAudioOutputDeviceChanged(object? sender, AudioOutputDeviceChangedEventArgs e)
+    {
+        _dispatcherQueue.TryEnqueue(() => OnPropertyChanged(nameof(SelectedAudioOutputDevice)));
+    }
+
+    private void OnPlaybackServiceEqualizerChanged(object? sender, EqualizerChangedEventArgs e)
     {
         _dispatcherQueue.TryEnqueue(() =>
         {
-            switch (e.PropertyName)
+            if (!_isSyncingFromService)
             {
-                case nameof(IPlaybackService<ulong>.Volume):
-                    SyncVolumeDisplay();
-                    break;
-                case nameof(IPlaybackService<ulong>.AudioOutputDeviceId):
-                    OnPropertyChanged(nameof(SelectedAudioOutputDevice));
-                    break;
-                case nameof(IPlaybackService<ulong>.EqualizerEffectKey):
-                case nameof(IPlaybackService<ulong>.CustomEqualizerEffect):
-                    if (!_isSyncingFromService)
-                    {
-                        SyncEqualizerFromService();
-                    }
-                    break;
+                SyncEqualizerFromService();
             }
         });
     }

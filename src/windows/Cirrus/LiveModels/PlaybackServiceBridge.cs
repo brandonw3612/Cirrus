@@ -91,22 +91,11 @@ public partial class PlaybackServiceBridge : ObservableObject
         UpcomingTracks = new(_upcomingTracks);
         Volume = _playbackService.Volume;
         IsPlaying = _playbackService.IsPlaying ?? false;
-        _playbackService.PropertyChanged -= OnPlaybackServicePropertyChanged;
-        _playbackService.PropertyChanged += OnPlaybackServicePropertyChanged;
-        _playbackQueueProvider = _playbackService.QueueProvider;
-        IsQueueAvailable = _playbackQueueProvider is { IsPeekSupported: true };
-        IsControlAvailable = _playbackQueueProvider is not null;
-        if (_playbackQueueProvider is null) return;
-        _playbackQueueProvider.PropertyChanged -= OnQueueProviderPropertyChanged;
-        _playbackQueueProvider.PropertyChanged += OnQueueProviderPropertyChanged;
-        _playbackQueueProvider.UpcomingTracksChanged -= OnUpcomingTracksChanged;
-        _playbackQueueProvider.UpcomingTracksChanged += OnUpcomingTracksChanged;
-        IsPreviousAvailable = _playbackQueueProvider.IsPreviousSupported;
-        IsNextAvailable = _playbackQueueProvider.IsNextSupported;
-        IsPlaybackModeSwitchable = _playbackQueueProvider.IsSwitchPlaybackModeSupported;
-        CurrentPlaybackMode = (_playbackQueueProvider.CurrentPlaybackMode ?? PlaybackMode.Sequential).ToString();
-        LoadCurrentTrack();
-        SyncUpcomingTracks(_playbackQueueProvider.IsPeekSupported ? _playbackQueueProvider.UpcomingTracks : null);
+        _playbackService.QueueProviderChanged += OnQueueProviderChanged;
+        _playbackService.IsPlayingChanged += OnIsPlayingChanged;
+        _playbackService.PlaybackPositionChanged += OnPlaybackPositionChanged;
+        _playbackService.VolumeChanged += OnVolumeChanged;
+        AttachQueueProvider(_playbackService.QueueProvider);
     }
 
     private async void Seek(double timestamp)
@@ -114,74 +103,84 @@ public partial class PlaybackServiceBridge : ObservableObject
         await _playbackService.SeekAsync(TimeSpan.FromMilliseconds(timestamp));
     }
 
-    private void OnPlaybackServicePropertyChanged(object? sender,
-        System.ComponentModel.PropertyChangedEventArgs e)
+    private void AttachQueueProvider(PlaybackQueueProvider<ulong>? queueProvider)
+    {
+        if (_playbackQueueProvider is not null)
+        {
+            _playbackQueueProvider.CurrentTrackChanged -= OnCurrentTrackChanged;
+            _playbackQueueProvider.PlaybackModeChanged -= OnPlaybackModeChanged;
+            _playbackQueueProvider.UpcomingTracksChanged -= OnUpcomingTracksChanged;
+        }
+
+        _playbackQueueProvider = queueProvider;
+        IsQueueAvailable = _playbackQueueProvider is { IsPeekSupported: true };
+        IsControlAvailable = _playbackQueueProvider is not null;
+
+        if (_playbackQueueProvider is not null)
+        {
+            _playbackQueueProvider.CurrentTrackChanged += OnCurrentTrackChanged;
+            _playbackQueueProvider.PlaybackModeChanged += OnPlaybackModeChanged;
+            _playbackQueueProvider.UpcomingTracksChanged += OnUpcomingTracksChanged;
+            IsPreviousAvailable = _playbackQueueProvider.IsPreviousSupported;
+            IsNextAvailable = _playbackQueueProvider.IsNextSupported;
+            IsPlaybackModeSwitchable = _playbackQueueProvider.IsSwitchPlaybackModeSupported;
+            CurrentPlaybackMode = (_playbackQueueProvider.CurrentPlaybackMode ?? PlaybackMode.Sequential).ToString();
+            LoadCurrentTrack();
+            SyncUpcomingTracks(_playbackQueueProvider.IsPeekSupported ? _playbackQueueProvider.UpcomingTracks : null);
+        }
+        else
+        {
+            SyncUpcomingTracks(null);
+        }
+    }
+
+    private void OnQueueProviderChanged(object? sender, QueueProviderChangedEventArgs<ulong> e)
+    {
+        _dispatcherQueue.TryEnqueue(() => AttachQueueProvider(_playbackService.QueueProvider));
+    }
+
+    private void OnIsPlayingChanged(object? sender, IsPlayingChangedEventArgs e)
+    {
+        _dispatcherQueue.TryEnqueue(() => IsPlaying = e.IsPlaying ?? false);
+    }
+
+    private void OnPlaybackPositionChanged(object? sender, PlaybackPositionChangedEventArgs e)
     {
         _dispatcherQueue.TryEnqueue(() =>
         {
-            switch (e.PropertyName)
-            {
-                case nameof(IPlaybackService<ulong>.QueueProvider):
-                {
-                    _playbackQueueProvider?.PropertyChanged -= OnQueueProviderPropertyChanged;
-                    _playbackQueueProvider?.CurrentTrackChanged -= OnCurrentTrackChanged;
-                    _playbackQueueProvider?.UpcomingTracksChanged -= OnUpcomingTracksChanged;
-                    _playbackQueueProvider = _playbackService.QueueProvider;
-                    IsQueueAvailable = _playbackQueueProvider is { IsPeekSupported: true };
-                    IsControlAvailable = _playbackQueueProvider is not null;
-                    if (_playbackQueueProvider is not null)
-                    {
-                        _playbackQueueProvider.PropertyChanged -= OnQueueProviderPropertyChanged;
-                        _playbackQueueProvider.PropertyChanged += OnQueueProviderPropertyChanged;
-                        _playbackQueueProvider.CurrentTrackChanged -= OnCurrentTrackChanged;
-                        _playbackQueueProvider.CurrentTrackChanged += OnCurrentTrackChanged;
-                        _playbackQueueProvider.UpcomingTracksChanged -= OnUpcomingTracksChanged;
-                        _playbackQueueProvider.UpcomingTracksChanged += OnUpcomingTracksChanged;
-                        SyncUpcomingTracks(_playbackQueueProvider.IsPeekSupported
-                            ? _playbackQueueProvider.UpcomingTracks
-                            : null);
-                        IsPreviousAvailable = _playbackQueueProvider.IsPreviousSupported;
-                        IsNextAvailable = _playbackQueueProvider.IsNextSupported;
-                        CurrentPlaybackMode = (_playbackQueueProvider.CurrentPlaybackMode ?? PlaybackMode.Sequential)
-                            .ToString();
-                        IsPlaybackModeSwitchable = _playbackQueueProvider.IsSwitchPlaybackModeSupported;
-                        LoadCurrentTrack();
-                    }
-                    else
-                    {
-                        SyncUpcomingTracks(null);
-                    }
-
-                    break;
-                }
-                case nameof(IPlaybackService<ulong>.IsPlaying):
-                {
-                    IsPlaying = _playbackService.IsPlaying ?? false;
-                    break;
-                }
-                case nameof(IPlaybackService<ulong>.PlaybackPosition):
-                {
-                    _playbackPosition = _playbackService.PlaybackPosition?.Current ?? TimeSpan.Zero;
-                    OnPropertyChanged(nameof(CurrentPositionMilliseconds));
-                    DurationMilliseconds = _playbackService.PlaybackPosition?.Total.TotalMilliseconds ?? 0;
-                    PlaybackPositionChanged?.Invoke(this, new()
-                    {
-                        NewPosition = _playbackService.PlaybackPosition
-                    });
-                    break;
-                }
-                case nameof(IPlaybackService<ulong>.Volume):
-                {
-                    OnPropertyChanged(nameof(Volume));
-                    OnPropertyChanged(nameof(VolumeLevel));
-                    break;
-                }
-            }
+            _playbackPosition = e.NewPosition?.Current ?? TimeSpan.Zero;
+            OnPropertyChanged(nameof(CurrentPositionMilliseconds));
+            DurationMilliseconds = e.NewPosition?.Total.TotalMilliseconds ?? 0;
+            PlaybackPositionChanged?.Invoke(this, e);
         });
     }
 
-    private void OnCurrentTrackChanged(object? sender, CurrentTrackChangedEventArgs<ulong> e) =>
-        CurrentTrackChanged?.Invoke(this, e);
+    private void OnVolumeChanged(object? sender, VolumeChangedEventArgs e)
+    {
+        _dispatcherQueue.TryEnqueue(() =>
+        {
+            OnPropertyChanged(nameof(Volume));
+            OnPropertyChanged(nameof(VolumeLevel));
+        });
+    }
+
+    private void OnCurrentTrackChanged(object? sender, CurrentTrackChangedEventArgs<ulong> e)
+    {
+        _dispatcherQueue.TryEnqueue(() =>
+        {
+            if (!ReferenceEquals(sender, _playbackQueueProvider)) return;
+            LoadCurrentTrack();
+        });
+    }
+
+    private void OnPlaybackModeChanged(object? sender, PlaybackModeChangedEventArgs e)
+    {
+        _dispatcherQueue.TryEnqueue(() =>
+        {
+            if (!ReferenceEquals(sender, _playbackQueueProvider)) return;
+            CurrentPlaybackMode = e.New.ToString();
+        });
+    }
 
     private void OnUpcomingTracksChanged(object? sender, UpcomingTracksChangedEventArgs<ulong> e)
     {
@@ -201,27 +200,6 @@ public partial class PlaybackServiceBridge : ObservableObject
         }
 
         _upcomingTracks.SyncWith(upcomingTracks, DefaultAudioTrackEqualityComparer<ulong>.Instance);
-    }
-
-    private void OnQueueProviderPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
-    {
-        _dispatcherQueue.TryEnqueue(() =>
-        {
-            switch (e.PropertyName)
-            {
-                case nameof(PlaybackQueueProvider<ulong>.CurrentTrack):
-                {
-                    LoadCurrentTrack();
-                    break;
-                }
-                case nameof(PlaybackQueueProvider<ulong>.CurrentPlaybackMode):
-                {
-                    CurrentPlaybackMode =
-                        (_playbackQueueProvider?.CurrentPlaybackMode ?? PlaybackMode.Sequential).ToString();
-                    break;
-                }
-            }
-        });
     }
 
     private void LoadCurrentTrack()
