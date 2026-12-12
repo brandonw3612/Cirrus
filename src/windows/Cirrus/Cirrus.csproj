@@ -93,7 +93,6 @@
         <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
         <PackageReference Include="Microsoft.Xaml.Behaviors.WinUI.Managed" Version="3.0.1" />
         <PackageReference Include="ProjectCirrus.Copycat" Version="1.0.0" />
-        <PackageReference Include="QRCoder" Version="1.9.0" />
         <PackageReference Include="System.Formats.Nrbf" Version="11.0.1" />
         <PackageReference Include="System.Reactive" Version="7.0.0" />
         <PackageReference Include="Wacton.Unicolour" Version="8.0.0" />

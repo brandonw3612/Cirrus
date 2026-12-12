@@ -6,7 +6,6 @@
         <ResourceDictionary Source="CustomContentMenuFlyoutItem.xaml" />
         <ResourceDictionary Source="GlidySlider.xaml" />
         <ResourceDictionary Source="KeyboardRecordBox.xaml" />
-        <ResourceDictionary Source="QrCode.xaml" />
         <ResourceDictionary Source="NavigatiableDisplayCard.xaml" />
         <ResourceDictionary Source="SidebarMenuButton.xaml" />
         <ResourceDictionary Source="TrackListItem.xaml" />

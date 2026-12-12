@@ -385,8 +385,6 @@
                                                          NavigateUri="https://github.com/Binaryify/NeteaseCloudMusicApi" />
                                         <HyperlinkButton Content="brandonw3612/Copycat"
                                                          NavigateUri="https://github.com/brandonw3612/Copycat" />
-                                        <HyperlinkButton Content="codebude/QRCoder"
-                                                         NavigateUri="https://github.com/codebude/QRCoder" />
                                         <HyperlinkButton Content="CommunityToolkit/dotnet"
                                                          NavigateUri="https://github.com/CommunityToolkit/dotnet" />
                                         <HyperlinkButton Content="CommunityToolkit/Windows"

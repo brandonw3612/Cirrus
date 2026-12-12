@@ -50,8 +50,6 @@ namespace Cirrus.Models.Serialization;
 [JsonSerializable(typeof(Network.Response.Artist.ArtistDetailsApiResponse.DetailApiResponseData))]
 [JsonSerializable(typeof(Network.Response.Artist.ArtistDetailsTracksApiResponse))]
 [JsonSerializable(typeof(Network.Response.Artist.SimilarArtistsApiResponse))]
-[JsonSerializable(typeof(Network.Response.Authentication.LoginApiResponse))]
-[JsonSerializable(typeof(Network.Response.Authentication.LoginQrCodeKeyApiResponse))]
 [JsonSerializable(typeof(Network.Response.Authentication.LoginStatusApiResponse))]
 [JsonSerializable(typeof(Network.Response.Playlist.IntelligentPlaylistApiResponse))]
 [JsonSerializable(typeof(Network.Response.Playlist.IntelligentPlaylistApiResponse.IntelligentPlaylistApiResponseData))]

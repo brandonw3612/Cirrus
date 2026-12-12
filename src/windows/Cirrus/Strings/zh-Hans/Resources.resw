@@ -325,34 +325,6 @@
     <value>我们推荐使用 ”热词“ 配合 Cirrus 在你的桌面上显示歌词。”热词“ 现于 Microsoft Store 提供。</value>
     <comment>设置页 - 交互模块 - 桌面歌词 - Description (HotLyric未安装)</comment>
   </data>
-  <data name="Dialogs.LoginDialog.Title" xml:space="preserve">
-    <value>登录</value>
-    <comment>登录对话框 - 标题</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.LoginMethods.Cellphone.Content" xml:space="preserve">
-    <value>电话号码</value>
-    <comment>登录对话框 - 验证方式 - 电话号码 Content</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.LoginMethods.Mail.Content" xml:space="preserve">
-    <value>邮箱</value>
-    <comment>登录对话框 - 验证方式 - 邮箱 Content</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.LoginMethods.QR.Content" xml:space="preserve">
-    <value>二维码</value>
-    <comment>登录对话框 - 验证方式 - 二维码 Content</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.CellphoneNumber.PlaceholderText" xml:space="preserve">
-    <value>电话号码</value>
-    <comment>登录对话框 - 电话号码输入框 Placeholder</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.EmailAddress.PlaceholderText" xml:space="preserve">
-    <value>邮箱地址</value>
-    <comment>登录对话框 - 邮箱地址输入框 Placeholder</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.Password.PlaceholderText" xml:space="preserve">
-    <value>密码</value>
-    <comment>登录对话框 - 密码输入框 Placeholder</comment>
-  </data>
   <data name="MessageBoxes.LogOut.Content" xml:space="preserve">
     <value>确认退出当前账号吗？后续如需使用该账号，需要重新进行身份验证。</value>
     <comment>退出登录消息框 Content</comment>
@@ -369,41 +341,9 @@
     <value>错误</value>
     <comment>错误消息框</comment>
   </data>
-  <data name="Exceptions.Authentication.LoginFailedExceptionFormat" xml:space="preserve">
-    <value>登录失败。详细信息：{0}</value>
-    <comment>登陆失败消息提示 Format</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.LoginButton.TextContent.Text" xml:space="preserve">
-    <value>登录</value>
-    <comment>登录对话框 - 登录按钮 Content</comment>
-  </data>
   <data name="Views.SettingsView.Interaction.RunsInBackground.Header" xml:space="preserve">
     <value>在后台运行 Cirrus</value>
     <comment>设置页 - 交互模块 - 后台运行 Header</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.MobileAuth.AuthedMessage" xml:space="preserve">
-    <value>大功告成。</value>
-    <comment>登录对话框 - 已授权 - Message</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.MobileAuth.AwaitingAuthMessage" xml:space="preserve">
-    <value>请在移动客户端上授权此次登录请求。</value>
-    <comment>登录对话框 - 二维码待授权 - Message</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.MobileAuth.AwaitingScanMessage" xml:space="preserve">
-    <value>请使用 网易云音乐 移动客户端扫描上方二维码。</value>
-    <comment>登录对话框 - 二维码待扫描 - Message</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.MobileAuth.FetchingKeyMessage" xml:space="preserve">
-    <value>正在获取二维码……</value>
-    <comment>登录对话框 - 正在获取二维码 - Message</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.MobileAuth.KeyFetchErrorMessage" xml:space="preserve">
-    <value>目前暂时无法获取登录二维码。</value>
-    <comment>登录对话框 - 无法获取QrCodeKey - Error Message</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.MobileAuth.QrExpiredMessage" xml:space="preserve">
-    <value>二维码已过期。即将重新生成……</value>
-    <comment>登录对话框 - 二维码过期 - Message</comment>
   </data>
   <data name="Controls.AccountButton.LogInMenuFlyoutItem.Text" xml:space="preserve">
     <value>登录</value>

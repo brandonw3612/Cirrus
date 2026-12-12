@@ -325,34 +325,6 @@
     <value>HotLyric is recommended to provide picture-in-picture lyrics on your desktop along with Cirrus. It is now available in Microsoft Store.</value>
     <comment>设置页 - 交互模块 - 桌面歌词 - Description (HotLyric未安装)</comment>
   </data>
-  <data name="Dialogs.LoginDialog.Title" xml:space="preserve">
-    <value>Log in</value>
-    <comment>登录对话框 - 标题</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.LoginMethods.Cellphone.Content" xml:space="preserve">
-    <value>Cellphone</value>
-    <comment>登录对话框 - 验证方式 - 电话号码 Content</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.LoginMethods.Mail.Content" xml:space="preserve">
-    <value>Email</value>
-    <comment>登录对话框 - 验证方式 - 邮箱 Content</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.LoginMethods.QR.Content" xml:space="preserve">
-    <value>QR code</value>
-    <comment>登录对话框 - 验证方式 - 二维码 Content</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.CellphoneNumber.PlaceholderText" xml:space="preserve">
-    <value>Cellphone number</value>
-    <comment>登录对话框 - 电话号码输入框 Placeholder</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.EmailAddress.PlaceholderText" xml:space="preserve">
-    <value>Email address</value>
-    <comment>登录对话框 - 邮箱地址输入框 Placeholder</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.Password.PlaceholderText" xml:space="preserve">
-    <value>Password</value>
-    <comment>登录对话框 - 密码输入框 Placeholder</comment>
-  </data>
   <data name="MessageBoxes.LogOut.Content" xml:space="preserve">
     <value>Are you sure you want to log out current account? If you need to use it later, another authentication is required.</value>
     <comment>退出登录消息框 Content</comment>
@@ -369,41 +341,9 @@
     <value>Error</value>
     <comment>错误消息框</comment>
   </data>
-  <data name="Exceptions.Authentication.LoginFailedExceptionFormat" xml:space="preserve">
-    <value>We failed to log you in. Information: {0}</value>
-    <comment>登陆失败消息提示 Format</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.LoginButton.TextContent.Text" xml:space="preserve">
-    <value>Log in</value>
-    <comment>登录对话框 - 登录按钮 Content</comment>
-  </data>
   <data name="Views.SettingsView.Interaction.RunsInBackground.Header" xml:space="preserve">
     <value>Run Cirrus in the background</value>
     <comment>设置页 - 交互模块 - 后台运行 Header</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.MobileAuth.AuthedMessage" xml:space="preserve">
-    <value>You're all set.</value>
-    <comment>登录对话框 - 已授权 - Message</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.MobileAuth.AwaitingAuthMessage" xml:space="preserve">
-    <value>Approve this log-in request on your mobile application.</value>
-    <comment>登录对话框 - 二维码待授权 - Message</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.MobileAuth.AwaitingScanMessage" xml:space="preserve">
-    <value>Scan the QR code above with the mobile client of NeteaseCloudMusic.</value>
-    <comment>登录对话框 - 二维码待扫描 - Message</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.MobileAuth.FetchingKeyMessage" xml:space="preserve">
-    <value>Fetching QR code...</value>
-    <comment>登录对话框 - 正在获取二维码 - Message</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.MobileAuth.KeyFetchErrorMessage" xml:space="preserve">
-    <value>Currently we're unable to get the QR code for you.</value>
-    <comment>登录对话框 - 无法获取QrCodeKey - Error Message</comment>
-  </data>
-  <data name="Dialogs.LoginDialogContent.MobileAuth.QrExpiredMessage" xml:space="preserve">
-    <value>QR code has expired. Fetching a new one for you...</value>
-    <comment>登录对话框 - 二维码过期 - Message</comment>
   </data>
   <data name="Controls.AccountButton.LogInMenuFlyoutItem.Text" xml:space="preserve">
     <value>Log in</value>
