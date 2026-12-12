@@ -1,4 +1,5 @@
-﻿using Cirrus.Base.Services.Abstract;
+﻿using Cirrus.Application.Extensions;
+using Cirrus.Base.Services.Abstract;
 using Cirrus.Base.Services;
 using Cirrus.Data;
 using Cirrus.Network;
@@ -30,9 +31,9 @@ public sealed partial class App
     {
         InitializeComponent();
         ServicesProvider.TryRegisterServices(static col =>
-            col.AddSingleton<IPreferenceAccessService, PreferenceAccessService>()
+            col.AddApplicationServices()
+                .AddSingleton<IPreferenceAccessService, PreferenceAccessService>()
                 .AddSingleton<ILocalizationService, LocalizationService>()
-                .AddSingleton<IScrobbleService, LastFmService>()
                 // Codec factory using Windows Media Foundation.
                 .AddSingleton<ICodecFactory, MediaFoundationCodecFactory>()
                 // Media player service via SMTC.
@@ -40,7 +41,6 @@ public sealed partial class App
                 // Audio device monitor.
                 .AddSingleton<ISystemAudioDeviceMonitor, WindowsSystemAudioDeviceMonitor>()
                 .AddSingleton<IPlaybackService<ulong>, NocturnePlaybackService>()
-                .AddSingleton<IConfigurationService, ConfigurationService>()
                 .AddSingleton<ICacheService>(new SqliteCacheService(ApplicationData.Current.LocalCacheFolder.Path))
         // .AddSingleton<ISoftwareUpdateService, SoftwareUpdateService>()
         // .RegisterHttpClientForConsumerService<SoftwareUpdateService>()

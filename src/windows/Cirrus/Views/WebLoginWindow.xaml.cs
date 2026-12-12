@@ -1,7 +1,5 @@
-﻿using Cirrus.Base.Services;
-using Cirrus.Base.Services.Abstract;
+﻿using Cirrus.Application.Controllers;
 using Cirrus.Primitives;
-using Cirrus.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.Web.WebView2.Core;
 
@@ -11,23 +9,18 @@ public abstract class WebLoginWindowBase : AsyncChildWindow<bool>;
 
 public sealed partial class WebLoginWindow
 {
-    private const string CallbackUrl = "http://localhost/lastfm-callback";
-
-    private readonly LastFmService? _lastFmService;
+    private readonly LastFmController _lastFmController = LastFmController.Current;
     private bool _isAuthenticating;
 
     public WebLoginWindow()
     {
-        _lastFmService = ServicesProvider.GetServices<IScrobbleService>()
-            .OfType<LastFmService>()
-            .SingleOrDefault();
         InitializeComponent();
         Closed += OnWindowClosed;
     }
 
     protected override async Task OnInitializeAsync()
     {
-        if (_lastFmService is null)
+        if (_lastFmController.GetAuthenticationUrl() is not { } authenticationUrl)
         {
             ReturnWith(false);
             return;
@@ -37,34 +30,23 @@ public sealed partial class WebLoginWindow
         await WebView.EnsureCoreWebView2Async(env);
         WebView.CoreWebView2.NavigationStarting += OnNavigationStarting;
         WebView.CoreWebView2.NavigationCompleted += OnNavigationCompleted;
-        WebView.Source = _lastFmService.GetAuthenticationUri(CallbackUrl);
+        WebView.Source = new Uri(authenticationUrl);
     }
 
     private async void OnNavigationStarting(CoreWebView2 sender, CoreWebView2NavigationStartingEventArgs args)
     {
-        if (!args.Uri.StartsWith(CallbackUrl, StringComparison.OrdinalIgnoreCase))
+        if (!LastFmController.IsCallbackUrl(args.Uri))
         {
             LoadingProgressBar.Visibility = Visibility.Visible;
             return;
         }
 
         args.Cancel = true;
-        if (_isAuthenticating || _lastFmService is null) return;
+        if (_isAuthenticating) return;
         _isAuthenticating = true;
         LoadingProgressBar.Visibility = Visibility.Visible;
 
-        var token = ExtractTokenFromUri(args.Uri);
-        if (string.IsNullOrWhiteSpace(token))
-        {
-            ReturnWith(false);
-            return;
-        }
-
-        var succeeded = await _lastFmService.AuthenticateAsync(token);
-        if (succeeded)
-        {
-            await _lastFmService.GetUserInfoAsync();
-        }
+        var succeeded = await _lastFmController.CompleteAuthenticationFromCallbackAsync(args.Uri);
         ReturnWith(succeeded);
     }
 
@@ -84,22 +66,5 @@ public sealed partial class WebLoginWindow
             coreWebView.NavigationStarting -= OnNavigationStarting;
             coreWebView.NavigationCompleted -= OnNavigationCompleted;
         }
-    }
-
-    private static string? ExtractTokenFromUri(string uriString)
-    {
-        if (!Uri.TryCreate(uriString, UriKind.Absolute, out var uri)) return null;
-        var query = uri.Query.TrimStart('?');
-        if (string.IsNullOrWhiteSpace(query)) return null;
-
-        foreach (var part in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
-        {
-            var kv = part.Split('=', 2);
-            if (kv.Length == 2 && string.Equals(kv[0], "token", StringComparison.OrdinalIgnoreCase))
-            {
-                return Uri.UnescapeDataString(kv[1]);
-            }
-        }
-        return null;
     }
 }

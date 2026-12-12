@@ -90,6 +90,7 @@
                             </communityControls:SettingsCard.Description>
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <Button Command="{x:Bind ViewModel.ConnectLastFmCommand}"
+                                        IsEnabled="{x:Bind ViewModel.IsLastFmConfigured, Mode=OneWay}"
                                         Visibility="{x:Bind ViewModel.IsLastFmAuthenticated, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=True}">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE71B;"

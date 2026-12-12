@@ -23,7 +23,6 @@ using CommunityToolkit.Mvvm.Messaging;
 using CommunityToolkit.WinUI;
 using DynamicData;
 using DynamicData.Binding;
-using Microsoft.UI.Xaml;
 
 namespace Cirrus.ViewModels;
 
@@ -77,7 +76,7 @@ public partial class PlaylistDetailViewModel : ViewModel<ulong>
         Artists.Clear();
 
         var cacheService = ICacheService.GetService();
-        var currentUserId = (Application.Current as App)?.CurrentAccount?.UserProfile?.UserId;
+        var currentUserId = (WinApp.Current as App)?.CurrentAccount?.UserProfile?.UserId;
         var cachedPlaylists = cacheService is null
             ? new Dictionary<ulong, OnlinePlaylist>()
             : await cacheService.GetPlaylistsAsync(new List<ulong> { Parameter }, cancellationToken);

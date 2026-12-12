@@ -75,7 +75,7 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
 
     private static MenuFlyout? BuildPlaylistMenuFlyout(OnlinePlaylist playlist)
     {
-        if (Application.Current is not App app) return null;
+        if (WinApp.Current is not App app) return null;
         var accountId = app.CurrentAccount?.UserAccount?.UserId ?? 0;
         var creatorId = playlist.Creator?.UserId ?? 0;
         var canSubscribe = accountId > 0 && (creatorId > 0 && accountId != creatorId || playlist.Type is PlaylistType.Chart) &&
@@ -150,7 +150,7 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
 
     private static MenuFlyout? BuildAlbumMenuFlyout(OnlineAlbum album)
     {
-        if (Application.Current is not App app) return null;
+        if (WinApp.Current is not App app) return null;
         var accountId = app.CurrentAccount?.UserAccount?.UserId ?? 0;
         var canSubscribe = accountId > 0 && album is { IsSubscribed: false };
         var canUnsubscribe = accountId > 0 && album is { IsSubscribed: true };
@@ -181,7 +181,7 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
                     Icon = new FontIcon
                     {
                         Glyph = "\uE91B",
-                        FontFamily = Application.Current.Resources["CirrusIconSetFontFamily"] as FontFamily
+                        FontFamily = WinApp.Current.Resources["CirrusIconSetFontFamily"] as FontFamily
                     },
                     Text = album.Artists[0].Name,
                     Command = NavigateCommand.Instance,
@@ -192,7 +192,7 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
                     Icon = new FontIcon
                     {
                         Glyph = "\uE91B",
-                        FontFamily = Application.Current.Resources["CirrusIconSetFontFamily"] as FontFamily
+                        FontFamily = WinApp.Current.Resources["CirrusIconSetFontFamily"] as FontFamily
                     },
                     Text = "MenuFlyoutItems/Artists/Text".GetLocalized() ?? "{InvalidResource}",
                 }.AddItems(album.Artists.Select(static ar => new MenuFlyoutItem
@@ -229,7 +229,7 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
 
     private static MenuFlyout? BuildAlbumMenuFlyout(AlbumDetail album)
     {
-        if (Application.Current is not App app) return null;
+        if (WinApp.Current is not App app) return null;
         var accountId = app.CurrentAccount?.UserAccount?.UserId ?? 0;
         var canSubscribe = accountId > 0 && album is { IsSubscribed: false };
         var canUnsubscribe = accountId > 0 && album is { IsSubscribed: true };
@@ -260,7 +260,7 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
                     Icon = new FontIcon
                     {
                         Glyph = "\uE91B",
-                        FontFamily = Application.Current.Resources["CirrusIconSetFontFamily"] as FontFamily
+                        FontFamily = WinApp.Current.Resources["CirrusIconSetFontFamily"] as FontFamily
                     },
                     Text = album.Artists[0].Name,
                     Command = NavigateCommand.Instance,
@@ -271,7 +271,7 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
                     Icon = new FontIcon
                     {
                         Glyph = "\uE91B",
-                        FontFamily = Application.Current.Resources["CirrusIconSetFontFamily"] as FontFamily
+                        FontFamily = WinApp.Current.Resources["CirrusIconSetFontFamily"] as FontFamily
                     },
                     Text = "MenuFlyoutItems/Artists/Text".GetLocalized() ?? "{InvalidResource}",
                 }.AddItems(album.Artists.Select(static ar => new MenuFlyoutItem
@@ -308,7 +308,7 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
 
     private static MenuFlyout? BuildAlbumMenuFlyout(AlbumDetail2 album)
     {
-        if (Application.Current is not App app) return null;
+        if (WinApp.Current is not App app) return null;
         var accountId = app.CurrentAccount?.UserAccount?.UserId ?? 0;
         return BuildBaseMenuFlyout().AddItems([
             new MenuFlyoutItem
@@ -332,7 +332,7 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
                     Icon = new FontIcon
                     {
                         Glyph = "\uE91B",
-                        FontFamily = Application.Current.Resources["CirrusIconSetFontFamily"] as FontFamily
+                        FontFamily = WinApp.Current.Resources["CirrusIconSetFontFamily"] as FontFamily
                     },
                     Text = album.Artists[0].Name,
                     Command = NavigateCommand.Instance,
@@ -343,7 +343,7 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
                     Icon = new FontIcon
                     {
                         Glyph = "\uE91B",
-                        FontFamily = Application.Current.Resources["CirrusIconSetFontFamily"] as FontFamily
+                        FontFamily = WinApp.Current.Resources["CirrusIconSetFontFamily"] as FontFamily
                     },
                     Text = "MenuFlyoutItems/Artists/Text".GetLocalized() ?? "{InvalidResource}",
                 }.AddItems(album.Artists.Select(static ar => new MenuFlyoutItem

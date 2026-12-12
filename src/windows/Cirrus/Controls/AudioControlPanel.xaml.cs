@@ -57,7 +57,7 @@ public sealed partial class AudioControlPanel
                 Content = panel
             };
 
-            if (Application.Current.Resources.TryGetValue("TransparentFlyoutPresenterStyle", out var styleObj) &&
+            if (WinApp.Current.Resources.TryGetValue("TransparentFlyoutPresenterStyle", out var styleObj) &&
                 styleObj is Style presenterStyle)
             {
                 flyout.FlyoutPresenterStyle = presenterStyle;

@@ -64,7 +64,7 @@ public partial class UserDetailViewModel : ViewModel<ulong>
 
     public override async Task LoadDataAsync()
     {
-        var isPersonalProfile = Application.Current is App
+        var isPersonalProfile = WinApp.Current is App
             {
                 CurrentAccount.UserAccount: { } currentAccount
             } && Parameter == currentAccount.UserId;
@@ -207,7 +207,7 @@ public partial class UserDetailViewModel : ViewModel<ulong>
         }
         if (isPersonalProfile)
         {
-            (Application.Current as App)?.CurrentAccount?.QuickAccessPlaylists?.Update(toCache);
+            (WinApp.Current as App)?.CurrentAccount?.QuickAccessPlaylists?.Update(toCache);
         }
     }
 
@@ -243,7 +243,7 @@ public partial class UserDetailViewModel : ViewModel<ulong>
 
     protected override void AllocateDisposable()
     {
-        if (Application.Current is App { CurrentAccount.UserAccount: { } account } && Parameter == account.UserId)
+        if (WinApp.Current is App { CurrentAccount.UserAccount: { } account } && Parameter == account.UserId)
         {
             WeakReferenceMessenger.Default.Register<UserDetailViewModel, OnlinePlaylist, string>(this,
                 MessengerTokens.PlaylistDeleted, OnPlaylistRemoved);

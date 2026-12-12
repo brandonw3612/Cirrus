@@ -74,7 +74,7 @@ public sealed class LastFmController
     /// <summary>
     /// Checks whether the given navigation URL matches the expected OAuth callback URL prefix.
     /// </summary>
-    public bool IsCallbackUrl(string? url, string? expectedCallbackUrl = null)
+    public static bool IsCallbackUrl(string? url, string? expectedCallbackUrl = null)
     {
         if (string.IsNullOrWhiteSpace(url)) return false;
         var prefix = string.IsNullOrWhiteSpace(expectedCallbackUrl) ? DefaultCallbackUrl : expectedCallbackUrl;

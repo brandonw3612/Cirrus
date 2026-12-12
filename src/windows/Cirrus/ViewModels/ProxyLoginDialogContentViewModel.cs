@@ -3,7 +3,6 @@ using Cirrus.Primitives;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Copycat;
-using Microsoft.UI.Xaml;
 
 namespace Cirrus.ViewModels;
 
@@ -86,7 +85,7 @@ public partial class ProxyLoginDialogContentViewModel : ViewModel
     {
         if (_proxy is null) return;
         _proxy.Terminate();
-        if (Application.Current is not App { CurrentAccount: { } account }) return;
+        if (WinApp.Current is not App { CurrentAccount: { } account }) return;
         await account.ReloadAsync();
     }
 
@@ -94,7 +93,7 @@ public partial class ProxyLoginDialogContentViewModel : ViewModel
     {
         if (_proxy is null) return;
         _proxy.Terminate();
-        if (Application.Current is not App { CurrentAccount: { } account }) return;
+        if (WinApp.Current is not App { CurrentAccount: { } account }) return;
         await account.LogOutAsync();
     }
 

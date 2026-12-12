@@ -5,6 +5,7 @@
   </Configurations>
   <Folder Name="/shared/">
     <Project Path="src/shared/Cirrus.SourceGenerators/Cirrus.SourceGenerators.csproj" />
+    <Project Path="src/shared/Cirrus.Application/Cirrus.Application.csproj" />
     <Project Path="src/shared/Cirrus.Base/Cirrus.Base.csproj" />
     <Project Path="src/shared/Cirrus.Data/Cirrus.Data.csproj" />
     <Project Path="src/shared/Cirrus.Models/Cirrus.Models.csproj" />

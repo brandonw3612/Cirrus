@@ -106,7 +106,7 @@ public sealed partial class ShowTrackContextFlyoutCommand : CommandWrapper
                 Icon = new FontIcon
                 {
                     Glyph = "\uE91C",
-                    FontFamily = Application.Current.Resources["CirrusIconSetFontFamily"] as FontFamily
+                    FontFamily = WinApp.Current.Resources["CirrusIconSetFontFamily"] as FontFamily
                 },
                 Text = "MenuFlyoutItems/AddToPlaylist/Text".GetLocalized() ?? "{InvalidResource}",
             },
@@ -119,7 +119,7 @@ public sealed partial class ShowTrackContextFlyoutCommand : CommandWrapper
                     Icon = new FontIcon
                     {
                         Glyph = "\uE91B",
-                        FontFamily = Application.Current.Resources["CirrusIconSetFontFamily"] as FontFamily
+                        FontFamily = WinApp.Current.Resources["CirrusIconSetFontFamily"] as FontFamily
                     },
                     Text = track.Artists[0].Name,
                     Command = NavigateCommand.Instance,
@@ -130,7 +130,7 @@ public sealed partial class ShowTrackContextFlyoutCommand : CommandWrapper
                     Icon = new FontIcon
                     {
                         Glyph = "\uE91B",
-                        FontFamily = Application.Current.Resources["CirrusIconSetFontFamily"] as FontFamily
+                        FontFamily = WinApp.Current.Resources["CirrusIconSetFontFamily"] as FontFamily
                     },
                     Text = "MenuFlyoutItems/Artists/Text".GetLocalized() ?? "{InvalidResource}",
                 }.AddItems(track.Artists.Select(ar => new MenuFlyoutItem

@@ -1,5 +1,3 @@
-using Microsoft.UI.Xaml;
-
 namespace Cirrus.Controls;
 
 public sealed partial class SystemTrayIcon
@@ -8,7 +6,7 @@ public sealed partial class SystemTrayIcon
 
     public SystemTrayIcon()
     {
-        App = (Application.Current as App)!;
+        App = (WinApp.Current as App)!;
         InitializeComponent();
     }
 }

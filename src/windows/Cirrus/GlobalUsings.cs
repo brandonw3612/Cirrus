@@ -1,0 +1,1 @@
+global using WinApp = Microsoft.UI.Xaml.Application;

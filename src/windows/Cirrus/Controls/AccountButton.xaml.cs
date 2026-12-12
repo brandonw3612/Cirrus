@@ -14,7 +14,7 @@ public sealed partial class AccountButton
 
     public AccountButton()
     {
-        App = (Application.Current as App)!;
+        App = (WinApp.Current as App)!;
         InitializeComponent();
     }
 
@@ -28,7 +28,7 @@ public sealed partial class AccountButton
     [RelayCommand]
     private static async Task ShowLoginDialogAsync(RoutedEventArgs args)
     {
-        if (Application.Current is not App { CurrentAccount: not null }) return;
+        if (WinApp.Current is not App { CurrentAccount: not null }) return;
         if (MainWindow.Current is not { } window) return;
         ContentDialog dialog = new()
         {

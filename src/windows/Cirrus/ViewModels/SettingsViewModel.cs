@@ -1,5 +1,7 @@
 ﻿using Windows.ApplicationModel;
 using Windows.System;
+using Cirrus.Application.Controllers;
+using Cirrus.Application.Snapshots;
 using Cirrus.Base.Services;
 using Cirrus.Commanding.Primitives;
 using Cirrus.Dialogs;
@@ -9,7 +11,6 @@ using Cirrus.Models.Shared.Track;
 using Cirrus.Models.Shared.User;
 using Cirrus.Playback.Primitives;
 using Cirrus.Primitives;
-using Cirrus.Services;
 using Cirrus.Views;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -20,7 +21,6 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 using AppInstance = Microsoft.Windows.AppLifecycle.AppInstance;
-using Cirrus.Base.Services.Abstract;
 
 namespace Cirrus.ViewModels;
 
@@ -30,7 +30,9 @@ public partial class SettingsViewModel : ViewModel
 
     private UserPreferenceService? _userPreferenceService;
     private IPlaybackService<ulong>? _playbackService;
-    private LastFmService? _lastFmService;
+    private readonly LastFmController _lastFmController = LastFmController.Current;
+
+    [ObservableProperty] public partial bool IsLastFmConfigured { get; set; }
 
     [ObservableProperty] public partial bool IsLastFmAuthenticated { get; set; }
 
@@ -229,10 +231,7 @@ public partial class SettingsViewModel : ViewModel
         }
 
         _playbackService = playbackService;
-        _lastFmService = ServicesProvider.GetServices<IScrobbleService>()
-            .OfType<LastFmService>()
-            .SingleOrDefault();
-        UpdateLastFmStatus();
+        ApplyLastFmState(_lastFmController.State);
 
         var systemFonts = Microsoft.Graphics.Canvas.Text.CanvasTextFormat.GetSystemFontFamilies()
             .Where(static f => f is { Length: > 0 }).Distinct().OrderBy(static f => f).ToArray();
@@ -248,7 +247,7 @@ public partial class SettingsViewModel : ViewModel
 
         if (AvailableAudioQualities.Count > 2)
             AvailableAudioQualities.RemoveRange(2, AvailableAudioQualities.Count - 2);
-        if (Application.Current as App is { CurrentAccount: { IsLoggedIn: true, MembershipStatus: { } status } })
+        if (WinApp.Current as App is { CurrentAccount: { IsLoggedIn: true, MembershipStatus: { } status } })
         {
             if (status.MembershipType.HasAccessToLosslessAudio())
             {
@@ -270,10 +269,27 @@ public partial class SettingsViewModel : ViewModel
         }
     }
 
-    private void UpdateLastFmStatus()
+    protected override void AllocateDisposable()
     {
-        IsLastFmAuthenticated = _lastFmService is { IsAuthenticated: true };
-        LastFmAccountName = _lastFmService?.Session?.Name ?? string.Empty;
+        _lastFmController.StateChanged += OnLastFmStateChanged;
+        // Catch up with any change that happened while the view model was recycled.
+        ApplyLastFmState(_lastFmController.State);
+    }
+
+    protected override void RecycleDisposable()
+    {
+        _lastFmController.StateChanged -= OnLastFmStateChanged;
+    }
+
+    // StateChanged may be raised from a thread-pool thread; marshal back to the UI thread.
+    private void OnLastFmStateChanged(object? sender, LastFmStateSnapshot state) =>
+        DispatcherQueue?.TryEnqueue(() => ApplyLastFmState(state));
+
+    private void ApplyLastFmState(LastFmStateSnapshot state)
+    {
+        IsLastFmConfigured = state.IsConfigured;
+        IsLastFmAuthenticated = state.IsAuthenticated;
+        LastFmAccountName = state.Username ?? string.Empty;
     }
 
     private static RelayCommandEx<FrameworkElement, RoutedEventArgs>? _showAttachedFlyoutCommand;
@@ -288,19 +304,13 @@ public partial class SettingsViewModel : ViewModel
     [RelayCommand]
     private async Task ConnectLastFmAsync()
     {
-        if (MainWindow.Current is not { } window || _lastFmService is null) return;
+        if (MainWindow.Current is not { } window || !_lastFmController.State.IsConfigured) return;
         WebLoginWindow loginWindow = new();
         await loginWindow.ShowAtAsync(window);
-        UpdateLastFmStatus();
     }
 
     [RelayCommand]
-    private void DisconnectLastFm()
-    {
-        if (_lastFmService is null) return;
-        _lastFmService.LogOut();
-        UpdateLastFmStatus();
-    }
+    private void DisconnectLastFm() => _lastFmController.LogOut();
 
     [RelayCommand]
     private async Task ShowKeyboardShortcutsCustomizationDialog()

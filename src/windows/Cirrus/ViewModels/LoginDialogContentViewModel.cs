@@ -3,7 +3,6 @@ using Cirrus.Views;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.WinUI;
-using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
 namespace Cirrus.ViewModels;
@@ -49,14 +48,14 @@ public partial class LoginDialogContentViewModel : ObservableObject
     {
         MobileAuthenticator.Deactivate();
         _parentDialog.Hide();
-        if (Application.Current is not App { CurrentAccount: { } account }) return;
+        if (WinApp.Current is not App { CurrentAccount: { } account }) return;
         await account.ReloadAsync();
     }
     
     [RelayCommand(CanExecute = nameof(IsInputValid))]
     private async Task LoginAsync()
     {
-        if (Application.Current is not App { CurrentAccount: { } account }) return;
+        if (WinApp.Current is not App { CurrentAccount: { } account }) return;
         if (SelectedLoginMethodIndex is not 0 and not 1) return;
         var result = SelectedLoginMethodIndex is 0
             ? await account.LoginAsync(CellphoneNumber, Password, CountryCode)

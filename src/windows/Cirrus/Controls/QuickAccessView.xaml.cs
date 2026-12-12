@@ -3,14 +3,13 @@ using Cirrus.Utilities;
 using Cirrus.Views;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.WinUI;
-using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
 namespace Cirrus.Controls;
 
 public sealed partial class QuickAccessView
 {
-    public NeteaseAccount? Account => (Application.Current as App)?.CurrentAccount;
+    public NeteaseAccount? Account => (WinApp.Current as App)?.CurrentAccount;
 
     public QuickAccessView()
     {

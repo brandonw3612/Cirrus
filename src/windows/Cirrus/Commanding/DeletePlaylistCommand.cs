@@ -7,7 +7,6 @@ using Cirrus.Views;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using CommunityToolkit.WinUI;
-using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
 namespace Cirrus.Commanding;
@@ -21,7 +20,7 @@ public sealed partial class DeletePlaylistCommand : CommandWrapper
     {
         InnerCommand = new AsyncRelayCommand<OnlinePlaylist>(static async playlist =>
         {
-            if (playlist is null || Application.Current is not App app) return;
+            if (playlist is null || WinApp.Current is not App app) return;
             var accountId = app.CurrentAccount?.UserAccount?.UserId ?? 0;
             var creatorId = playlist.Creator?.UserId ?? 0;
             if (accountId is 0 || creatorId is 0 || accountId != creatorId ||

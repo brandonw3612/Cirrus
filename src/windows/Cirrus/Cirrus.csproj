@@ -53,10 +53,10 @@
 		<Content Include="Assets\MultiColorIcons\*" />
 		<Content Include="Assets\Fonts\*" />
 		<Content Include="Assets\Images\*" />
-		<EmbeddedResource Include="app.config.json" LogicalName="Cirrus.app.config.json" Condition="Exists('app.config.json')" />
 	</ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\..\shared\Cirrus.Application\Cirrus.Application.csproj" />
         <ProjectReference Include="..\..\shared\Cirrus.Data\Cirrus.Data.csproj" />
         <ProjectReference Include="..\..\shared\Cirrus.Models\Cirrus.Models.csproj" />
         <ProjectReference Include="..\..\shared\Cirrus.Network\Cirrus.Network.csproj" />
@@ -85,8 +85,6 @@
         <PackageReference Include="DynamicData" Version="9.5.0" />
         <PackageReference Include="H.NotifyIcon.WinUI" Version="2.5.0-dev.2" />
         <PackageReference Include="ImageEx.WinUI" Version="5.0.0" />
-        <PackageReference Include="LiteFM" Version="1.0.3" />
-        <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="11.0.1" />
         <PackageReference Include="Microsoft.Extensions.Http" Version="11.0.1" />
         <PackageReference Include="Microsoft.Graphics.Win2D" Version="1.4.0" />
         <PackageReference Include="Microsoft.Windows.CsWinRT" Version="2.3.1" />
