@@ -6,7 +6,7 @@ namespace Cirrus.Application.Services;
 /// <summary>
 /// Loads embedded application configuration from <c>app.config.json</c>.
 /// </summary>
-public sealed class ConfigurationService : IConfigurationService
+internal sealed class ConfigurationService : IConfigurationService
 {
     private const string ConfigResourceName = "Cirrus.Configuration";
 

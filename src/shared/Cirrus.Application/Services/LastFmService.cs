@@ -12,7 +12,7 @@ namespace Cirrus.Application.Services;
 /// <summary>
 /// Cross-platform Last.fm scrobbling and session service.
 /// </summary>
-public sealed class LastFmService : IScrobbleService
+internal sealed class LastFmService : IScrobbleService
 {
     private const string AuthBaseUrl = "https://www.last.fm/api/auth/";
     private const string ApiKeyConfigKey = "LastFm:ApiKey";

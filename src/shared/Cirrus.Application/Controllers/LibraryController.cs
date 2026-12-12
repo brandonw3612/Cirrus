@@ -1,0 +1,577 @@
+using Cirrus.Application.Models;
+using Cirrus.Application.Snapshots;
+using Cirrus.Base.Services.Abstract;
+using Cirrus.Models.Business.Playlist;
+using Cirrus.Network;
+
+namespace Cirrus.Application.Controllers;
+
+/// <summary>
+/// Maintains the signed-in user's personal library: the liked playlist, quick-access playlists and
+/// the set of liked tracks, following the account in <see cref="AccountController"/>.
+/// </summary>
+/// <remarks>
+/// State is published as immutable <see cref="LibrarySnapshot"/> instances through <see cref="SnapshotChanged"/>,
+/// which may be raised on any thread. UI layers are expected to marshal to their own UI thread.
+/// </remarks>
+public sealed class LibraryController
+{
+    /// <summary>
+    /// Maximum number of playlists exposed through <see cref="LibrarySnapshot.QuickAccessPlaylists"/>.
+    /// </summary>
+    public const int QuickAccessPlaylistLimit = 60;
+
+    public static LibraryController Current => field ??= new();
+
+    private readonly Lock _stateLock;
+    private LibrarySnapshot _snapshot;
+    private CancellationTokenSource? _loadCts;
+    private ulong? _userId;
+    private OnlinePlaylist[] _playlists;
+    private bool _isLoading;
+
+    /// <summary>
+    /// Incremented whenever the signed-in user changes, so that operations started for a previous user are discarded.
+    /// </summary>
+    private int _userGeneration;
+
+    private HashSet<ulong> _likedTrackIds;
+    private CancellationTokenSource? _likedTracksCts;
+    private int _likedTracksRevision;
+
+    /// <summary>
+    /// Tracks whose like/unlike request is in flight.
+    /// </summary>
+    private readonly HashSet<ulong> _likeRequestsInFlight;
+
+    /// <summary>
+    /// Like states this client has set since the latest liked-tracks request was sent. They are re-applied on top of
+    /// that request's response, which may predate them.
+    /// </summary>
+    private readonly Dictionary<ulong, bool> _localLikeStates;
+
+    /// <summary>
+    /// Track count adjustment for the liked playlist from likes made since the playlists were last loaded.
+    /// </summary>
+    private int _likedPlaylistTrackCountDelta;
+
+    private LibraryController()
+    {
+        _stateLock = new Lock();
+        _playlists = [];
+        _likedTrackIds = [];
+        _likeRequestsInFlight = [];
+        _localLikeStates = [];
+        _snapshot = BuildSnapshotLocked();
+
+        var accountController = AccountController.Current;
+        accountController.SnapshotChanged += OnAccountSnapshotChanged;
+        OnUserChanged(accountController.CurrentUser?.UserId);
+    }
+
+    /// <summary>
+    /// Gets the latest library snapshot.
+    /// </summary>
+    public LibrarySnapshot Snapshot
+    {
+        get
+        {
+            lock (_stateLock)
+            {
+                return _snapshot;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Raised whenever a new library snapshot is published. May be raised on any thread.
+    /// </summary>
+    public event EventHandler<LibrarySnapshot>? SnapshotChanged;
+
+    /// <summary>
+    /// Refreshes the library from the network, superseding any in-flight load.
+    /// </summary>
+    public Task<LibrarySnapshot> RefreshAsync(CancellationToken cancellationToken = default)
+    {
+        ulong? userId;
+        lock (_stateLock)
+        {
+            userId = _userId;
+        }
+        return userId is { } id
+            ? LoadAsync(id, includeCache: false, cancellationToken)
+            : Task.FromResult(Snapshot);
+    }
+
+    /// <summary>
+    /// Removes a playlist from the library (for example after deletion or unsubscription).
+    /// </summary>
+    public bool RemovePlaylist(ulong playlistId)
+    {
+        LibrarySnapshot snapshot;
+        lock (_stateLock)
+        {
+            var remaining = _playlists.Where(p => p.PlaylistId != playlistId).ToArray();
+            if (remaining.Length == _playlists.Length)
+            {
+                return false;
+            }
+            _playlists = remaining;
+            snapshot = _snapshot = BuildSnapshotLocked();
+        }
+        SnapshotChanged?.Invoke(this, snapshot);
+        return true;
+    }
+
+    /// <summary>
+    /// Replaces the library with a complete, freshly loaded list of the user's playlists,
+    /// for example one loaded by <see cref="Sessions.UserDetailSession"/> for the signed-in user.
+    /// </summary>
+    internal void ApplyPersonalPlaylists(ulong userId, IReadOnlyList<OnlinePlaylist> playlists)
+    {
+        CancellationTokenSource? activeCts;
+        LibrarySnapshot snapshot;
+        lock (_stateLock)
+        {
+            if (_userId != userId)
+            {
+                return;
+            }
+            // The supplied list is at least as fresh as any in-flight load, so that load is no longer needed.
+            activeCts = _loadCts;
+            _loadCts = null;
+            _isLoading = false;
+            _playlists = playlists.ToArray();
+            _likedPlaylistTrackCountDelta = 0;
+            snapshot = _snapshot = BuildSnapshotLocked();
+        }
+        CancelSafely(activeCts);
+        SnapshotChanged?.Invoke(this, snapshot);
+    }
+
+    /// <summary>
+    /// Returns whether the signed-in user has liked the specified track, as far as this client knows.
+    /// </summary>
+    public bool IsTrackLiked(ulong trackId)
+    {
+        lock (_stateLock)
+        {
+            return _likedTrackIds.Contains(trackId);
+        }
+    }
+
+    /// <summary>
+    /// Likes or unlikes a track for the signed-in user.
+    /// </summary>
+    /// <remarks>
+    /// The change is applied locally right away and reverted if the server rejects it.
+    /// Returns <see langword="false"/> when signed out, when a request for the same track is still in flight,
+    /// or when the server rejects the change.
+    /// </remarks>
+    public async Task<bool> SetTrackLikedAsync(ulong trackId, bool liked, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        int generation;
+        LibrarySnapshot snapshot;
+        lock (_stateLock)
+        {
+            if (_userId is null || _likeRequestsInFlight.Contains(trackId))
+            {
+                return false;
+            }
+            if (_likedTrackIds.Contains(trackId) == liked)
+            {
+                return true;
+            }
+            generation = _userGeneration;
+            _likeRequestsInFlight.Add(trackId);
+            _localLikeStates[trackId] = liked;
+            SetTrackLikedLocked(trackId, liked);
+            snapshot = _snapshot = BuildSnapshotLocked();
+        }
+        SnapshotChanged?.Invoke(this, snapshot);
+
+        var succeeded = false;
+        try
+        {
+            succeeded = liked
+                ? await Client.Track.LikeAsync(trackId).ConfigureAwait(false)
+                : await Client.Track.UnlikeAsync(trackId).ConfigureAwait(false);
+        }
+        finally
+        {
+            LibrarySnapshot? settled = null;
+            lock (_stateLock)
+            {
+                // After a user switch the state was reset and this request no longer applies.
+                if (_userGeneration == generation)
+                {
+                    _likeRequestsInFlight.Remove(trackId);
+                    if (succeeded)
+                    {
+                        _likedPlaylistTrackCountDelta += liked ? 1 : -1;
+                    }
+                    else
+                    {
+                        _localLikeStates.Remove(trackId);
+                        SetTrackLikedLocked(trackId, !liked);
+                    }
+                    settled = _snapshot = BuildSnapshotLocked();
+                }
+            }
+            if (settled is not null)
+            {
+                SnapshotChanged?.Invoke(this, settled);
+            }
+        }
+        return succeeded;
+    }
+
+    /// <summary>
+    /// Reloads the signed-in user's liked tracks from the server, superseding any in-flight reload.
+    /// </summary>
+    public Task RefreshLikedTracksAsync(CancellationToken cancellationToken = default)
+    {
+        ulong? userId;
+        lock (_stateLock)
+        {
+            userId = _userId;
+        }
+        return userId is { } id
+            ? LoadLikedTracksAsync(id, cancellationToken)
+            : Task.CompletedTask;
+    }
+
+    private async Task LoadLikedTracksAsync(ulong userId, CancellationToken cancellationToken)
+    {
+        CancellationTokenSource? previousCts;
+        var loadCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        lock (_stateLock)
+        {
+            if (_userId != userId)
+            {
+                loadCts.Dispose();
+                return;
+            }
+            previousCts = _likedTracksCts;
+            _likedTracksCts = loadCts;
+
+            // Changes confirmed before this request is sent are reflected in its response;
+            // only those still in flight (or made from now on) need to be re-applied.
+            foreach (var trackId in _localLikeStates.Keys.Where(id => !_likeRequestsInFlight.Contains(id)).ToArray())
+            {
+                _localLikeStates.Remove(trackId);
+            }
+        }
+        CancelSafely(previousCts);
+
+        var token = loadCts.Token;
+        try
+        {
+            var response = await Client.User.GetLikeListAsync(userId).ConfigureAwait(false);
+            token.ThrowIfCancellationRequested();
+
+            LibrarySnapshot snapshot;
+            lock (_stateLock)
+            {
+                if (!ReferenceEquals(_likedTracksCts, loadCts))
+                {
+                    return;
+                }
+                _likedTrackIds = [.. response.TrackIds];
+                foreach (var (trackId, liked) in _localLikeStates)
+                {
+                    SetTrackLikedLocked(trackId, liked);
+                }
+                _likedTracksRevision++;
+                snapshot = _snapshot = BuildSnapshotLocked();
+            }
+            SnapshotChanged?.Invoke(this, snapshot);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+        }
+        catch
+        {
+            // Keep the previously known liked tracks on transient network errors.
+        }
+        finally
+        {
+            lock (_stateLock)
+            {
+                if (ReferenceEquals(_likedTracksCts, loadCts))
+                {
+                    _likedTracksCts = null;
+                }
+            }
+            loadCts.Dispose();
+        }
+    }
+
+    private void SetTrackLikedLocked(ulong trackId, bool liked)
+    {
+        var changed = liked ? _likedTrackIds.Add(trackId) : _likedTrackIds.Remove(trackId);
+        if (changed)
+        {
+            _likedTracksRevision++;
+        }
+    }
+
+    private void OnAccountSnapshotChanged(object? sender, AccountSnapshot account) =>
+        OnUserChanged(account.User?.UserId);
+
+    private void OnUserChanged(ulong? userId)
+    {
+        CancellationTokenSource? previousCts;
+        CancellationTokenSource? previousLikedTracksCts;
+        LibrarySnapshot snapshot;
+        lock (_stateLock)
+        {
+            if (_userId == userId)
+            {
+                return;
+            }
+            _userId = userId;
+            _userGeneration++;
+            _playlists = [];
+            _isLoading = false;
+            previousCts = _loadCts;
+            _loadCts = null;
+
+            _likedTrackIds = [];
+            _likeRequestsInFlight.Clear();
+            _localLikeStates.Clear();
+            _likedPlaylistTrackCountDelta = 0;
+            _likedTracksRevision++;
+            previousLikedTracksCts = _likedTracksCts;
+            _likedTracksCts = null;
+
+            snapshot = _snapshot = BuildSnapshotLocked();
+        }
+        CancelSafely(previousCts);
+        CancelSafely(previousLikedTracksCts);
+        SnapshotChanged?.Invoke(this, snapshot);
+
+        if (userId is { } id)
+        {
+            _ = LoadAsync(id, includeCache: true, CancellationToken.None);
+            _ = LoadLikedTracksAsync(id, CancellationToken.None);
+        }
+    }
+
+    private async Task<LibrarySnapshot> LoadAsync(ulong userId, bool includeCache, CancellationToken cancellationToken)
+    {
+        CancellationTokenSource? previousCts;
+        var loadCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        lock (_stateLock)
+        {
+            if (_userId != userId)
+            {
+                loadCts.Dispose();
+                return _snapshot;
+            }
+            previousCts = _loadCts;
+            _loadCts = loadCts;
+            _isLoading = true;
+        }
+        CancelSafely(previousCts);
+        Publish(loadCts);
+
+        var token = loadCts.Token;
+        try
+        {
+            if (includeCache && ICacheService.GetService() is { } cacheService)
+            {
+                await TryLoadFromCacheAsync(cacheService, userId, loadCts).ConfigureAwait(false);
+            }
+
+            var playlists = await FetchQuickAccessPlaylistsAsync(userId, token).ConfigureAwait(false);
+            lock (_stateLock)
+            {
+                if (ReferenceEquals(_loadCts, loadCts))
+                {
+                    _playlists = playlists;
+                    _likedPlaylistTrackCountDelta = 0;
+                }
+            }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
+        }
+        catch
+        {
+            // Keep whatever was loaded (cache or previous state) on transient network errors.
+        }
+        finally
+        {
+            lock (_stateLock)
+            {
+                if (ReferenceEquals(_loadCts, loadCts))
+                {
+                    _isLoading = false;
+                }
+            }
+            Publish(loadCts);
+            lock (_stateLock)
+            {
+                if (ReferenceEquals(_loadCts, loadCts))
+                {
+                    _loadCts = null;
+                }
+            }
+            loadCts.Dispose();
+        }
+
+        return Snapshot;
+    }
+
+    private async Task TryLoadFromCacheAsync(ICacheService cacheService, ulong userId, CancellationTokenSource loadCts)
+    {
+        var token = loadCts.Token;
+        try
+        {
+            // The personal cache belongs to whoever signed in last; only trust it for the same user.
+            var cachedProfile = await cacheService.GetPersonalProfileAsync(token).ConfigureAwait(false);
+            if (cachedProfile?.UserId != userId)
+            {
+                return;
+            }
+
+            List<OnlinePlaylist> cachedPlaylists = [];
+            await foreach (var playlist in cacheService.GetPersonalPlaylistsAsync(token).ConfigureAwait(false))
+            {
+                cachedPlaylists.Add(playlist);
+                if (cachedPlaylists.Count > QuickAccessPlaylistLimit)
+                {
+                    break;
+                }
+            }
+
+            lock (_stateLock)
+            {
+                if (!ReferenceEquals(_loadCts, loadCts))
+                {
+                    return;
+                }
+                _playlists = cachedPlaylists.ToArray();
+                _likedPlaylistTrackCountDelta = 0;
+            }
+            Publish(loadCts);
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            // A broken cache should not prevent the network refresh.
+        }
+    }
+
+    /// <summary>
+    /// Fetches just enough of the user's playlists to fill the quick-access list and the liked playlist.
+    /// </summary>
+    /// <remarks>
+    /// The result is deliberately not written to the personal playlist cache: it is a prefix of the
+    /// library, and the complete list is cached by <see cref="Sessions.UserDetailSession"/>.
+    /// </remarks>
+    private static async Task<OnlinePlaylist[]> FetchQuickAccessPlaylistsAsync(
+        ulong userId,
+        CancellationToken cancellationToken
+    )
+    {
+        List<OnlinePlaylist> playlists = [];
+        while (playlists.Count <= QuickAccessPlaylistLimit)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var response = await Client.User.GetPlaylistsAsync(userId, playlists.Count).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (response.Playlists.Count == 0)
+            {
+                break;
+            }
+            playlists.AddRange(response.Playlists.Select(p => p.ToBusinessModel()));
+            if (!response.HasMore)
+            {
+                break;
+            }
+        }
+        return playlists.ToArray();
+    }
+
+    /// <summary>
+    /// Publishes the current state if <paramref name="loadCts"/> still owns it.
+    /// </summary>
+    private void Publish(CancellationTokenSource loadCts)
+    {
+        LibrarySnapshot snapshot;
+        lock (_stateLock)
+        {
+            if (!ReferenceEquals(_loadCts, loadCts))
+            {
+                return;
+            }
+            snapshot = _snapshot = BuildSnapshotLocked();
+        }
+        SnapshotChanged?.Invoke(this, snapshot);
+    }
+
+    private LibrarySnapshot BuildSnapshotLocked()
+    {
+        var userId = _userId;
+        OnlinePlaylist? liked = null;
+        List<PlaylistSummary> quickAccess = [];
+        foreach (var playlist in _playlists)
+        {
+            if (liked is null && playlist.CreatorId == userId && playlist.Type == PlaylistType.Likelist)
+            {
+                liked = playlist;
+                continue;
+            }
+            if (quickAccess.Count < QuickAccessPlaylistLimit)
+            {
+                quickAccess.Add(PlaylistSummary.FromBusinessModel(playlist));
+            }
+        }
+        var likedSummary = liked is null ? null : PlaylistSummary.FromBusinessModel(liked);
+        if (likedSummary is not null && _likedPlaylistTrackCountDelta != 0)
+        {
+            likedSummary = likedSummary with
+            {
+                TrackCount = Math.Max(0, likedSummary.TrackCount + _likedPlaylistTrackCountDelta)
+            };
+        }
+        return new LibrarySnapshot(
+            LikedPlaylist: likedSummary,
+            QuickAccessPlaylists: quickAccess.ToArray(),
+            IsLoading: _isLoading,
+            LikedTracksRevision: _likedTracksRevision
+        );
+    }
+
+    private static void CancelSafely(CancellationTokenSource? cts)
+    {
+        if (cts is null)
+        {
+            return;
+        }
+        try
+        {
+            cts.Cancel();
+        }
+        catch (ObjectDisposedException)
+        {
+            // The operation already completed and disposed its token source.
+        }
+    }
+}
