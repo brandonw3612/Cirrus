@@ -12,6 +12,7 @@ using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Cirrus.Application.Controllers;
 
 namespace Cirrus.Commanding;
 
@@ -76,7 +77,7 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
     private static MenuFlyout? BuildPlaylistMenuFlyout(OnlinePlaylist playlist)
     {
         if (WinApp.Current is not App app) return null;
-        var accountId = app.CurrentAccount?.UserAccount?.UserId ?? 0;
+        var accountId = AccountController.Current.CurrentUser?.UserId ?? 0;
         var creatorId = playlist.Creator?.UserId ?? 0;
         var canSubscribe = accountId > 0 && (creatorId > 0 && accountId != creatorId || playlist.Type is PlaylistType.Chart) &&
                            playlist is { IsSubscribed: false };
@@ -151,7 +152,7 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
     private static MenuFlyout? BuildAlbumMenuFlyout(OnlineAlbum album)
     {
         if (WinApp.Current is not App app) return null;
-        var accountId = app.CurrentAccount?.UserAccount?.UserId ?? 0;
+        var accountId = AccountController.Current.CurrentUser?.UserId ?? 0;
         var canSubscribe = accountId > 0 && album is { IsSubscribed: false };
         var canUnsubscribe = accountId > 0 && album is { IsSubscribed: true };
         return BuildBaseMenuFlyout().AddItems([
@@ -230,7 +231,7 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
     private static MenuFlyout? BuildAlbumMenuFlyout(AlbumDetail album)
     {
         if (WinApp.Current is not App app) return null;
-        var accountId = app.CurrentAccount?.UserAccount?.UserId ?? 0;
+        var accountId = AccountController.Current.CurrentUser?.UserId ?? 0;
         var canSubscribe = accountId > 0 && album is { IsSubscribed: false };
         var canUnsubscribe = accountId > 0 && album is { IsSubscribed: true };
         return BuildBaseMenuFlyout().AddItems([
@@ -309,7 +310,7 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
     private static MenuFlyout? BuildAlbumMenuFlyout(AlbumDetail2 album)
     {
         if (WinApp.Current is not App app) return null;
-        var accountId = app.CurrentAccount?.UserAccount?.UserId ?? 0;
+        var accountId = AccountController.Current.CurrentUser?.UserId ?? 0;
         return BuildBaseMenuFlyout().AddItems([
             new MenuFlyoutItem
             {

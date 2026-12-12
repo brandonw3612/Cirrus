@@ -13,21 +13,6 @@
         </LinearGradientBrush>
     </UserControl.Resources>
     <Grid>
-        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center"
-                    Visibility="Collapsed">
-            <FontIcon FontSize="100" Glyph="{StaticResource FontIconGlyphCollectionsFilled}"
-                      FontFamily="{StaticResource CirrusIconSetFontFamily}" Opacity="0.75"
-                      HorizontalAlignment="Center" Foreground="{StaticResource ThemeGradientBrush}" />
-            <TextBlock HorizontalAlignment="Center" Foreground="{ThemeResource SystemBaseMediumLowColor}"
-                       TextWrapping="Wrap" TextAlignment="Center" Margin="0 8 0 16">To see your recent playlists here, you need to log in.</TextBlock>
-            <Button Style="{ThemeResource AccentButtonStyle}" HorizontalAlignment="Center" Padding="8 4"
-                    Command="{x:Bind ShowLoginDialogCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="8">
-                    <FontIcon Glyph="&#xE910;" FontSize="14" />
-                    <TextBlock>Log in</TextBlock>
-                </StackPanel>
-            </Button>
-        </StackPanel>
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -35,7 +20,7 @@
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
             <Button Grid.Row="1" CornerRadius="4" Margin="0 0 0 8" Padding="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                    Command="{StaticResource NavigateCommand}" CommandParameter="{x:Bind Account.QuickAccessPlaylists.FavList, Mode=OneWay}"
+                    Command="{StaticResource NavigateCommand}" CommandParameter="{x:Bind QuickAccess.FavList, Mode=OneWay}"
                     Style="{ThemeResource CardButtonStyle}">
                 <Grid ColumnSpacing="4">
                     <Grid.ColumnDefinitions>
@@ -46,17 +31,17 @@
                     <Border Height="48" Width="48" CornerRadius="4 0 0 4" Background="{StaticResource ThemeGradientBrush}"
                             BorderThickness="0 0 1 0" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
                         <Border Width="36" Height="36" CornerRadius="18" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
-                            <Image Source="{x:Bind Account.UserProfile.AvatarImageUrl, Mode=OneWay, Converter={StaticResource NeteaseImageResizeConverter}, ConverterParameter=72}" />
+                            <Image Source="{x:Bind Account.User.AvatarImageUrl, Mode=OneWay, Converter={StaticResource NeteaseImageResizeConverter}, ConverterParameter=72}" />
                         </Border>
                     </Border>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
                         <TextBlock x:Uid="Controls/QuickAccessView/Favlist/TitleTextBlock" FontSize="14" />
-                        <TextBlock Text="{x:Bind Account.UserProfile.Nickname, Mode=OneWay}" FontSize="12" Foreground="{ThemeResource SystemBaseMediumColor}" />
+                        <TextBlock Text="{x:Bind Account.User.Nickname, Mode=OneWay}" FontSize="12" Foreground="{ThemeResource SystemBaseMediumColor}" />
                     </StackPanel>
                 </Grid>
             </Button>
             <ListView Grid.Row="2" Padding="6 0 16 0" Margin="-8 0"
-                      ItemsSource="{x:Bind Account.QuickAccessPlaylists.Playlists, Mode=OneWay}">
+                      ItemsSource="{x:Bind QuickAccess.Playlists, Mode=OneWay}">
                 <ListView.ItemTemplate>
                     <DataTemplate x:DataType="liveModels:QuickAccessPlaylist">
                         <Button CornerRadius="4" Padding="2" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"

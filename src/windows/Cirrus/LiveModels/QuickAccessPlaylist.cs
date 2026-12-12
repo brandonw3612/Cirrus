@@ -1,5 +1,4 @@
 using Cirrus.Models.Abstract;
-using Cirrus.Models.Business.Playlist;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Cirrus.LiveModels;
@@ -28,14 +27,4 @@ public class QuickAccessPlaylistEqualityComparer : IEqualityComparer<QuickAccess
     {
         return obj.PlaylistId.GetHashCode();
     }
-}
-
-public static class QuickAccessPlaylistExtensions
-{
-    public static QuickAccessPlaylist ToQuickAccess(this OnlinePlaylist playlist) => new()
-    {
-        PlaylistId = playlist.PlaylistId,
-        Title = playlist.Title,
-        CoverImageUrl = playlist.CoverImageUrl
-    };
 }

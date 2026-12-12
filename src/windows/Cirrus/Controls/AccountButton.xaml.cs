@@ -1,4 +1,5 @@
 using Windows.ApplicationModel;
+using Cirrus.Application.Controllers;
 using Cirrus.Dialogs;
 using Cirrus.Views;
 using CommunityToolkit.Mvvm.Input;
@@ -21,14 +22,13 @@ public sealed partial class AccountButton
     [RelayCommand]
     private void NavigateToUserDetailView()
     {
-        if (MainWindow.Current is not { } window || App is not { CurrentAccount.UserAccount: { } account }) return;
-        window.Navigate(typeof(UserDetailView), account.UserId);
+        if (MainWindow.Current is not { } window || AccountController.Current.CurrentUser is not { } user) return;
+        window.Navigate(typeof(UserDetailView), user.UserId);
     }
     
     [RelayCommand]
     private static async Task ShowLoginDialogAsync(RoutedEventArgs args)
     {
-        if (WinApp.Current is not App { CurrentAccount: not null }) return;
         if (MainWindow.Current is not { } window) return;
         ContentDialog dialog = new()
         {
@@ -49,8 +49,7 @@ public sealed partial class AccountButton
             "Controls/Buttons/Cancel/Content".GetLocalized() ?? "{Invalid Resource}"
         );
         if (result is not ContentDialogResult.Primary) return;
-        if (App.CurrentAccount is null) return;
-        await App.CurrentAccount.LogOutAsync();
+        await AccountController.Current.LogOutAsync();
     }
 
     [RelayCommand]

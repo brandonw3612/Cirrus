@@ -16,6 +16,7 @@ using CommunityToolkit.Mvvm.Messaging;
 using CommunityToolkit.WinUI;
 using DynamicData;
 using DynamicData.Binding;
+using Cirrus.Application.Controllers;
 
 namespace Cirrus.ViewModels;
 
@@ -72,7 +73,7 @@ public partial class AlbumDetailViewModel : ViewModel<ulong>
             }
         }
         Album = nativeAlbum;
-        var currentUserId = (WinApp.Current as App)?.CurrentAccount?.UserProfile?.UserId;
+        var currentUserId = AccountController.Current.CurrentUser?.UserId;
 
         PlayableTracks.Clear();
         var trackIds = nativeAlbum.TrackIds.ToList();

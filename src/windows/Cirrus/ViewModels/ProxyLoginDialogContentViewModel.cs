@@ -1,4 +1,4 @@
-﻿using Cirrus.Network;
+﻿using Cirrus.Application.Controllers;
 using Cirrus.Primitives;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -26,8 +26,7 @@ public partial class ProxyLoginDialogContentViewModel : ViewModel
     {
         try
         {
-            Client.Cookies.Clear();
-            Client.UserCredentials = new();
+            AccountController.Current.ClearCredentials();
             State = "Preparing";
             _proxy = new();
             _proxy.HeadersCaptured += ProxyOnHeadersCaptured;
@@ -56,12 +55,11 @@ public partial class ProxyLoginDialogContentViewModel : ViewModel
         if (!await _verificationSemaphore.WaitAsync(0)) return;
         try
         {
-            Client.UserCredentials = e.Headers;
             DispatcherQueue!.TryEnqueue(() =>
             {
                 State = "Verifying";
             });
-            if (await Client.Account.GetCurrentUserAsync() is not { Profile: { } profile }) return;
+            if (await AccountController.Current.VerifyCredentialsAsync(e.Headers) is not { } profile) return;
             DispatcherQueue!.TryEnqueue(() => 
             {
                 UserNickname = profile.Nickname;
@@ -85,16 +83,14 @@ public partial class ProxyLoginDialogContentViewModel : ViewModel
     {
         if (_proxy is null) return;
         _proxy.Terminate();
-        if (WinApp.Current is not App { CurrentAccount: { } account }) return;
-        await account.ReloadAsync();
+        await AccountController.Current.ReloadAsync();
     }
 
     public async Task Cancel()
     {
         if (_proxy is null) return;
         _proxy.Terminate();
-        if (WinApp.Current is not App { CurrentAccount: { } account }) return;
-        await account.LogOutAsync();
+        await AccountController.Current.LogOutAsync();
     }
 
     public override Task LoadDataAsync()

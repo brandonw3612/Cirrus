@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml.Controls;
+using Cirrus.Application.Controllers;
 
 namespace Cirrus.Commanding;
 
@@ -21,7 +22,7 @@ public sealed partial class DeletePlaylistCommand : CommandWrapper
         InnerCommand = new AsyncRelayCommand<OnlinePlaylist>(static async playlist =>
         {
             if (playlist is null || WinApp.Current is not App app) return;
-            var accountId = app.CurrentAccount?.UserAccount?.UserId ?? 0;
+            var accountId = AccountController.Current.CurrentUser?.UserId ?? 0;
             var creatorId = playlist.Creator?.UserId ?? 0;
             if (accountId is 0 || creatorId is 0 || accountId != creatorId ||
                 playlist is { Type: PlaylistType.Likelist }) return;
@@ -40,6 +41,7 @@ public sealed partial class DeletePlaylistCommand : CommandWrapper
                     3000,
                     InfoBarSeverity.Success
                 );
+                LibraryController.Current.RemovePlaylist(playlistId);
                 WeakReferenceMessenger.Default.Send(playlist, MessengerTokens.PlaylistDeleted);
                 return;
             }

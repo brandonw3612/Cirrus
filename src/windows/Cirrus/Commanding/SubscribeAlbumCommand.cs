@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml.Controls;
+using Cirrus.Application.Controllers;
 
 namespace Cirrus.Commanding;
 
@@ -20,7 +21,7 @@ public sealed partial class SubscribeAlbumCommand : CommandWrapper
         InnerCommand = new AsyncRelayCommand<OnlineAlbum>(async album =>
         {
             if (album is null || WinApp.Current is not App app) return;
-            var accountId = app.CurrentAccount?.UserAccount?.UserId ?? 0;
+            var accountId = AccountController.Current.CurrentUser?.UserId ?? 0;
             if (accountId == 0 || album.IsSubscribed == Subscribe) return;
             if (MainWindow.Current is not { } window) return;
             var albumId = album.AlbumId;

@@ -14,6 +14,7 @@ using CommunityToolkit.WinUI;
 using DynamicData;
 using Microsoft.UI.Xaml;
 using WinRT;
+using Cirrus.Application.Controllers;
 
 namespace Cirrus.ViewModels;
 
@@ -64,10 +65,8 @@ public partial class UserDetailViewModel : ViewModel<ulong>
 
     public override async Task LoadDataAsync()
     {
-        var isPersonalProfile = WinApp.Current is App
-            {
-                CurrentAccount.UserAccount: { } currentAccount
-            } && Parameter == currentAccount.UserId;
+        var isPersonalProfile = AccountController.Current.CurrentUser is { } currentUser &&
+                                Parameter == currentUser.UserId;
         var cacheService = ICacheService.GetService();
 
         if (isPersonalProfile && cacheService is not null &&
@@ -205,10 +204,8 @@ public partial class UserDetailViewModel : ViewModel<ulong>
                 inner.RemoveRange(_readyPlaylistCounts[ii], inner.Count - _readyPlaylistCounts[ii]);
             });
         }
-        if (isPersonalProfile)
-        {
-            (WinApp.Current as App)?.CurrentAccount?.QuickAccessPlaylists?.Update(toCache);
-        }
+        // TODO: Feed the quick-access list (LibraryController) once this view model is migrated to UserDetailSession,
+        // which does so itself. Until then the sidebar refreshes on login, subscription and deletion only.
     }
 
     private void AddPlaylist(OnlinePlaylist playlist)
@@ -243,7 +240,7 @@ public partial class UserDetailViewModel : ViewModel<ulong>
 
     protected override void AllocateDisposable()
     {
-        if (WinApp.Current is App { CurrentAccount.UserAccount: { } account } && Parameter == account.UserId)
+        if (AccountController.Current.CurrentUser is { } currentUser && Parameter == currentUser.UserId)
         {
             WeakReferenceMessenger.Default.Register<UserDetailViewModel, OnlinePlaylist, string>(this,
                 MessengerTokens.PlaylistDeleted, OnPlaylistRemoved);

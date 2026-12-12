@@ -247,9 +247,9 @@ public partial class SettingsViewModel : ViewModel
 
         if (AvailableAudioQualities.Count > 2)
             AvailableAudioQualities.RemoveRange(2, AvailableAudioQualities.Count - 2);
-        if (WinApp.Current as App is { CurrentAccount: { IsLoggedIn: true, MembershipStatus: { } status } })
+        if (AccountController.Current.Snapshot is { User: not null } account)
         {
-            if (status.MembershipType.HasAccessToLosslessAudio())
+            if (account.CanUseLosslessAudio)
             {
                 AvailableAudioQualities.Add(new("Views/SettingsView/AudioQuality/Lossless")
                     { Attachment = AudioQuality.Lossless });
@@ -259,7 +259,7 @@ public partial class SettingsViewModel : ViewModel
                     { Attachment = AudioQuality.Spatial });
             }
 
-            if (status.MembershipType.HasAccessToMasterAudio())
+            if (account.CanUseMasterAudio)
             {
                 AvailableAudioQualities.Add(new("Views/SettingsView/AudioQuality/Surround")
                     { Attachment = AudioQuality.Surround });

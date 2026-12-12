@@ -13,6 +13,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media.Animation;
 using Color = Windows.UI.Color;
+using Cirrus.Application.Controllers;
 
 namespace Cirrus.Views;
 
@@ -55,7 +56,7 @@ public sealed partial class MainWindow
             RootGrid.Children.Add(new SystemTrayIcon());
         }
         PlaybackDrawer.SetTargetPage(typeof(PlaybackControlView));
-        if (WinApp.Current is App { CurrentAccount: { IsLoggedIn: true, UserAccount: { UserId: { } userId } } })
+        if (AccountController.Current.CurrentUser is { UserId: var userId })
         {
             Navigate(typeof(UserDetailView), userId);
         }

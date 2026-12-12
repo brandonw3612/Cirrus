@@ -1,4 +1,5 @@
-﻿using Cirrus.Application.Extensions;
+﻿using Cirrus.Application.Controllers;
+using Cirrus.Application.Extensions;
 using Cirrus.Base.Services.Abstract;
 using Cirrus.Base.Services;
 using Cirrus.Data;
@@ -10,8 +11,10 @@ using Cirrus.Playback.Windows.SystemMediaControls;
 using Cirrus.Playback.X;
 using Cirrus.Services;
 using Cirrus.Utilities;
+using Cirrus.ViewModels;
 using Cirrus.Views;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Markup;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml;
@@ -25,7 +28,15 @@ public sealed partial class App
 {
     public MainWindow? MainWindow { get; private set; }
 
-    public NeteaseAccount? CurrentAccount { get; private set; }
+    /// <summary>
+    /// App-wide account state. Available once <see cref="OnLaunched"/> has restored the session.
+    /// </summary>
+    public AccountViewModel Account { get; private set; } = null!;
+
+    /// <summary>
+    /// App-wide quick-access playlists. Available once <see cref="OnLaunched"/> has restored the session.
+    /// </summary>
+    public QuickAccessViewModel QuickAccess { get; private set; } = null!;
     
     public App()
     {
@@ -87,7 +98,18 @@ public sealed partial class App
         }
         currentInstance.Activated += OnActivated;
         await Client.Initialize();
-        CurrentAccount = await NeteaseAccount.LoadAsync();
+        var dispatcherQueue = DispatcherQueue.GetForCurrentThread();
+        Account = new AccountViewModel(dispatcherQueue);
+        QuickAccess = new QuickAccessViewModel(dispatcherQueue);
+        // Restore the session before creating the window: its first navigation depends on the login state.
+        try
+        {
+            await AccountController.Current.ReloadAsync();
+        }
+        catch
+        {
+            // Offline or transient failure: start signed out, the user can retry from the account button.
+        }
         MainWindow = new MainWindow();
         MainWindow.Activate();
         if (ICacheService.GetService() is { } cacheService)

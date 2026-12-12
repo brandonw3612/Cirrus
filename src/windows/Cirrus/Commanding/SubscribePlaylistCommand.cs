@@ -8,6 +8,7 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
 using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml.Controls;
+using Cirrus.Application.Controllers;
 
 namespace Cirrus.Commanding;
 
@@ -25,7 +26,7 @@ public sealed partial class SubscribePlaylistCommand : CommandWrapper
         InnerCommand = new AsyncRelayCommand<OnlinePlaylist>(async playlist =>
         {
             if (playlist is null || WinApp.Current is not App app) return;
-            var accountId = app.CurrentAccount?.UserAccount?.UserId ?? 0;
+            var accountId = AccountController.Current.CurrentUser?.UserId ?? 0;
             var creatorId = playlist.Creator?.UserId ?? 0;
             if (accountId == 0 || creatorId == 0 || accountId == creatorId ||
                 playlist.IsSubscribed == Subscribe) return;
@@ -41,6 +42,8 @@ public sealed partial class SubscribePlaylistCommand : CommandWrapper
                         InfoBarSeverity.Success
                     );
                     playlist.IsSubscribed = true;
+                    // Where a new subscription lands in the library is decided by the server, so re-fetch it.
+                    _ = LibraryController.Current.RefreshAsync();
                     WeakReferenceMessenger.Default.Send(playlist, MessengerTokens.PlaylistSubscriptionStatusChanged);
                     return;
                 }
@@ -66,6 +69,7 @@ public sealed partial class SubscribePlaylistCommand : CommandWrapper
                         InfoBarSeverity.Success
                     );
                     playlist.IsSubscribed = false;
+                    LibraryController.Current.RemovePlaylist(playlistId);
                     WeakReferenceMessenger.Default.Send(playlist, MessengerTokens.PlaylistSubscriptionStatusChanged);
                     return;
                 }

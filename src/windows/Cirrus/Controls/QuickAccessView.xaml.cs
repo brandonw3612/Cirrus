@@ -1,30 +1,15 @@
-﻿using Cirrus.Dialogs;
-using Cirrus.Utilities;
-using Cirrus.Views;
-using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.WinUI;
-using Microsoft.UI.Xaml.Controls;
+﻿using Cirrus.ViewModels;
 
 namespace Cirrus.Controls;
 
 public sealed partial class QuickAccessView
 {
-    public NeteaseAccount? Account => (WinApp.Current as App)?.CurrentAccount;
+    public AccountViewModel Account { get; } = (WinApp.Current as App).Account;
+
+    public QuickAccessViewModel QuickAccess { get; } = (WinApp.Current as App).QuickAccess;
 
     public QuickAccessView()
     {
         InitializeComponent();
-    }
-
-    [RelayCommand]
-    private static async Task ShowLoginDialogAsync()
-    {
-        if (MainWindow.Current is not { } window) return;
-        ContentDialog dialog = new()
-        {
-            Title = "Dialogs/LoginDialog/Title".GetLocalized(),
-        };
-        dialog.Content = new LoginDialogContent(dialog);
-        await window.DialogController.ShowCustomContentDialogAsync(dialog);
     }
 }
