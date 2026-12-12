@@ -17,8 +17,8 @@ namespace Cirrus.Application.Snapshots;
 /// because it can hold thousands of entries.
 /// </param>
 public sealed record LibrarySnapshot(
-    PlaylistSummary? LikedPlaylist,
-    PlaylistSummary[] QuickAccessPlaylists,
+    PlaylistReference? LikedPlaylist,
+    PlaylistReference[] QuickAccessPlaylists,
     bool IsLoading,
     int LikedTracksRevision
 );

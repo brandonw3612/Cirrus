@@ -530,7 +530,7 @@ public sealed class LibraryController
     {
         var userId = _userId;
         OnlinePlaylist? liked = null;
-        List<PlaylistSummary> quickAccess = [];
+        List<PlaylistReference> quickAccess = [];
         foreach (var playlist in _playlists)
         {
             if (liked is null && playlist.CreatorId == userId && playlist.Type == PlaylistType.Likelist)
@@ -540,19 +540,19 @@ public sealed class LibraryController
             }
             if (quickAccess.Count < QuickAccessPlaylistLimit)
             {
-                quickAccess.Add(PlaylistSummary.FromBusinessModel(playlist));
+                quickAccess.Add(PlaylistReference.FromBusinessModel(playlist));
             }
         }
-        var likedSummary = liked is null ? null : PlaylistSummary.FromBusinessModel(liked);
-        if (likedSummary is not null && _likedPlaylistTrackCountDelta != 0)
+        var likedReference = liked is null ? null : PlaylistReference.FromBusinessModel(liked);
+        if (likedReference is not null && _likedPlaylistTrackCountDelta != 0)
         {
-            likedSummary = likedSummary with
+            likedReference = likedReference with
             {
-                TrackCount = Math.Max(0, likedSummary.TrackCount + _likedPlaylistTrackCountDelta)
+                TrackCount = Math.Max(0, likedReference.TrackCount + _likedPlaylistTrackCountDelta)
             };
         }
         return new LibrarySnapshot(
-            LikedPlaylist: likedSummary,
+            LikedPlaylist: likedReference,
             QuickAccessPlaylists: quickAccess.ToArray(),
             IsLoading: _isLoading,
             LikedTracksRevision: _likedTracksRevision

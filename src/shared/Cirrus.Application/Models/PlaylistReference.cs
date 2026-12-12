@@ -2,7 +2,7 @@ using Cirrus.Models.Business.Playlist;
 
 namespace Cirrus.Application.Models;
 
-public sealed record PlaylistSummary(
+public sealed record PlaylistReference(
     ulong PlaylistId,
     string Title,
     string? CoverImageUrl,
@@ -18,7 +18,7 @@ public sealed record PlaylistSummary(
     long UpdatedTimestamp
 )
 {
-    internal static PlaylistSummary FromBusinessModel(OnlinePlaylist playlist) => new(
+    internal static PlaylistReference FromBusinessModel(OnlinePlaylist playlist) => new(
         PlaylistId: playlist.PlaylistId,
         Title: playlist.Title,
         CoverImageUrl: playlist.CoverImageUrl,

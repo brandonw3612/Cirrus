@@ -84,16 +84,16 @@ public sealed partial class QuickAccessViewModel : ObservableObject
         Playlists.SyncWith(target, QuickAccessPlaylistEqualityComparer.Default);
     }
 
-    private static QuickAccessPlaylist ToQuickAccess(PlaylistSummary summary) => new()
+    private static QuickAccessPlaylist ToQuickAccess(PlaylistReference playlist) => new()
     {
-        PlaylistId = summary.PlaylistId,
-        Title = summary.Title,
-        CoverImageUrl = summary.CoverImageUrl
+        PlaylistId = playlist.PlaylistId,
+        Title = playlist.Title,
+        CoverImageUrl = playlist.CoverImageUrl
     };
 
-    private static void UpdateItem(QuickAccessPlaylist item, PlaylistSummary summary)
+    private static void UpdateItem(QuickAccessPlaylist item, PlaylistReference playlist)
     {
-        item.Title = summary.Title;
-        item.CoverImageUrl = summary.CoverImageUrl;
+        item.Title = playlist.Title;
+        item.CoverImageUrl = playlist.CoverImageUrl;
     }
 }
