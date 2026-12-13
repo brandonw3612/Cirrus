@@ -3,9 +3,11 @@ using Cirrus.Commanding.Primitives;
 using Cirrus.Models.Business.Playback;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Cirrus.Constants;
 
 namespace Cirrus.Commanding;
 
+[Obsolete("Use PlayFromTrackListCommand with the page's ITrackListSession.", DiagnosticId = LegacyApi.DiagnosticId)]
 public sealed partial class PlayFromListCommand : CommandWrapper
 {
     [ObservableProperty] public partial IList<IAudioTrack<ulong>>? Tracks { get; set; }

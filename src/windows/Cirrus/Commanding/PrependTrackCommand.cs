@@ -5,9 +5,11 @@ using Cirrus.Views;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml.Controls;
+using Cirrus.Constants;
 
 namespace Cirrus.Commanding;
 
+[Obsolete("Use EnqueueFromTrackListCommand with the page's ITrackListSession.", DiagnosticId = LegacyApi.DiagnosticId)]
 public sealed partial class PrependTrackCommand : CommandWrapper
 {
     private static PrependTrackCommand? _instance;

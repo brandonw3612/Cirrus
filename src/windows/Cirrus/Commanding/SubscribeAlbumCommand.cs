@@ -12,6 +12,7 @@ using Cirrus.Application.Controllers;
 
 namespace Cirrus.Commanding;
 
+[Obsolete("Use AlbumDetailSession.SetSubscriptionAsync.", DiagnosticId = LegacyApi.DiagnosticId)]
 public sealed partial class SubscribeAlbumCommand : CommandWrapper
 {
     public bool Subscribe { get; set; } = true;

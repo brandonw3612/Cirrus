@@ -1,7 +1,9 @@
 ﻿using Cirrus.Models.Business.Track;
+using Cirrus.Constants;
 
 namespace Cirrus.LiveModels;
 
+[Obsolete("Session-backed pages list TrackItem instead.", DiagnosticId = LegacyApi.DiagnosticId)]
 public record IndexedOnlineTrack
 {
     public required OnlineTrack Track { get; init; }
@@ -10,6 +12,7 @@ public record IndexedOnlineTrack
     public string Plays { get; init; } = string.Empty;
 }
 
+[Obsolete("Used only by the legacy album page.", DiagnosticId = LegacyApi.DiagnosticId)]
 public record IndexedOnlineAlbumTrack : IndexedOnlineTrack
 {
     public required bool AreArtistsShown { get; init; }

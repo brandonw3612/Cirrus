@@ -1,7 +1,11 @@
+using Cirrus.Models.Abstract;
 using Cirrus.Models.Business.Playlist;
 
 namespace Cirrus.Application.Models;
 
+/// <remarks>
+/// Implements <see cref="IPlaylist"/> so it can be navigated to, played and shared like the network models.
+/// </remarks>
 public sealed record PlaylistReference(
     ulong PlaylistId,
     string Title,
@@ -16,7 +20,7 @@ public sealed record PlaylistReference(
     bool IsSubscribed,
     PlaylistType Type,
     long UpdatedTimestamp
-)
+) : IPlaylist
 {
     internal static PlaylistReference FromBusinessModel(OnlinePlaylist playlist) => new(
         PlaylistId: playlist.PlaylistId,

@@ -87,6 +87,7 @@ public partial class TrackListItem : Control
             return;
         }
 
+        // LEGACY(session-migration): rows of pages not yet backed by a session. Delete once every track list binds TrackItem.
         var track = args.NewValue switch
         {
             OnlineTrack t => t,
