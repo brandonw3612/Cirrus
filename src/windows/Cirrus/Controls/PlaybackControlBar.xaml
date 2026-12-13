@@ -88,9 +88,21 @@
             <StackPanel x:Name="BasicOperationButtonPanel" Visibility="Collapsed"
                         Orientation="Horizontal" Spacing="4">
                 <Button Width="36" Height="36" CornerRadius="4" Padding="0"
+                        Command="{x:Bind Playback.ToggleLikeCommand}"
+                        IsEnabled="{x:Bind Playback.CanLike, Mode=OneWay}"
                         Style="{ThemeResource TextBlockButtonStyle}"
                         VerticalAlignment="Center">
-                    <FontIcon Glyph="&#xEB51;" FontSize="16" Foreground="{ThemeResource SystemBaseMediumHighColor}" />
+                    <communityControls:SwitchPresenter AllowFocusOnInteraction="False"
+                                                       Value="{x:Bind Playback.IsLiked, Mode=OneWay}">
+                        <communityControls:Case Value="{StaticResource BooleanValueTrue}">
+                            <FontIcon Glyph="&#xEB52;" FontSize="16"
+                                      Foreground="{ThemeResource SystemFillColorCriticalBrush}" />
+                        </communityControls:Case>
+                        <communityControls:Case Value="{StaticResource BooleanValueFalse}">
+                            <FontIcon Glyph="&#xEB51;" FontSize="16"
+                                      Foreground="{ThemeResource SystemBaseMediumHighColor}" />
+                        </communityControls:Case>
+                    </communityControls:SwitchPresenter>
                 </Button>
                 <Button Command="{x:Bind Playback.PreviousCommand}"
                         Visibility="{x:Bind Playback.IsPreviousAvailable, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"

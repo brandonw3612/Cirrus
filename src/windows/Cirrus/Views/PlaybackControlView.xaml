@@ -102,6 +102,31 @@
                             Padding="0"
                             VerticalAlignment="Center"
                             layout:Row.Priority="1"
+                            Command="{x:Bind ViewModel.Playback.ToggleLikeCommand}"
+                            CornerRadius="4"
+                            IsEnabled="{x:Bind ViewModel.Playback.CanLike, Mode=OneWay}"
+                            Style="{ThemeResource TextBlockButtonStyle}">
+                            <communityControls:SwitchPresenter AllowFocusOnInteraction="False" Value="{x:Bind ViewModel.Playback.IsLiked, Mode=OneWay}">
+                                <communityControls:Case Value="{StaticResource BooleanValueTrue}">
+                                    <FontIcon
+                                        FontSize="20"
+                                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                        Glyph="&#xEB52;" />
+                                </communityControls:Case>
+                                <communityControls:Case Value="{StaticResource BooleanValueFalse}">
+                                    <FontIcon
+                                        FontSize="20"
+                                        Foreground="{ThemeResource SystemBaseMediumHighColor}"
+                                        Glyph="&#xEB51;" />
+                                </communityControls:Case>
+                            </communityControls:SwitchPresenter>
+                        </Button>
+                        <Button
+                            Width="40"
+                            Height="40"
+                            Padding="0"
+                            VerticalAlignment="Center"
+                            layout:Row.Priority="1"
                             CornerRadius="4"
                             DataContext="{x:Bind ViewModel.Playback.CurrentTrack, Mode=OneWay}"
                             Style="{ThemeResource TextBlockButtonStyle}">

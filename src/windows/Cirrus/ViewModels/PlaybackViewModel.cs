@@ -162,7 +162,19 @@ public sealed partial class PlaybackViewModel : ObservableObject
     private void SwitchPlaybackMode() => _controller.SwitchPlaybackMode();
 
     [RelayCommand]
-    private Task ToggleLike() => _controller.ToggleLikeAsync();
+    private async Task ToggleLike()
+    {
+        try
+        {
+            // The library applies the change right away and reverts it if the request fails,
+            // so the button already shows the outcome.
+            await _controller.ToggleLikeAsync();
+        }
+        catch
+        {
+            // Ignored.
+        }
+    }
 
     // The controller raises its events on any thread. Each stream coalesces bursts into a single UI-thread update
     // that reads the latest snapshot, which also avoids applying out-of-order deliveries.
