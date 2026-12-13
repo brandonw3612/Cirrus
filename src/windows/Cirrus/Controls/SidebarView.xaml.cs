@@ -3,9 +3,6 @@ using System.Reactive.Subjects;
 using Cirrus.Application.Controllers;
 using Cirrus.Behaviors;
 using Cirrus.Extensions;
-using Cirrus.Models.Business.Playback;
-using Cirrus.Network;
-using Cirrus.Playback.PlaybackQueueProviders;
 using Cirrus.Utilities;
 using Cirrus.ViewModels;
 using Cirrus.Views;
@@ -129,16 +126,7 @@ public sealed partial class SidebarView
     }
 
     [RelayCommand]
-    private async Task StartPersonalStation()
-    {
-        PlaybackController.Current.PlayQueue(await StationQueueProvider<ulong>.CreateAsync(GetRadioTracks));
-    }
-
-    private async Task<IEnumerable<IAudioTrack<ulong>>> GetRadioTracks()
-    {
-        var response = await Client.Account.GetRadioTracks();
-        return response.Tracks.Select(t => t.ToBusinessModel());
-    }
+    private Task StartPersonalStation() => PlaybackController.Current.StartPersonalStationAsync();
 
     [RelayCommand]
     private void TogglePane()

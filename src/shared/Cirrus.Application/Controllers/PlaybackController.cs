@@ -2,6 +2,7 @@ using Cirrus.Application.Models;
 using Cirrus.Application.Snapshots;
 using Cirrus.Base.Services;
 using Cirrus.Models.Business.Playback;
+using Cirrus.Network;
 using Cirrus.Playback.EventArgs;
 using Cirrus.Playback.Extensions;
 using Cirrus.Playback.PlaybackQueueProviders;
@@ -45,6 +46,12 @@ public sealed class PlaybackController
     /// don't each start their own queue.
     /// </summary>
     private readonly Lock _queueGate = new();
+
+    /// <summary>
+    /// Counts queue replacements made through this controller. Guarded by <see cref="_queueGate"/>.
+    /// A queue that loads asynchronously is dropped if another one was started while it was loading.
+    /// </summary>
+    private int _queueGeneration;
 
     private IPlaybackService<ulong>? _playbackService;
     private PlaybackQueueProvider<ulong>? _queueProvider;
@@ -194,7 +201,61 @@ public sealed class PlaybackController
 
         lock (_queueGate)
         {
+            _queueGeneration++;
             service.QueueProvider = provider;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// Replaces the queue with the signed-in user's personal radio station and starts playing it.
+    /// The station keeps refilling itself as it plays.
+    /// </summary>
+    /// <returns>
+    /// <see langword="false"/> when signed out, when no playback service is available, when the station could not
+    /// load its first tracks, or when another queue was started while it was loading.
+    /// </returns>
+    public async Task<bool> StartPersonalStationAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!AccountController.Current.IsLoggedIn) return false;
+        var service = GetPlaybackService();
+        if (service is null) return false;
+
+        int generation;
+        lock (_queueGate)
+        {
+            generation = _queueGeneration;
+        }
+
+        StationQueueProvider<ulong> provider;
+        try
+        {
+            provider = await StationQueueProvider<ulong>.CreateAsync(LoadPersonalStationTracksAsync)
+                .ConfigureAwait(false);
+        }
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
+        {
+            // The first batch of tracks could not be loaded (network failure or an empty station).
+            return false;
+        }
+
+        var superseded = cancellationToken.IsCancellationRequested;
+        lock (_queueGate)
+        {
+            superseded |= generation != _queueGeneration;
+            if (!superseded)
+            {
+                _queueGeneration++;
+                service.QueueProvider = provider;
+            }
+        }
+
+        if (superseded)
+        {
+            provider.Dispose();
+            cancellationToken.ThrowIfCancellationRequested();
+            return false;
         }
         return true;
     }
@@ -507,6 +568,7 @@ public sealed class PlaybackController
             provider = service.QueueProvider;
             if (provider is null)
             {
+                _queueGeneration++;
                 service.QueueProvider = new NormalQueueProvider<ulong>([track]);
                 return true;
             }
@@ -516,6 +578,16 @@ public sealed class PlaybackController
         return playNext
             ? await provider.PrependAsync(track).ConfigureAwait(false)
             : await provider.AppendAsync(track).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Loads the next batch of personal radio tracks. Errors propagate to the station, which treats them as
+    /// "no tracks available".
+    /// </summary>
+    private static async Task<IEnumerable<IAudioTrack<ulong>>> LoadPersonalStationTracksAsync()
+    {
+        var response = await Client.Account.GetRadioTracks().ConfigureAwait(false);
+        return response.Tracks.Select(static t => (IAudioTrack<ulong>)t.ToBusinessModel()).ToArray();
     }
 
     private IPlaybackService<ulong>? GetPlaybackService()
