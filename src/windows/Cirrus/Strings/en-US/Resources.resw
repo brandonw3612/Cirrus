@@ -558,6 +558,10 @@
     <value>A fatal error occurred while loading current page. If you would like to report this error, enable "Share diagnostics with developer" in App Settings.</value>
     <comment>消息框 - 页面加载灾难性错误 Content</comment>
   </data>
+  <data name="MessageBoxes.PageContentNotFound.Content" xml:space="preserve">
+    <value>The content you are looking for does not exist or is no longer available.</value>
+    <comment>消息框 - 页面内容不存在 Content</comment>
+  </data>
   <data name="MenuFlyoutItems.Play.Text" xml:space="preserve">
     <value>Play</value>
     <comment>弹出菜单 - 播放 - Text</comment>

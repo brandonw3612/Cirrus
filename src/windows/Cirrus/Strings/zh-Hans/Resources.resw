@@ -558,6 +558,10 @@
     <value>加载当前页面时遇到了无法解决的错误。如需报告该错误，请在应用设置中启用“与开发者共享诊断信息”。</value>
     <comment>消息框 - 页面加载灾难性错误 Content</comment>
   </data>
+  <data name="MessageBoxes.PageContentNotFound.Content" xml:space="preserve">
+    <value>你要查看的内容不存在或已无法访问。</value>
+    <comment>消息框 - 页面内容不存在 Content</comment>
+  </data>
   <data name="MenuFlyoutItems.Play.Text" xml:space="preserve">
     <value>播放</value>
     <comment>弹出菜单 - 播放 - Text</comment>
