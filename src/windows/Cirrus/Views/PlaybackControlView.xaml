@@ -110,7 +110,7 @@
                                 <communityControls:Case Value="{StaticResource BooleanValueTrue}">
                                     <FontIcon
                                         FontSize="20"
-                                        Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                        Foreground="Crimson"
                                         Glyph="&#xEB52;" />
                                 </communityControls:Case>
                                 <communityControls:Case Value="{StaticResource BooleanValueFalse}">
