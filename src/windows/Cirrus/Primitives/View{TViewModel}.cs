@@ -1,6 +1,4 @@
 ﻿using Cirrus.Base.Primitives;
-using Cirrus.Base.Services;
-using Cirrus.Base.Services.Abstract;
 using Cirrus.Behaviors;
 using Cirrus.ViewModels;
 using Cirrus.Views;
@@ -22,6 +20,18 @@ public abstract class View<TViewModel> : Page where TViewModel : ViewModel, new(
     public static readonly DependencyProperty ViewModelProperty = DependencyProperty.Register(
         nameof(ViewModel), typeof(TViewModel), typeof(View<TViewModel>),
         new PropertyMetadata(new TViewModel()));
+
+    /// <summary>
+    /// Whether <typeparamref name="TViewModel"/> is backed by an application-layer session,
+    /// which changes how the page loads, reports errors and refreshes.
+    /// </summary>
+    private static readonly bool IsSessionViewModel = typeof(ISessionViewModel).IsAssignableFrom(typeof(TViewModel));
+
+    /// <summary>
+    /// Whether this page is the frame's current page, between <see cref="OnNavigatedTo"/> and
+    /// <see cref="OnNavigatedFrom"/>.
+    /// </summary>
+    private bool _isNavigatedTo;
     
     protected View()
     {
@@ -31,6 +41,15 @@ public abstract class View<TViewModel> : Page where TViewModel : ViewModel, new(
         {
             ViewModel.TryRecycleDisposable();
         }));
+        if (IsSessionViewModel)
+        {
+            // Unloaded also fires when the page only leaves the visual tree for a moment:
+            // follow the session again once it is back.
+            Loaded += (_, _) =>
+            {
+                if (_isNavigatedTo) ViewModel.TryAllocateDisposable();
+            };
+        }
     }
 
     protected virtual Task LoadVisualContentAsync()
@@ -41,6 +60,15 @@ public abstract class View<TViewModel> : Page where TViewModel : ViewModel, new(
 
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
+        _isNavigatedTo = true;
+        if (IsSessionViewModel)
+        {
+            await NavigateToSessionViewModelAsync(e);
+            base.OnNavigatedTo(e);
+            return;
+        }
+
+        // LEGACY(session-migration): navigation for view models that load themselves.
         var window = MainWindow.Current!;
         try
         {
@@ -78,13 +106,7 @@ public abstract class View<TViewModel> : Page where TViewModel : ViewModel, new(
             {
                 case ILoggableException loggableException:
                 {
-                    if (UserPreferenceService.GetService() is { General.SendDiagnosticsData: true } &&
-                        IEventLogService.GetService() is { } eventLogService)
-                    {
-                        var log = loggableException.GenerateLog();
-                        await eventLogService.LogErrorAsync(log.Exception, log.Properties);
-                    }
-
+                    await PageLoadFailure.LogAsync(loggableException);
                     await window.DialogController.ShowMessageBoxAsync(
                         "MessageBoxes/Error/Title".GetLocalized() ?? "{InvalidResource}",
                         "MessageBoxes/PageLoadUnsolvableIssue/Content".GetLocalized() ?? "{InvalidResource}",
@@ -126,14 +148,87 @@ public abstract class View<TViewModel> : Page where TViewModel : ViewModel, new(
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
+        _isNavigatedTo = false;
         ViewModel.TryRecycleDisposable();
         base.OnNavigatedFrom(e);
     }
 
     public async Task RefreshViewAsync()
     {
+        if (IsSessionViewModel)
+        {
+            // The session supersedes the running load, so the same view model (and the navigation stack's
+            // reference to it) stays valid.
+            await LoadSessionViewModelAsync();
+            return;
+        }
+
+        // LEGACY(session-migration): delete with the legacy navigation path.
         ViewModel = new();
         await ViewModel.LoadDataAsync();
         await LoadVisualContentAsync();
+    }
+
+    /// <summary>
+    /// Navigation for session-backed view models. The view model follows its session before loading,
+    /// so content appears as the session publishes it; <see cref="LoadVisualContentAsync"/> therefore
+    /// runs before the load instead of after it.
+    /// </summary>
+    private async Task NavigateToSessionViewModelAsync(NavigationEventArgs e)
+    {
+        var window = MainWindow.Current!;
+        switch (e.Parameter)
+        {
+            case TViewModel viewModel:
+                // Backward navigation: the view model keeps its state and resumes a load cut short by leaving.
+                ViewModel = viewModel;
+                window.SetCurrentViewIdentifier(ViewModel.ViewIdentifier);
+                ViewModel.TryAllocateDisposable();
+                await LoadVisualContentAsync();
+                break;
+            case null:
+                // The constructor already created a fresh view model.
+                window.SetCurrentViewIdentifier(ViewModel.ViewIdentifier);
+                window.NavigationStack.Push(GetType(), ViewModel);
+                ViewModel.TryAllocateDisposable();
+                await LoadVisualContentAsync();
+                await LoadSessionViewModelAsync();
+                break;
+            default:
+#if DEBUG
+                throw new Exception(
+                    $"Navigation parameter type: <{e.Parameter.GetType()}>. " +
+                    $"Expected: <{typeof(TViewModel)}> or <null>.");
+#else
+                return;
+#endif
+        }
+    }
+
+    /// <summary>
+    /// Loads the current session-backed view model and reports a failure, unless the user has left the page.
+    /// If the page shows no content, dismissing the report navigates back.
+    /// </summary>
+    private async Task LoadSessionViewModelAsync()
+    {
+        var viewModel = ViewModel;
+        try
+        {
+            await viewModel.LoadDataAsync();
+        }
+        catch (Exception exception)
+        {
+            if (!_isNavigatedTo || !ReferenceEquals(viewModel, ViewModel)) return;
+            var hasContent = ((ISessionViewModel)viewModel).HasContent;
+            if (await PageLoadFailure.ReportSessionLoadAsync(exception, hasContent))
+            {
+                await LoadSessionViewModelAsync();
+                return;
+            }
+            if (!hasContent && _isNavigatedTo)
+            {
+                MainWindowViewModel.NavigateBack();
+            }
+        }
     }
 }

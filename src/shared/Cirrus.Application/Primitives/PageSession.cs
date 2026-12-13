@@ -145,6 +145,7 @@ public abstract class PageSession<TSnapshot> where TSnapshot : class, IPageSnaps
             activeCts = _activeLoadCts;
         }
         CancelSafely(activeCts);
+        OnCancelLoad();
     }
 
     /// <summary>
@@ -209,6 +210,12 @@ public abstract class PageSession<TSnapshot> where TSnapshot : class, IPageSnaps
     /// Override to clear page-specific transient loading flags.
     /// </summary>
     protected virtual void OnLoadCompletedLocked() { }
+
+    /// <summary>
+    /// Invoked outside <see cref="StateLock"/> when <see cref="CancelLoad"/> is called.
+    /// Override to cancel page-specific auxiliary loads such as pagination requests.
+    /// </summary>
+    protected virtual void OnCancelLoad() { }
 
     private void PublishLocked()
     {

@@ -25,7 +25,8 @@ public interface ISessionViewModel
 /// <remarks>
 /// <para>
 /// The session is created on first use from <see cref="ViewModel{T}.Parameter"/>, so constructing
-/// a view model (which <see cref="View{TViewModel, TParameter}"/> does more than once) stays cheap.
+/// a view model (which the view base classes do more than once) stays cheap.
+/// Pages navigated to without a parameter derive from <see cref="SessionViewModel{TSession, TSnapshot}"/> instead.
 /// </para>
 /// <para>
 /// The view model follows snapshots only while allocated (see <see cref="ViewModel.TryAllocateDisposable"/>).
@@ -209,4 +210,26 @@ public abstract partial class SessionViewModel<TParameter, TSession, TSnapshot>
             // The page shows the failure through ErrorMessage; there is no navigation to report it to.
         }
     }
+}
+
+/// <summary>
+/// Placeholder parameter for session-backed pages that are navigated to without one.
+/// </summary>
+public readonly struct NoParameter;
+
+/// <summary>
+/// Base class for session-backed page view models whose page is navigated to without a parameter,
+/// such as the library. Shown by <see cref="View{TViewModel}"/>; everything else works as in
+/// <see cref="SessionViewModel{TParameter, TSession, TSnapshot}"/>.
+/// </summary>
+public abstract class SessionViewModel<TSession, TSnapshot> : SessionViewModel<NoParameter, TSession, TSnapshot>
+    where TSession : PageSession<TSnapshot>
+    where TSnapshot : class, IPageSnapshot
+{
+    /// <summary>
+    /// Creates the session for the page.
+    /// </summary>
+    protected abstract TSession CreateSession();
+
+    protected sealed override TSession CreateSession(NoParameter parameter) => CreateSession();
 }

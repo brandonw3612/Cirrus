@@ -1,7 +1,4 @@
-﻿using Cirrus.Application.Exceptions;
-using Cirrus.Base.Primitives;
-using Cirrus.Base.Services;
-using Cirrus.Base.Services.Abstract;
+﻿using Cirrus.Base.Primitives;
 using Cirrus.Behaviors;
 using Cirrus.ViewModels;
 using Cirrus.Views;
@@ -114,7 +111,7 @@ public abstract class View<TViewModel, TParameter> : Page
             {
                 case ILoggableException loggableException:
                 {
-                    await LogExceptionAsync(loggableException);
+                    await PageLoadFailure.LogAsync(loggableException);
                     await window.DialogController.ShowMessageBoxAsync(
                         "MessageBoxes/Error/Title".GetLocalized() ?? "{InvalidResource}",
                         "MessageBoxes/PageLoadUnsolvableIssue/Content".GetLocalized() ?? "{InvalidResource}",
@@ -212,6 +209,7 @@ public abstract class View<TViewModel, TParameter> : Page
 
     /// <summary>
     /// Loads the current session-backed view model and reports a failure, unless the user has left the page.
+    /// If the page shows no content, dismissing the report navigates back.
     /// </summary>
     private async Task LoadSessionViewModelAsync()
     {
@@ -223,75 +221,16 @@ public abstract class View<TViewModel, TParameter> : Page
         catch (Exception exception)
         {
             if (!_isNavigatedTo || !ReferenceEquals(viewModel, ViewModel)) return;
-            await ReportSessionLoadFailureAsync(exception, ((ISessionViewModel)viewModel).HasContent);
-        }
-    }
-
-    /// <summary>
-    /// Reports a failed load of a session-backed page. If the page already shows content the user can stay on it;
-    /// otherwise dismissing the message navigates back.
-    /// </summary>
-    private async Task ReportSessionLoadFailureAsync(Exception exception, bool hasContent)
-    {
-        var window = MainWindow.Current!;
-        var title = "MessageBoxes/Error/Title".GetLocalized() ?? "{InvalidResource}";
-        var dismissText = (hasContent ? "Controls/Buttons/OK/Content" : "Controls/Buttons/NavigateBack/Content")
-            .GetLocalized() ?? "{InvalidResource}";
-
-        switch (exception)
-        {
-            case PageContentNotFoundException:
+            var hasContent = ((ISessionViewModel)viewModel).HasContent;
+            if (await PageLoadFailure.ReportSessionLoadAsync(exception, hasContent))
             {
-                await window.DialogController.ShowMessageBoxAsync(
-                    title,
-                    "MessageBoxes/PageContentNotFound/Content".GetLocalized() ?? "{InvalidResource}",
-                    dismissText
-                );
-                break;
+                await LoadSessionViewModelAsync();
+                return;
             }
-            case ILoggableException loggableException:
+            if (!hasContent && _isNavigatedTo)
             {
-                await LogExceptionAsync(loggableException);
-                await window.DialogController.ShowMessageBoxAsync(
-                    title,
-                    "MessageBoxes/PageLoadUnsolvableIssue/Content".GetLocalized() ?? "{InvalidResource}",
-                    dismissText
-                );
-                break;
+                MainWindowViewModel.NavigateBack();
             }
-            default:
-            {
-                var result = await window.DialogController.ShowMessageBoxAsync(
-                    title,
-                    string.Format(
-                        "MessageBoxes/PageLoadNetworkIssue/Content/Format".GetLocalized() ?? "{InvalidResource}",
-                        exception.Message
-                    ),
-                    "Controls/Buttons/Reload/Content".GetLocalized() ?? "{InvalidResource}",
-                    dismissText
-                );
-                if (result is ContentDialogResult.Primary)
-                {
-                    await LoadSessionViewModelAsync();
-                    return;
-                }
-                break;
-            }
-        }
-
-        if (!hasContent && _isNavigatedTo)
-        {
-            MainWindowViewModel.NavigateBack();
-        }
-    }
-
-    private static async Task LogExceptionAsync(ILoggableException loggableException)
-    {
-        if (UserPreferenceService.GetService() is { General.SendDiagnosticsData: true } &&
-            IEventLogService.GetService() is { } eventLogService)
-        {
-            var log = loggableException.GenerateLog();
-            await eventLogService.LogErrorAsync(log.Exception, log.Properties);
         }
     }
 }
