@@ -1122,4 +1122,36 @@
     <value>取消關注失敗。</value>
     <comment>通知 - 取消关注失败</comment>
   </data>
+  <data name="Views.ArtistDetailView.FollowButtonContent.Text" xml:space="preserve">
+    <value>關注</value>
+    <comment>歌手详情页 - 关注按钮</comment>
+  </data>
+  <data name="Views.ArtistDetailView.UnfollowButtonContent.Text" xml:space="preserve">
+    <value>已關注</value>
+    <comment>歌手详情页 - 已关注（取消关注）按钮</comment>
+  </data>
+  <data name="Views.ArtistDetailView.TrackCountFormat" xml:space="preserve">
+    <value>{0} 首歌曲</value>
+    <comment>歌手详情页 - Header - 歌曲数</comment>
+  </data>
+  <data name="Views.ArtistDetailView.AlbumCountFormat" xml:space="preserve">
+    <value>{0} 張專輯</value>
+    <comment>歌手详情页 - Header - 专辑数</comment>
+  </data>
+  <data name="Notifications.ArtistFollowSucceeded" xml:space="preserve">
+    <value>已關注該歌手。</value>
+    <comment>通知 - 关注歌手成功</comment>
+  </data>
+  <data name="Notifications.ArtistFollowFailed" xml:space="preserve">
+    <value>關注失敗。</value>
+    <comment>通知 - 关注歌手失败</comment>
+  </data>
+  <data name="Notifications.ArtistUnfollowSucceeded" xml:space="preserve">
+    <value>已取消關注該歌手。</value>
+    <comment>通知 - 取消关注歌手成功</comment>
+  </data>
+  <data name="Notifications.ArtistUnfollowFailed" xml:space="preserve">
+    <value>取消關注失敗。</value>
+    <comment>通知 - 取消关注歌手失败</comment>
+  </data>
 </root>

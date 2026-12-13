@@ -1156,4 +1156,36 @@
     <value>We failed to unfollow this user.</value>
     <comment>通知 - 取消关注失败</comment>
   </data>
+  <data name="Views.ArtistDetailView.FollowButtonContent.Text" xml:space="preserve">
+    <value>Follow</value>
+    <comment>歌手详情页 - 关注按钮</comment>
+  </data>
+  <data name="Views.ArtistDetailView.UnfollowButtonContent.Text" xml:space="preserve">
+    <value>Following</value>
+    <comment>歌手详情页 - 已关注（取消关注）按钮</comment>
+  </data>
+  <data name="Views.ArtistDetailView.TrackCountFormat" xml:space="preserve">
+    <value>{0} songs</value>
+    <comment>歌手详情页 - Header - 歌曲数</comment>
+  </data>
+  <data name="Views.ArtistDetailView.AlbumCountFormat" xml:space="preserve">
+    <value>{0} albums</value>
+    <comment>歌手详情页 - Header - 专辑数</comment>
+  </data>
+  <data name="Notifications.ArtistFollowSucceeded" xml:space="preserve">
+    <value>You're now following this artist.</value>
+    <comment>通知 - 关注歌手成功</comment>
+  </data>
+  <data name="Notifications.ArtistFollowFailed" xml:space="preserve">
+    <value>We failed to follow this artist.</value>
+    <comment>通知 - 关注歌手失败</comment>
+  </data>
+  <data name="Notifications.ArtistUnfollowSucceeded" xml:space="preserve">
+    <value>You've unfollowed this artist.</value>
+    <comment>通知 - 取消关注歌手成功</comment>
+  </data>
+  <data name="Notifications.ArtistUnfollowFailed" xml:space="preserve">
+    <value>We failed to unfollow this artist.</value>
+    <comment>通知 - 取消关注歌手失败</comment>
+  </data>
 </root>

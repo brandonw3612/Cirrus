@@ -12,11 +12,10 @@
     xmlns:controls="using:Cirrus.Controls"
     xmlns:interactivity="using:Microsoft.Xaml.Interactivity"
     xmlns:liveModels="using:Cirrus.LiveModels"
-    xmlns:modelAlbums="using:Cirrus.Models.Business.Album"
-    xmlns:modelArtist="using:Cirrus.Models.Network.Artist"
+    xmlns:appModels="using:Cirrus.Application.Models"
     mc:Ignorable="d">
     <Page.Resources>
-        <commanding:PlayFromListCommand x:Key="PlayFromListCommand" />
+        <commanding:PlayFromTrackListCommand x:Key="PlayFromTrackListCommand" />
         <commanding:ShowTrackContextFlyoutCommand x:Key="ShowTrackContextFlyoutCommand" />
         <animations:ImplicitAnimationSet x:Key="LayoutImplicitAnimations">
             <animations:OffsetAnimation Duration="0:0:0.400" />
@@ -47,10 +46,10 @@
             </Setter>
             <Setter Property="ItemTemplate">
                 <Setter.Value>
-                    <DataTemplate x:DataType="modelAlbums:OnlineAlbum">
+                    <DataTemplate x:DataType="appModels:AlbumReference">
                         <controls:NavigatiableDisplayCard Title="{x:Bind Title}"
                                                           IsExplicit="{x:Bind IsExplicit}"
-                                                          Subtitle="{x:Bind PublishTime.Year}"
+                                                          Subtitle="{x:Bind local:ArtistDetailView.FormatPublishYear(PublishYear)}"
                                                           Image="{x:Bind ArtworkImageUrl, Converter={StaticResource NeteaseImageResizeConverter}, ConverterParameter=400}"
                                                           DataContext="{Binding Mode=OneWay}"
                                                           Width="200" Margin="8" />
@@ -135,10 +134,11 @@
                         <Setter Target="HeaderContentPanel.Margin" Value="0" />
                         <Setter Target="HeaderContentPanel.Orientation" Value="Vertical" />
 
-                        <Setter Target="HeaderAvatarImage.Width" Value="200" />
-                        <Setter Target="HeaderAvatarImage.Height" Value="200" />
+                        <Setter Target="HeaderAvatarImage.Width" Value="176" />
+                        <Setter Target="HeaderAvatarImage.Height" Value="176" />
 
                         <Setter Target="HeaderNameTextBlock.FontSize" Value="32" />
+                        <Setter Target="HeaderSubtitleTextBlock.Visibility" Value="Visible" />
 
                         <Setter Target="AdditionalActionsContainer.Visibility" Value="Visible" />
                     </VisualState.Setters>
@@ -154,6 +154,7 @@
                         <Setter Target="HeaderAvatarImage.Height" Value="50" />
 
                         <Setter Target="HeaderNameTextBlock.FontSize" Value="24" />
+                        <Setter Target="HeaderSubtitleTextBlock.Visibility" Value="Collapsed" />
 
                         <Setter Target="AdditionalActionsContainer.Visibility" Value="Collapsed" />
                     </VisualState.Setters>
@@ -175,7 +176,7 @@
                         VerticalAlignment="Center" Margin="0"
                         animations:Implicit.Animations="{StaticResource LayoutImplicitAnimations}">
                 <controls:GlidyImage x:Name="HeaderAvatarImage"
-                                     Width="200" Height="200"
+                                     Width="176" Height="176"
                                      VerticalAlignment="Center"
                                      ImageUriSource="{x:Bind ViewModel.Artist.SquaredAvatarImageUrl, Mode=OneWay, Converter={StaticResource NeteaseImageResizeConverter}, ConverterParameter=400}"
                                      animations:Implicit.Animations="{StaticResource LayoutImplicitAnimations}" />
@@ -184,6 +185,13 @@
                            FontWeight="SemiBold"
                            VerticalAlignment="Center" HorizontalAlignment="Center"
                            animations:Implicit.Animations="{StaticResource LayoutImplicitAnimations}" />
+                <TextBlock x:Name="HeaderSubtitleTextBlock"
+                           Text="{x:Bind ViewModel.HeaderSubtitle, Mode=OneWay}"
+                           Visibility="{x:Bind ViewModel.HeaderSubtitle, Mode=OneWay, Converter={StaticResource EmptyObjectJudgeConverter}}"
+                           FontSize="13" Margin="0 -4 0 0" MaxWidth="600"
+                           Foreground="{ThemeResource SystemBaseMediumColor}"
+                           TextTrimming="CharacterEllipsis" TextAlignment="Center"
+                           HorizontalAlignment="Center" />
                 <StackPanel x:Name="HeaderActionButtons"
                             Orientation="Horizontal"
                             HorizontalAlignment="Center" VerticalAlignment="Center"
@@ -198,7 +206,24 @@
                         <animations:Implicit.HideAnimations>
                             <animations:OpacityAnimation From="1" To="0" Duration="0:0:0.2" />
                         </animations:Implicit.HideAnimations>
-                        <Button VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <Button Style="{ThemeResource AccentButtonStyle}"
+                                VerticalAlignment="Stretch" Margin="0 0 4 0"
+                                Command="{x:Bind ViewModel.FollowCommand}"
+                                Visibility="{x:Bind ViewModel.IsFollowButtonVisible, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE710;" FontSize="14" />
+                                <TextBlock x:Uid="Views/ArtistDetailView/FollowButtonContent" />
+                            </StackPanel>
+                        </Button>
+                        <Button VerticalAlignment="Stretch" Margin="0 0 4 0"
+                                Command="{x:Bind ViewModel.UnfollowCommand}"
+                                Visibility="{x:Bind ViewModel.IsUnfollowButtonVisible, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xE73E;" FontSize="14" />
+                                <TextBlock x:Uid="Views/ArtistDetailView/UnfollowButtonContent" />
+                            </StackPanel>
+                        </Button>
+                        <Button VerticalAlignment="Stretch" HorizontalAlignment="Center">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <FontIcon FontFamily="{StaticResource CirrusIconSetFontFamily}"
                                           Glyph="{StaticResource FontIconGlyphMoreHorizontalFilled}" FontSize="16" />
@@ -218,6 +243,9 @@
                                                     Icon="{community:FontIcon Glyph=&#xE71B;}"
                                                     Command="{StaticResource CopyLinkCommand}"
                                                     CommandParameter="{x:Bind ViewModel.Artist, Mode=OneWay}" />
+                                    <MenuFlyoutItem x:Uid="MenuFlyoutItems/OpenInBrowser"
+                                                    Icon="{community:FontIcon Glyph=&#xE774;}"
+                                                    Command="{x:Bind ViewModel.OpenInBrowserCommand}" />
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>
@@ -228,21 +256,21 @@
         <ScrollViewer x:Name="RootScrollViewer">
             <StackPanel Padding="16 300 16 80">
                 <Grid Margin="0 16"
-                      Visibility="{x:Bind ViewModel.Tracks.Count, Mode=OneWay, Converter={StaticResource PositiveNumberVisibilityConverter}}">
+                      Visibility="{x:Bind ViewModel.TopTracks.Count, Mode=OneWay, Converter={StaticResource PositiveNumberVisibilityConverter}}">
                     <TextBlock x:Uid="Views/ArtistDetailView/Sections/Tracks/Header"
                                FontSize="20" FontWeight="Medium" Foreground="{ThemeResource SystemBaseMediumColor}"
                                VerticalAlignment="Center" />
                     <Button Style="{ThemeResource AccentButtonStyle}" HorizontalAlignment="Right"
-                            Command="{StaticResource PlayFromListCommand}">
+                            Command="{StaticResource PlayFromTrackListCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon Glyph="&#xF5B0;" FontSize="12" />
                             <TextBlock x:Uid="Views/PlaylistDetailView/PlayAllButtonContent" />
                         </StackPanel>
                     </Button>
                 </Grid>
-                <ListView Style="{StaticResource TrackListViewHorizontalStyle}" ItemsSource="{x:Bind ViewModel.Tracks}"
+                <ListView Style="{StaticResource TrackListViewHorizontalStyle}" ItemsSource="{x:Bind ViewModel.TopTracks}"
                           SelectionMode="None" Padding="-4 0"
-                          Visibility="{x:Bind ViewModel.Tracks.Count, Mode=OneWay, Converter={StaticResource PositiveNumberVisibilityConverter}}">
+                          Visibility="{x:Bind ViewModel.TopTracks.Count, Mode=OneWay, Converter={StaticResource PositiveNumberVisibilityConverter}}">
                     <interactivity:Interaction.Behaviors>
                         <behaviors:WheelEventRelayBehavior />
                     </interactivity:Interaction.Behaviors>
@@ -252,10 +280,10 @@
                         </ItemsPanelTemplate>
                     </ListView.ItemsPanel>
                     <ListView.ItemTemplate>
-                        <DataTemplate x:DataType="liveModels:IndexedOnlineTrack">
+                        <DataTemplate x:DataType="liveModels:TrackRow">
                             <controls:TrackListItem Style="{StaticResource ArtistTrackListItemStyle}"
                                                     DataContext="{x:Bind Track}" Width="400" Margin="4"
-                                                    PlayFromListCommand="{StaticResource PlayFromListCommand}"
+                                                    PlayFromListCommand="{StaticResource PlayFromTrackListCommand}"
                                                     ShowContextFlyoutCommand="{StaticResource ShowTrackContextFlyoutCommand}" />
                         </DataTemplate>
                     </ListView.ItemTemplate>
@@ -352,7 +380,7 @@
                                 </Style>
                             </ListView.ItemContainerStyle>
                             <ListView.ItemTemplate>
-                                <DataTemplate x:DataType="modelArtist:ArtistDetail">
+                                <DataTemplate x:DataType="appModels:ArtistReference">
                                     <controls:NavigatiableDisplayCard
                                         Style="{StaticResource CircleNavigationDisplayCardStyle}" Width="128"
                                         CornerRadius="60"

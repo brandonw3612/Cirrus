@@ -40,6 +40,7 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
                     PlaylistReference playlist => BuildPlaylistMenuFlyout(playlist),
                     ITopChart playbackRecord => BuildChartMenuFlyout(playbackRecord),
                     OnlineAlbum album => BuildAlbumMenuFlyout(album),
+                    AlbumReference album => BuildAlbumMenuFlyout(album),
                     AlbumDetail album => BuildAlbumMenuFlyout(album),
                     AlbumDetail2 album => BuildAlbumMenuFlyout(album),
                     _ => null
@@ -237,6 +238,41 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
             } : null
         ]);
     }
+
+    /// <summary>
+    /// Menu for an album card on a session-backed page (an artist's discography). The reference carries neither the
+    /// album's artists nor its subscription state, so the menu offers playback and sharing only.
+    /// </summary>
+    private static MenuFlyout BuildAlbumMenuFlyout(AlbumReference album) =>
+        BuildBaseMenuFlyout().AddItems([
+            new MenuFlyoutItem
+            {
+                Text = album.Title,
+                IsEnabled = false
+            },
+            new MenuFlyoutItem
+            {
+                Text = "MenuFlyoutItems/Play/Text".GetLocalized() ?? "{InvalidResource}",
+                Icon = new FontIcon { Glyph = "\uE768" },
+                Command = PlayCollectionCommand.Instance,
+                CommandParameter = album
+            },
+            new MenuFlyoutSeparator(),
+            new MenuFlyoutItem
+            {
+                Text = "MenuFlyoutItems/Share/Text".GetLocalized() ?? "{InvalidResource}",
+                Icon = new FontIcon { Glyph = "\uE72D" },
+                Command = ShareCommand.Instance,
+                CommandParameter = album
+            },
+            new MenuFlyoutItem
+            {
+                Text = "MenuFlyoutItems/CopyLink/Text".GetLocalized() ?? "{InvalidResource}",
+                Icon = new FontIcon { Glyph = "\uE71B" },
+                Command = CopyLinkCommand.Instance,
+                CommandParameter = album
+            }
+        ]);
 
     private static MenuFlyout? BuildAlbumMenuFlyout(AlbumDetail album)
     {

@@ -1,4 +1,5 @@
-﻿using Cirrus.Behaviors;
+﻿using System.Globalization;
+using Cirrus.Behaviors;
 using Cirrus.Commanding;
 using Cirrus.Commanding.Primitives;
 using Cirrus.Composition;
@@ -28,16 +29,27 @@ public sealed partial class ArtistDetailView
         _headerBorderComposition = DualStateBorderComposition.CreateHeaderBar(compositor);
         HeaderBackgroundBorder.SetChildElementVisual(_headerBorderComposition.Visual);
         HeaderAvatarImage.Dimensions.AnimateDimensions(
-            0f, 0f, 200f, 200f,
-            1f, 100f,
+            0f, 0f, ExpandedAvatarSize, ExpandedAvatarSize,
+            1f, ExpandedAvatarSize / 2f,
             TimeSpan.FromMilliseconds(1), TimeSpan.Zero
         );
     }
 
+    /// <summary>
+    /// The avatar's size in the expanded header. It leaves room for the subtitle line under the artist's name.
+    /// </summary>
+    private const float ExpandedAvatarSize = 176f;
+
+    /// <summary>
+    /// Formats an album card's subtitle: the release year, or nothing when it is unknown.
+    /// </summary>
+    public static string FormatPublishYear(int publishYear) =>
+        publishYear > 0 ? publishYear.ToString(CultureInfo.CurrentCulture) : string.Empty;
+
     protected override Task LoadVisualContentAsync()
     {
-        (Resources["ShowTrackContextFlyoutCommand"] as ShowTrackContextFlyoutCommand)!.ContextList = ViewModel.PlayableTracks;
-        (Resources["PlayFromListCommand"] as PlayFromListCommand)!.Tracks = ViewModel.PlayableTracks;
+        (Resources["ShowTrackContextFlyoutCommand"] as ShowTrackContextFlyoutCommand)!.TrackList = ViewModel.TrackList;
+        (Resources["PlayFromTrackListCommand"] as PlayFromTrackListCommand)!.TrackList = ViewModel.TrackList;
         return Task.CompletedTask;
     }
 
@@ -94,10 +106,10 @@ public sealed partial class ArtistDetailView
         var collapseHeader = offset >= 264;
         if (collapseHeader == _isHeaderCompact) return;
         VisualStateManager.GoToState(this, collapseHeader ? "Compact" : "Expanded", true);
-        var coverImageSize = collapseHeader ? 50f : 200f;
+        var coverImageSize = collapseHeader ? 50f : ExpandedAvatarSize;
         HeaderAvatarImage.Dimensions.AnimateDimensions(
             0f, 0f, coverImageSize, coverImageSize,
-            1f, collapseHeader ? 25f : 100f,
+            1f, coverImageSize / 2f,
             TimeSpan.FromMilliseconds(400), TimeSpan.Zero
         );
         ViewHeader.Width = collapseHeader ? Math.Min(ActualWidth, 1000d) - 64d : ActualWidth - 32d;
