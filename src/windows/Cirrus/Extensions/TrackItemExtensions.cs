@@ -34,6 +34,17 @@ public static class TrackItemExtensions
     }
 
     /// <summary>
+    /// A track list's total duration as <c>m:ss</c>, or <c>h:mm:ss</c> from an hour on.
+    /// </summary>
+    public static string FormatTotalDuration(double totalMilliseconds)
+    {
+        var duration = TimeSpan.FromMilliseconds(Math.Max(0d, totalMilliseconds));
+        return duration.TotalHours < 1
+            ? $"{duration.Minutes:0}:{duration.Seconds:00}"
+            : $"{Math.Floor(duration.TotalHours):0}:{duration.Minutes:00}:{duration.Seconds:00}";
+    }
+
+    /// <summary>
     /// The track's artists and album, as <c>"Artist &amp; Artist · Album"</c>.
     /// </summary>
     public static string FormatSource(this TrackItem track)

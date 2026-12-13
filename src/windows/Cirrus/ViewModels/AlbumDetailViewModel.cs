@@ -171,13 +171,13 @@ public sealed partial class AlbumDetailViewModel : SessionViewModel<ulong, Album
 
         for (var i = 0; i < snapshot.Discs.Length; i++)
         {
-            Discs[i].SyncWith(ToRows(snapshot.Discs[i], albumArtistIds), AlbumTrackRow.DisplayComparer);
+            Discs[i].SyncWith(ToRows(snapshot.Discs[i], albumArtistIds), TrackRow.DisplayComparer);
         }
     }
 
-    private static AlbumTrackRow[] ToRows(AlbumDiscGroup disc, HashSet<ulong> albumArtistIds) =>
+    private static TrackRow[] ToRows(AlbumDiscGroup disc, HashSet<ulong> albumArtistIds) =>
         disc.Tracks
-            .Select(track => new AlbumTrackRow(
+            .Select(track => new TrackRow(
                 track,
                 !albumArtistIds.SetEquals(track.Artists.Select(static a => a.ArtistId))
             ))
@@ -214,14 +214,10 @@ public sealed partial class AlbumDetailViewModel : SessionViewModel<ulong, Album
         if (loadedCount == 0) return string.Empty;
 
         var trackCount = snapshot.Album?.TrackCount is > 0 and var count ? count : loadedCount;
-        var duration = TimeSpan.FromMilliseconds(snapshot.TotalDurationMilliseconds);
-        var durationString = duration.TotalHours < 1
-            ? $"{duration.Minutes:0}:{duration.Seconds:00}"
-            : $"{Math.Floor(duration.TotalHours):0}:{duration.Minutes:00}:{duration.Seconds:00}";
         return string.Format(
             "Views/AlbumDetailView/TrackCountDurationFormat".GetLocalized() ?? "{InvalidResource}",
             trackCount,
-            durationString
+            TrackItemExtensions.FormatTotalDuration(snapshot.TotalDurationMilliseconds)
         );
     }
 }

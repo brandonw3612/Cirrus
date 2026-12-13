@@ -285,7 +285,7 @@
                 </GroupStyle>
             </ListView.GroupStyle>
             <ListView.ItemTemplate>
-                <DataTemplate x:DataType="liveModels:AlbumTrackRow">
+                <DataTemplate x:DataType="liveModels:TrackRow">
                     <controls:TrackListItem Style="{StaticResource AlbumTrackListItemStyle}"
                                             DataContext="{x:Bind Track}"
                                             Index="{x:Bind Index}"

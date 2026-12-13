@@ -11,12 +11,12 @@
     xmlns:community="using:CommunityToolkit.WinUI"
     xmlns:controls="using:Cirrus.Controls"
     xmlns:interactivity="using:Microsoft.Xaml.Interactivity"
+    xmlns:appModels="using:Cirrus.Application.Models"
     xmlns:liveModels="using:Cirrus.LiveModels"
-    xmlns:modelArtist="using:Cirrus.Models.Network.Artist"
     mc:Ignorable="d">
     <Page.Resources>
         <commanding:ShowTrackContextFlyoutCommand x:Key="ShowTrackContextFlyoutCommand" />
-        <commanding:PlayFromListCommand x:Key="PlayFromListCommand" />
+        <commanding:PlayFromTrackListCommand x:Key="PlayFromTrackListCommand" />
         <animations:ImplicitAnimationSet x:Key="LayoutImplicitAnimations">
             <animations:OffsetAnimation Duration="0:0:0.400" />
             <animations:SizeAnimation Duration="0:0:0.400" />
@@ -37,7 +37,7 @@
                 <VisualState />
                 <VisualState>
                     <VisualState.StateTriggers>
-                        <community:IsNullOrEmptyStateTrigger Value="{x:Bind ViewModel.Artists}" />
+                        <community:IsNullOrEmptyStateTrigger Value="{x:Bind ViewModel.FeaturedArtists}" />
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="FeaturedArtistsPanel.Visibility" Value="Collapsed" />
@@ -113,17 +113,21 @@
                         Grid.Column="1"
                         VerticalAlignment="Bottom" Margin="0 0 0 36"
                         animations:Implicit.Animations="{StaticResource LayoutImplicitAnimations}">
-                <TextBlock x:Name="HeaderTitleTextBlock"
-                           Text="{x:Bind ViewModel.Playlist.Title, Mode=OneWay}"
-                           FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock x:Name="HeaderTitleTextBlock"
+                               Text="{x:Bind ViewModel.DisplayTitle, Mode=OneWay}"
+                               FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                    <FontIcon Glyph="&#xE72E;" FontSize="14" VerticalAlignment="Center"
+                              Foreground="{ThemeResource SystemBaseMediumColor}"
+                              Visibility="{x:Bind ViewModel.Playlist.IsPrivate, Mode=OneWay, FallbackValue=Collapsed, Converter={StaticResource BoolToVisibilityConverter}}" />
+                </StackPanel>
                 <Button x:Name="HeaderCreatorButton"
-                        Content="{x:Bind ViewModel.Playlist.Creator.Nickname, Mode=OneWay}"
+                        Content="{x:Bind ViewModel.Playlist.CreatorNickname, Mode=OneWay}"
                         Style="{StaticResource TextBlockButtonStyle}" FontSize="20"
                         CornerRadius="4"
                         Padding="4 2" Margin="-4 2 -4 -4"
-                        Command="{StaticResource NavigateCommand}"
-                        CommandParameter="{x:Bind ViewModel.Playlist.Creator, Mode=OneWay}" />
+                        Command="{x:Bind ViewModel.NavigateToCreatorCommand}" />
                 <StackPanel x:Name="HeaderExtendedInfoContainer"
                             animations:Implicit.Animations="{StaticResource LayoutImplicitAnimations}">
                     <animations:Implicit.ShowAnimations>
@@ -152,11 +156,11 @@
                     IsOpen="{x:Bind ViewModel.IsDescriptionTeachingTipOpen, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                     PreferredPlacement="Center" IsLightDismissEnabled="True">
                     <StackPanel Spacing="8">
-                        <TextBlock Text="{x:Bind ViewModel.Playlist.Title, Mode=OneWay}"
+                        <TextBlock Text="{x:Bind ViewModel.DisplayTitle, Mode=OneWay}"
                                    TextWrapping="Wrap"
                                    FontSize="20" FontWeight="SemiBold"
                                    Foreground="{ThemeResource SystemAccentColor}" />
-                        <TextBlock Text="{x:Bind ViewModel.Playlist.Creator.Nickname, Mode=OneWay}"
+                        <TextBlock Text="{x:Bind ViewModel.Playlist.CreatorNickname, Mode=OneWay}"
                                    TextWrapping="Wrap"
                                    FontSize="16" FontWeight="Medium"
                                    Foreground="{ThemeResource SystemBaseMediumLowColor}" />
@@ -169,7 +173,7 @@
                         Grid.Column="1" VerticalAlignment="Bottom" Orientation="Horizontal"
                         animations:Implicit.Animations="{StaticResource LayoutImplicitAnimations}">
                 <Button x:Name="HeaderPlayButton" Style="{ThemeResource AccentButtonStyle}"
-                        Command="{StaticResource PlayFromListCommand}">
+                        Command="{StaticResource PlayFromTrackListCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon Glyph="&#xF5B0;" FontSize="12" />
                         <TextBlock x:Uid="Views/PlaylistDetailView/PlayAllButtonContent" />
@@ -197,8 +201,7 @@
                         <animations:OpacityAnimation From="1" To="0" Duration="0:0:0.2" />
                     </animations:Implicit.HideAnimations>
                     <Button Margin="4 0 0 0"
-                            Command="{StaticResource SubscribePlaylistCommand}"
-                            CommandParameter="{x:Bind ViewModel.Playlist, Mode=OneWay}"
+                            Command="{x:Bind ViewModel.SubscribeCommand}"
                             Visibility="{x:Bind ViewModel.IsSubscribable, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <FontIcon Glyph="{StaticResource FontIconGlyphCollectionAdd}"
@@ -208,8 +211,7 @@
                         </StackPanel>
                     </Button>
                     <Button Margin="4 0 0 0"
-                            Command="{StaticResource UnsubscribePlaylistCommand}"
-                            CommandParameter="{x:Bind ViewModel.Playlist, Mode=OneWay}"
+                            Command="{x:Bind ViewModel.UnsubscribeCommand}"
                             Visibility="{x:Bind ViewModel.IsSubscribed, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon Glyph="&#xE73E;" FontSize="14" />
@@ -237,6 +239,9 @@
                                                 Icon="{community:FontIcon Glyph=&#xE71B;}"
                                                 Command="{StaticResource CopyLinkCommand}"
                                                 CommandParameter="{x:Bind ViewModel.Playlist, Mode=OneWay}" />
+                                <MenuFlyoutItem x:Uid="MenuFlyoutItems/OpenInBrowser"
+                                                Icon="{community:FontIcon Glyph=&#xE774;}"
+                                                Command="{x:Bind ViewModel.OpenInBrowserCommand}" />
                             </MenuFlyout>
                         </Button.Flyout>
                     </Button>
@@ -249,10 +254,10 @@
                   Padding="16 304 16 80"
                   ItemsSource="{x:Bind ViewModel.Tracks}">
             <ListView.ItemTemplate>
-                <DataTemplate x:DataType="liveModels:IndexedOnlineTrack">
+                <DataTemplate x:DataType="liveModels:TrackRow">
                     <controls:TrackListItem DataContext="{x:Bind Track}"
                                             Index="{x:Bind Index}"
-                                            PlayFromListCommand="{StaticResource PlayFromListCommand}"
+                                            PlayFromListCommand="{StaticResource PlayFromTrackListCommand}"
                                             ShowContextFlyoutCommand="{StaticResource ShowTrackContextFlyoutCommand}" />
                 </DataTemplate>
             </ListView.ItemTemplate>
@@ -270,8 +275,8 @@
                         <TextBlock x:Uid="Views/PlaylistDetailView/FeaturedArtistsHeader"
                                    Margin="4 0" FontSize="20" FontWeight="SemiBold"
                                    Foreground="{ThemeResource SystemBaseMediumColor}"
-                                   Visibility="{x:Bind ViewModel.Artists.Count, Mode=OneWay, Converter={StaticResource PositiveNumberVisibilityConverter}}" />
-                        <ListView ItemsSource="{x:Bind ViewModel.Artists}"
+                                   Visibility="{x:Bind ViewModel.FeaturedArtists.Count, Mode=OneWay, Converter={StaticResource PositiveNumberVisibilityConverter}}" />
+                        <ListView ItemsSource="{x:Bind ViewModel.FeaturedArtists}"
                                   Padding="0 0 0 12"
                                   SelectionMode="None" IsItemClickEnabled="True">
                             <interactivity:Interaction.Behaviors>
@@ -294,7 +299,7 @@
                                 </Style>
                             </ListView.ItemContainerStyle>
                             <ListView.ItemTemplate>
-                                <DataTemplate x:DataType="modelArtist:ArtistDetail2">
+                                <DataTemplate x:DataType="appModels:ArtistReference">
                                     <controls:NavigatiableDisplayCard
                                         Style="{StaticResource CircleNavigationDisplayCardStyle}" Width="128"
                                         CornerRadius="60"

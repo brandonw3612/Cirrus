@@ -5,14 +5,16 @@ using Cirrus.Application.Models;
 namespace Cirrus.LiveModels;
 
 /// <summary>
-/// A row of an album's track list.
+/// A row of a session-backed track list.
 /// </summary>
-/// <param name="Track">The track, as the album session publishes it.</param>
-/// <param name="AreArtistsShown">Whether the row shows its artists, which it does only when they differ from the album's.</param>
-public sealed record AlbumTrackRow(TrackItem Track, bool AreArtistsShown)
+/// <param name="Track">The track, as the page's session publishes it.</param>
+/// <param name="AreArtistsShown">
+/// Whether the row shows its artists. Album pages show them only when they differ from the album's.
+/// </param>
+public sealed record TrackRow(TrackItem Track, bool AreArtistsShown = true)
 {
     /// <summary>
-    /// The track's position on its disc, as text for <c>TrackListItem.Index</c>.
+    /// The track's position in its list (or on its disc), as text for <c>TrackListItem.Index</c>.
     /// </summary>
     public string Index => Track.Index.ToString(CultureInfo.CurrentCulture);
 
@@ -20,18 +22,18 @@ public sealed record AlbumTrackRow(TrackItem Track, bool AreArtistsShown)
     /// Matches rows that show the same track at the same position the same way. Rows are rebuilt from every snapshot,
     /// so this keeps the existing row (and its list item) instead of replacing it with an equal one.
     /// </summary>
-    public static IEqualityComparer<AlbumTrackRow> DisplayComparer { get; } = new RowComparer();
+    public static IEqualityComparer<TrackRow> DisplayComparer { get; } = new RowComparer();
 
-    private sealed class RowComparer : IEqualityComparer<AlbumTrackRow>
+    private sealed class RowComparer : IEqualityComparer<TrackRow>
     {
-        public bool Equals(AlbumTrackRow? x, AlbumTrackRow? y) =>
+        public bool Equals(TrackRow? x, TrackRow? y) =>
             ReferenceEquals(x, y) ||
             (x is not null && y is not null &&
              x.Track.TrackId == y.Track.TrackId &&
              x.Track.Index == y.Track.Index &&
              x.AreArtistsShown == y.AreArtistsShown);
 
-        public int GetHashCode(AlbumTrackRow obj) =>
+        public int GetHashCode(TrackRow obj) =>
             HashCode.Combine(obj.Track.TrackId, obj.Track.Index, obj.AreArtistsShown);
     }
 }
@@ -43,8 +45,8 @@ public sealed record AlbumTrackRow(TrackItem Track, bool AreArtistsShown)
 /// A single-disc album is one group with its header hidden, so the list never switches between a flat
 /// and a grouped source (which would make its item templates meet items of the other kind).
 /// </remarks>
-public sealed class AlbumDiscRows(string discTitle, string displayTitle, bool isHeaderVisible, IEnumerable<AlbumTrackRow> rows)
-    : ObservableCollection<AlbumTrackRow>(rows)
+public sealed class AlbumDiscRows(string discTitle, string displayTitle, bool isHeaderVisible, IEnumerable<TrackRow> rows)
+    : ObservableCollection<TrackRow>(rows)
 {
     /// <summary>
     /// The disc title the session groups tracks by.

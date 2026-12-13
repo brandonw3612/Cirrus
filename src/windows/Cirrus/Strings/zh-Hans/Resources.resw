@@ -1094,4 +1094,8 @@
     <value>碟片 {0}</value>
     <comment>专辑详情页 - 碟片标题 Format（{0} 为碟片序号）</comment>
   </data>
+  <data name="Notifications.IntelligentStationFailed" xml:space="preserve">
+    <value>无法启动心动模式。</value>
+    <comment>通知 - 心动模式启动失败</comment>
+  </data>
 </root>

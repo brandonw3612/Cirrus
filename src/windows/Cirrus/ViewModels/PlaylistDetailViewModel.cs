@@ -1,308 +1,209 @@
 ﻿using System.Collections.ObjectModel;
-using System.Reactive.Linq;
-using Cirrus.Base.Extensions;
-using Cirrus.Base.Services;
-using Cirrus.Base.Services.Abstract;
-using Cirrus.Constants;
+using Windows.ApplicationModel;
+using Windows.System;
+using Cirrus.Application.Models;
+using Cirrus.Application.Primitives;
+using Cirrus.Application.Sessions;
+using Cirrus.Application.Snapshots;
 using Cirrus.Extensions;
 using Cirrus.LiveModels;
-using Cirrus.Models.Business.Playback;
 using Cirrus.Models.Business.Playlist;
-using Cirrus.Models.Business.Track;
-using Cirrus.Models.Network.Artist;
-using Cirrus.Models.Network.Response.Artist;
-using Cirrus.Models.Network.Track;
-using Cirrus.Network;
-using Cirrus.Network.Exceptions;
-using Cirrus.Playback.PlaybackQueueProviders;
 using Cirrus.Primitives;
+using Cirrus.Views;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.Mvvm.Messaging;
 using CommunityToolkit.WinUI;
-using DynamicData;
-using DynamicData.Binding;
-using Cirrus.Application.Controllers;
+using Microsoft.UI.Xaml.Controls;
 
 namespace Cirrus.ViewModels;
 
-public partial class PlaylistDetailViewModel : ViewModel<ulong>
+/// <summary>
+/// Playlist detail page, backed by <see cref="PlaylistDetailSession"/>.
+/// </summary>
+public sealed partial class PlaylistDetailViewModel
+    : SessionViewModel<ulong, PlaylistDetailSession, PlaylistDetailSnapshot>
 {
-    private readonly SourceList<IndexedOnlineTrack> _tracksSource = new();
-    private readonly IDisposable _tracksSubscription;
-    private CancellationTokenSource? _loadCancellation;
-    private int _loadGeneration;
-
     public override string ViewIdentifier => $"Playlist{Parameter}";
 
-    [ObservableProperty] public partial OnlinePlaylist? Playlist { get; set; }
-    [ObservableProperty] public partial string? UpdatedTimeText { get; set; }
+    public override bool HasContent => Snapshot?.Playlist is not null;
+
+    /// <summary>
+    /// The playlist's track list, for the page's track list commands.
+    /// </summary>
+    public ITrackListSession TrackList => Session;
+
+    [ObservableProperty] public partial PlaylistMetadata? Playlist { get; private set; }
+
+    /// <summary>
+    /// The title to show, which is "My Favorites" for the signed-in user's own liked songs.
+    /// </summary>
+    [ObservableProperty] public partial string DisplayTitle { get; private set; } = string.Empty;
+
+    [ObservableProperty] public partial string? UpdatedTimeText { get; private set; }
+
+    [ObservableProperty] public partial bool IsIntelligentListSupported { get; private set; }
+
+    [ObservableProperty] public partial bool IsSubscribable { get; private set; }
+
+    [ObservableProperty] public partial bool IsSubscribed { get; private set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(SubscribeCommand), nameof(UnsubscribeCommand))]
+    public partial bool IsUpdatingSubscription { get; private set; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(StartStationCommand))]
+    public partial bool HasTracks { get; private set; }
+
     [ObservableProperty] public partial bool IsDescriptionTeachingTipOpen { get; set; }
-    [ObservableProperty] public partial string TrackCountDurationString { get; set; } = string.Empty;
-    [ObservableProperty] public partial string CreatedDateString { get; set; } = string.Empty;
 
-    [ObservableProperty] public partial bool IsIntelligentListSupported { get; set; }
-    [ObservableProperty] public partial bool IsSubscribable { get; set; }
-    [ObservableProperty] public partial bool IsSubscribed { get; set; }
+    [ObservableProperty] public partial string TrackCountDurationString { get; private set; } = string.Empty;
 
-    public ReadOnlyObservableCollection<IndexedOnlineTrack> Tracks { get; }
-    public List<IAudioTrack<ulong>> PlayableTracks { get; } = new();
-    public ObservableCollection<ArtistDetail2> Artists { get; } = new();
+    [ObservableProperty] public partial string CreatedDateString { get; private set; } = string.Empty;
 
-    public PlaylistDetailViewModel()
+    public ObservableCollection<TrackRow> Tracks { get; } = [];
+
+    public ObservableCollection<ArtistReference> FeaturedArtists { get; } = [];
+
+    protected override PlaylistDetailSession CreateSession(ulong parameter) => PlaylistDetailSession.Create(parameter);
+
+    protected override void ApplySnapshot(PlaylistDetailSnapshot snapshot)
     {
-        var synchronizationContext = SynchronizationContext.Current ?? new();
-        _tracksSubscription = _tracksSource
-            .Connect()
-            .ObserveOn(synchronizationContext)
-            .Bind(out var tracks, BindingOptions.NeverFireReset())
-            .Subscribe();
-        Tracks = tracks;
-    }
-
-    public override async Task LoadDataAsync()
-    {
-        if (_loadCancellation != null)
+        var playlist = snapshot.Playlist;
+        if (!IsSamePlaylist(Playlist, playlist))
         {
-            await _loadCancellation.CancelAsync();
-            _loadCancellation?.Dispose();
-        }
-        _loadCancellation = new();
-        var cancellationToken = _loadCancellation.Token;
-        var generation = ++_loadGeneration;
-
-        _tracksSource.Clear();
-        PlayableTracks.Clear();
-        Artists.Clear();
-
-        var cacheService = ICacheService.GetService();
-        var currentUserId = AccountController.Current.CurrentUser?.UserId;
-        var cachedPlaylists = cacheService is null
-            ? new Dictionary<ulong, OnlinePlaylist>()
-            : await cacheService.GetPlaylistsAsync(new List<ulong> { Parameter }, cancellationToken);
-
-        if (cachedPlaylists.TryGetValue(Parameter, out var cachedPlaylist))
-        {
-            ApplyPlaylist(cachedPlaylist, currentUserId);
-            var trackLoadingTask = LoadPlaylistTracksAsync(
-                cachedPlaylist,
-                currentUserId,
-                cacheService,
-                generation,
-                cancellationToken);
-
-            var onlinePlaylist = await GetOnlinePlaylistAsync(cancellationToken);
-            if (onlinePlaylist is null || !IsCurrent(generation, cancellationToken)) return;
-            ApplyPlaylist(onlinePlaylist, currentUserId);
-            if ((onlinePlaylist.CreatorId == currentUserId || onlinePlaylist.IsSubscribed) &&
-                cacheService is not null)
-                await cacheService.SavePlaylistsAsync(new List<OnlinePlaylist> { onlinePlaylist }, cancellationToken);
-
-            if (!cachedPlaylist.TrackIds.SequenceEqual(onlinePlaylist.TrackIds))
-            {
-                await _loadCancellation.CancelAsync();
-                try
-                {
-                    await trackLoadingTask;
-                }
-                catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-                {
-                }
-                ++_loadGeneration;
-                _loadCancellation.Dispose();
-                _loadCancellation = new CancellationTokenSource();
-                cancellationToken = _loadCancellation.Token;
-                generation = _loadGeneration;
-                _tracksSource.Clear();
-                PlayableTracks.Clear();
-                await LoadPlaylistTracksAsync(
-                    onlinePlaylist,
-                    currentUserId,
-                    cacheService,
-                    generation,
-                    cancellationToken);
-            }
-            else
-            {
-                await trackLoadingTask;
-                ApplyPlaylist(onlinePlaylist, currentUserId);
-            }
-        }
-        else
-        {
-            var onlinePlaylist = await GetOnlinePlaylistAsync(cancellationToken);
-            if (onlinePlaylist is null) return;
-            if ((onlinePlaylist.CreatorId == currentUserId || onlinePlaylist.IsSubscribed) &&
-                cacheService is not null)
-                await cacheService.SavePlaylistsAsync(new List<OnlinePlaylist> { onlinePlaylist }, cancellationToken);
-            ApplyPlaylist(onlinePlaylist, currentUserId);
-            await LoadPlaylistTracksAsync(
-                onlinePlaylist,
-                currentUserId,
-                cacheService,
-                generation,
-                cancellationToken);
+            Playlist = playlist;
         }
 
-        if (!IsCurrent(generation, cancellationToken) || Playlist is null) return;
-        UpdatePlaylistSummary();
-
-        var artists = Tracks
-            .SelectMany(static t => t.Track.Artists)
-            .DistinctBy(static ar => ar.ArtistId)
-            .TakeAtMost(15)
-            .ToArray();
-        var batchResponse = await Client.Advanced.SendMultipleRequestsAsync(
-            artists.Select(static ar => ((string, string, object?))("artist", "details", ar.ArtistId))
-                .ToArray()
-        );
-        if (!IsCurrent(generation, cancellationToken)) return;
-        foreach (var artist in batchResponse.OfType<ArtistDetailsApiResponse>().Select(static r => r.Artist))
-        {
-            if (artist is not null) Artists.Add(artist);
-        }
-    }
-
-    private async Task<OnlinePlaylist?> GetOnlinePlaylistAsync(CancellationToken cancellationToken)
-    {
-        var detailResponse = await Client.Playlist.GetDetailsAsync(Parameter);
-        cancellationToken.ThrowIfCancellationRequested();
-        if (detailResponse.Playlist is not { } playlist) return null;
-        return playlist.ToBusinessModel();
-    }
-
-    private void ApplyPlaylist(OnlinePlaylist playlist, ulong? currentUserId)
-    {
-        if (currentUserId == playlist.CreatorId && playlist.Type == PlaylistType.Likelist)
-            playlist.Title = "Views/PlaylistDetailView/MyFavoritesTitle".GetLocalized() ?? "{Invalid Resource}";
-        Playlist = playlist;
-        UpdatedTimeText = Playlist is { Type: PlaylistType.Annual or PlaylistType.Mix }
+        DisplayTitle = playlist is null
+            ? string.Empty
+            : snapshot.IsPersonalLikelist
+                ? "Views/PlaylistDetailView/MyFavoritesTitle".GetLocalized() ?? playlist.Title
+                : playlist.Title;
+        UpdatedTimeText = playlist is null or { Type: PlaylistType.Annual or PlaylistType.Mix } or { UpdatedTimestamp: <= 0 }
             ? null
             : string.Format(
                 "Views/PlaylistDetailView/NormalPlaylistUpdatedTime/Format".GetLocalized() ?? "{InvalidResource}",
-                Playlist.UpdatedTime.ToLocalTime().ToString("d"));
-        IsIntelligentListSupported = Playlist.CreatorId == currentUserId && Playlist.Type == PlaylistType.Likelist;
-        IsSubscribable = currentUserId is not null && Playlist.CreatorId != currentUserId && !Playlist.IsSubscribed;
-        IsSubscribed = currentUserId is not null && Playlist.IsSubscribed;
+                FormatDate(playlist.UpdatedTimestamp));
+        IsIntelligentListSupported = snapshot.IsIntelligentListSupported;
+        IsSubscribable = snapshot.IsSubscribable;
+        IsSubscribed = snapshot.IsSubscribed;
+
+        Tracks.SyncWith(
+            snapshot.Tracks.Select(static t => new TrackRow(t)).ToArray(),
+            TrackRow.DisplayComparer
+        );
+        HasTracks = snapshot.Tracks.Length > 0;
+        FeaturedArtists.SyncWith(snapshot.FeaturedArtists);
+
+        TrackCountDurationString = playlist is not null && snapshot.Tracks.Length > 0
+            ? string.Format(
+                "Views/PlaylistDetailView/TrackCountDurationFormat".GetLocalized() ?? "{InvalidResource}",
+                playlist.TrackCount > 0 ? playlist.TrackCount : snapshot.Tracks.Length,
+                TrackItemExtensions.FormatTotalDuration(snapshot.TotalDurationMilliseconds))
+            : string.Empty;
+        CreatedDateString = playlist is { CreatedTimestamp: > 0 }
+            ? string.Format(
+                "Views/PlaylistDetailView/CreatedDateFormat".GetLocalized() ?? "{InvalidResource}",
+                FormatDate(playlist.CreatedTimestamp))
+            : string.Empty;
     }
-
-    private async Task LoadPlaylistTracksAsync(
-        OnlinePlaylist playlist,
-        ulong? currentUserId,
-        ICacheService? cacheService,
-        int generation,
-        CancellationToken cancellationToken)
-    {
-        var loadedTracks = cacheService is null
-            ? new Dictionary<ulong, OnlineTrack>()
-            : await cacheService.GetOnlineTracksAsync(playlist.TrackIds, cancellationToken);
-        if (!IsCurrent(generation, cancellationToken)) return;
-
-        UpdateTracks(playlist.TrackIds, loadedTracks);
-        var cacheMiss = playlist.TrackIds.Where(id => !loadedTracks.ContainsKey(id)).ToList();
-        List<OnlineTrack> tracksToCache = [];
-        const int singleGroupCount = 200;
-        foreach (var groupIds in cacheMiss.Chunk(singleGroupCount))
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            List<TrackDetail> fetchedTracks;
-            try
-            {
-                var tracksResponse = await Client.Track.GetDetailsAsync(groupIds.ToList());
-                fetchedTracks = tracksResponse.Tracks;
-            }
-            catch (UnsuccessfulResponseException ex) when (ex.StatusCode is 404)
-            {
-                fetchedTracks = [];
-            }
-
-            foreach (var track in fetchedTracks)
-            {
-                var local = track.ToBusinessModel();
-                loadedTracks[local.TrackId] = local;
-                tracksToCache.Add(local);
-            }
-            if (!IsCurrent(generation, cancellationToken)) return;
-            UpdateTracks(playlist.TrackIds, loadedTracks);
-        }
-
-        if (tracksToCache.Count > 0 &&
-            (playlist.CreatorId == currentUserId || playlist.IsSubscribed) &&
-            cacheService is not null &&
-            IsCurrent(generation, cancellationToken))
-            await cacheService.SaveOnlineTracksAsync(tracksToCache, cancellationToken);
-    }
-
-    private void UpdateTracks(IReadOnlyList<ulong> trackIds, IReadOnlyDictionary<ulong, OnlineTrack> tracks)
-    {
-        var visibleTracks = new List<IndexedOnlineTrack>();
-        for (var index = 0; index < trackIds.Count; index++)
-        {
-            if (!tracks.TryGetValue(trackIds[index], out var track)) break;
-            visibleTracks.Add(new IndexedOnlineTrack
-            {
-                Track = track,
-                Index = (index + 1).ToString()
-            });
-        }
-        _tracksSource.Edit(inner =>
-        {
-            inner.SyncWith(visibleTracks, EqualityComparer<IndexedOnlineTrack>.Default);
-        });
-        PlayableTracks.Clear();
-        PlayableTracks.AddRange(visibleTracks.Select(static t => (IAudioTrack<ulong>)t.Track));
-    }
-
-    private void UpdatePlaylistSummary()
-    {
-        var totalDuration = TimeSpan.FromSeconds(Tracks.Sum(static t => t.Track.Duration.TotalSeconds));
-        var durationString = totalDuration.TotalHours < 1
-            ? $"{totalDuration.Minutes:0}:{totalDuration.Seconds:00}"
-            : $"{Math.Floor(totalDuration.TotalHours):0}:{totalDuration.Minutes:00}:{totalDuration.Seconds:00}";
-        TrackCountDurationString =
-            string.Format("Views/PlaylistDetailView/TrackCountDurationFormat".GetLocalized() ?? "{InvalidResource}",
-                Playlist!.TrackCount, durationString);
-        CreatedDateString =
-            string.Format("Views/PlaylistDetailView/CreatedDateFormat".GetLocalized() ?? "{InvalidResource}",
-                Playlist!.CreatedTime.ToLocalTime().ToString("d"));
-    }
-
-    private bool IsCurrent(int generation, CancellationToken cancellationToken) =>
-        generation == _loadGeneration && !cancellationToken.IsCancellationRequested;
 
     [RelayCommand]
     private void ShowDescriptionTeachingTip() => IsDescriptionTeachingTipOpen = true;
 
     [RelayCommand]
+    private void NavigateToCreator()
+    {
+        if (Playlist is not { CreatorId: > 0 } playlist || MainWindow.Current is not { } window) return;
+        window.Navigate(typeof(UserDetailView), playlist.CreatorId);
+    }
+
+    [RelayCommand(CanExecute = nameof(HasTracks))]
     private async Task StartStationAsync()
     {
-        var startingTrackId = PlayableTracks[Random.Shared.Next(0, PlayableTracks.Count)].TrackId;
-        var intelligentListResponse =
-            await Client.Playlist.GetIntelligentListAsync(startingTrackId, Playlist!.PlaylistId);
-        PlaybackController.Current.PlayQueue(new PrefetchedIntelligentQueueProvider<ulong>(
-            intelligentListResponse.Tracks
-                .Select(static t => t.ToBusinessModel())
-                .OfType<IAudioTrack<ulong>>()
-                .ToArray()));
+        bool started;
+        try
+        {
+            started = await Session.StartIntelligentStationAsync();
+        }
+        catch
+        {
+            started = false;
+        }
+        if (started || MainWindow.Current is not { } window) return;
+        window.ShowNotification(
+            "Notifications/IntelligentStationFailed".GetLocalized() ?? "{InvalidResource}",
+            3000,
+            InfoBarSeverity.Error
+        );
     }
 
-    protected override void AllocateDisposable()
+    [RelayCommand(CanExecute = nameof(CanUpdateSubscription))]
+    private Task SubscribeAsync() => UpdateSubscriptionAsync(true);
+
+    [RelayCommand(CanExecute = nameof(CanUpdateSubscription))]
+    private Task UnsubscribeAsync() => UpdateSubscriptionAsync(false);
+
+    [RelayCommand]
+    private async Task OpenInBrowserAsync() => await Launcher.LaunchUriAsync(new(Session.GetPlaylistShareUrl()));
+
+    private bool CanUpdateSubscription() => !IsUpdatingSubscription;
+
+    /// <remarks>
+    /// The session updates the library itself, so the sidebar and library pages follow without a message.
+    /// </remarks>
+    private async Task UpdateSubscriptionAsync(bool subscribe)
     {
-        WeakReferenceMessenger.Default.Register(this, MessengerTokens.PlaylistSubscriptionStatusChanged,
-            static (PlaylistDetailViewModel viewModel, OnlinePlaylist op) =>
-            {
-                if (op.PlaylistId != viewModel.Playlist?.PlaylistId) return;
-                viewModel.IsSubscribable = !op.IsSubscribed;
-                viewModel.IsSubscribed = op.IsSubscribed;
-            });
+        if (IsUpdatingSubscription || MainWindow.Current is not { } window) return;
+        if (!subscribe && await window.DialogController.ShowMessageBoxAsync(
+                Package.Current.DisplayName,
+                "MessageBoxes/UnsubscribePlaylist/Content".GetLocalized() ?? "{InvalidResource}",
+                "MessageBoxes/UnsubscribePlaylist/PrimaryButton/Content".GetLocalized() ?? "{InvalidResource}",
+                "MessageBoxes/UnsubscribePlaylist/CancelButton/Content".GetLocalized() ?? "{InvalidResource}"
+            ) is not ContentDialogResult.Primary) return;
+
+        IsUpdatingSubscription = true;
+        bool succeeded;
+        try
+        {
+            succeeded = await Session.SetSubscriptionAsync(subscribe);
+        }
+        catch
+        {
+            succeeded = false;
+        }
+        finally
+        {
+            IsUpdatingSubscription = false;
+        }
+
+        var notificationKey = (subscribe, succeeded) switch
+        {
+            (true, true) => "Notifications/PlaylistSubscriptionSucceeded",
+            (true, false) => "Notifications/PlaylistSubscriptionFailed",
+            (false, true) => "Notifications/PlaylistUnsubscriptionSucceeded",
+            (false, false) => "Notifications/PlaylistUnsubscriptionFailed"
+        };
+        window.ShowNotification(
+            notificationKey.GetLocalized() ?? "{InvalidResource}",
+            3000,
+            succeeded ? InfoBarSeverity.Success : InfoBarSeverity.Error
+        );
     }
 
-    protected override void RecycleDisposable()
-    {
-        _loadCancellation?.Cancel();
-        _loadCancellation?.Dispose();
-        _tracksSubscription.Dispose();
-        _tracksSource.Dispose();
-        WeakReferenceMessenger.Default.Unregister<OnlinePlaylist, string>(this, MessengerTokens.PlaylistSubscriptionStatusChanged);
-    }
+    /// <summary>
+    /// Whether two playlist snapshots show the same, so the header is not rebound (and its cover reloaded)
+    /// for every snapshot. Records compare arrays by reference, so the tags are compared separately.
+    /// </summary>
+    private static bool IsSamePlaylist(PlaylistMetadata? current, PlaylistMetadata? next) =>
+        (current, next) switch
+        {
+            (null, null) => true,
+            (null, _) or (_, null) => false,
+            _ => current with { Tags = next.Tags } == next && current.Tags.SequenceEqual(next.Tags)
+        };
+
+    private static string FormatDate(long unixMilliseconds) =>
+        DateTimeOffset.FromUnixTimeMilliseconds(unixMilliseconds).ToLocalTime().ToString("d");
 }
