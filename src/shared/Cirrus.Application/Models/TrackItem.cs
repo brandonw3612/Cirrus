@@ -1,3 +1,4 @@
+using Cirrus.Models.Abstract;
 using Cirrus.Models.Business.Playback;
 using Cirrus.Models.Business.Track;
 
@@ -12,6 +13,11 @@ namespace Cirrus.Application.Models;
 /// so lists that may repeat tracks should key rows on this rather than on <paramref name="TrackId"/>.
 /// 0 when the track is not part of a list, as for <see cref="Snapshots.PlaybackStateSnapshot.CurrentTrack"/>.
 /// </param>
+/// <remarks>
+/// Implements <see cref="ITrack"/> so it can be shared like the network track models.
+/// It deliberately does not implement <see cref="IAudioTrack{TTrackIdentifier}"/>: it is a display snapshot,
+/// not something to queue for playback.
+/// </remarks>
 public sealed record TrackItem(
     int Index,
     ulong TrackId,
@@ -24,7 +30,7 @@ public sealed record TrackItem(
     string AlbumTitle,
     string? AlbumArtworkUrl,
     double DurationMilliseconds
-)
+) : ITrack
 {
     internal static TrackItem FromAudioTrack(IAudioTrack<ulong> track, int index)
     {
