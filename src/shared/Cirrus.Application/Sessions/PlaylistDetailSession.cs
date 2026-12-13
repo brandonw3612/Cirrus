@@ -1,0 +1,546 @@
+using Cirrus.Application.Models;
+using Cirrus.Application.Controllers;
+using Cirrus.Application.Exceptions;
+using Cirrus.Application.Primitives;
+using Cirrus.Application.Snapshots;
+using Cirrus.Base.Extensions;
+using Cirrus.Base.Services.Abstract;
+using Cirrus.Models.Business.Playback;
+using Cirrus.Models.Business.Playlist;
+using Cirrus.Models.Business.Track;
+using Cirrus.Models.Network.Response.Artist;
+using Cirrus.Models.Network.Track;
+using Cirrus.Network;
+using Cirrus.Network.Exceptions;
+using Cirrus.Playback.PlaybackQueueProviders;
+
+namespace Cirrus.Application.Sessions;
+
+/// <summary>
+/// Manages loading, caching, progressive track resolution, featured artists, subscription,
+/// and playback operations for a playlist detail page.
+/// </summary>
+public sealed class PlaylistDetailSession : PageSession<PlaylistDetailSnapshot>, ITrackListSession
+{
+    private const int TrackFetchChunkSize = 200;
+    private const int MaxFeaturedArtists = 15;
+
+    private readonly List<OnlineTrack> _orderedTracks = [];
+    private readonly List<ArtistReference> _featuredArtists = [];
+
+    private OnlinePlaylist? _playlist;
+    private bool _isLoadingTracks;
+
+    private PlaylistDetailSession(ulong playlistId)
+    {
+        PlaylistId = playlistId;
+    }
+
+    /// <summary>
+    /// Creates a new detail session for the specified playlist.
+    /// </summary>
+    public static PlaylistDetailSession Create(ulong playlistId) => new(playlistId);
+
+    /// <summary>
+    /// The target playlist ID.
+    /// </summary>
+    public ulong PlaylistId { get; }
+
+    protected override void OnLoadStartingLocked() => _isLoadingTracks = false;
+
+    protected override void OnLoadFailedLocked(Exception exception) => _isLoadingTracks = false;
+
+    protected override void OnLoadCompletedLocked() => _isLoadingTracks = false;
+
+    /// <summary>
+    /// Loads the playlist details, tracks (cache-first with chunked remote resolution), and featured artists.
+    /// </summary>
+    protected override async Task LoadCoreAsync(CancellationToken cancellationToken)
+    {
+        var cacheService = ICacheService.GetService();
+        var currentUserId = AccountController.Current.CurrentUser?.UserId;
+
+        OnlinePlaylist? cachedPlaylist = null;
+        if (cacheService is not null)
+        {
+            var cachedMap = await cacheService
+                .GetPlaylistsAsync([PlaylistId], cancellationToken)
+                .ConfigureAwait(false);
+            cachedMap.TryGetValue(PlaylistId, out cachedPlaylist);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (cachedPlaylist is not null)
+        {
+            lock (StateLock)
+            {
+                _playlist = cachedPlaylist;
+                _isLoadingTracks = cachedPlaylist.TrackIds.Count > 0;
+            }
+            PublishSnapshot();
+
+            using var cachedTracksCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            var trackLoadingTask = LoadPlaylistTracksAsync(
+                cachedPlaylist,
+                currentUserId,
+                cacheService,
+                cachedTracksCts.Token
+            );
+
+            var onlinePlaylist = await FetchOnlinePlaylistAsync(cancellationToken).ConfigureAwait(false);
+            if (onlinePlaylist is not null)
+            {
+                lock (StateLock)
+                {
+                    _playlist = onlinePlaylist;
+                }
+                PublishSnapshot();
+
+                if (ShouldCachePlaylist(onlinePlaylist, currentUserId) && cacheService is not null)
+                {
+                    await cacheService.SavePlaylistsAsync([onlinePlaylist], cancellationToken).ConfigureAwait(false);
+                }
+
+                if (!cachedPlaylist.TrackIds.SequenceEqual(onlinePlaylist.TrackIds))
+                {
+                    await cachedTracksCts.CancelAsync().ConfigureAwait(false);
+                    try
+                    {
+                        await trackLoadingTask.ConfigureAwait(false);
+                    }
+                    catch (OperationCanceledException) when (cachedTracksCts.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+                    {
+                        // Expected when superseded by fresh track list.
+                    }
+
+                    lock (StateLock)
+                    {
+                        _orderedTracks.Clear();
+                        _isLoadingTracks = onlinePlaylist.TrackIds.Count > 0;
+                    }
+                    PublishSnapshot();
+
+                    await LoadPlaylistTracksAsync(
+                        onlinePlaylist,
+                        currentUserId,
+                        cacheService,
+                        cancellationToken
+                    ).ConfigureAwait(false);
+                }
+                else
+                {
+                    await trackLoadingTask.ConfigureAwait(false);
+                }
+            }
+            else
+            {
+                await trackLoadingTask.ConfigureAwait(false);
+            }
+        }
+        else
+        {
+            var onlinePlaylist = await FetchOnlinePlaylistAsync(cancellationToken).ConfigureAwait(false);
+            if (onlinePlaylist is null)
+            {
+                bool hasContent;
+                lock (StateLock)
+                {
+                    hasContent = _playlist is not null;
+                }
+                if (!hasContent)
+                {
+                    throw new PageContentNotFoundException(PageContentKind.Playlist, PlaylistId);
+                }
+                return;
+            }
+
+            if (ShouldCachePlaylist(onlinePlaylist, currentUserId) && cacheService is not null)
+            {
+                await cacheService.SavePlaylistsAsync([onlinePlaylist], cancellationToken).ConfigureAwait(false);
+            }
+
+            lock (StateLock)
+            {
+                _playlist = onlinePlaylist;
+                _orderedTracks.Clear();
+                _featuredArtists.Clear();
+                _isLoadingTracks = onlinePlaylist.TrackIds.Count > 0;
+            }
+            PublishSnapshot();
+
+            await LoadPlaylistTracksAsync(
+                onlinePlaylist,
+                currentUserId,
+                cacheService,
+                cancellationToken
+            ).ConfigureAwait(false);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (StateLock)
+        {
+            _isLoadingTracks = false;
+        }
+        PublishSnapshot();
+
+        await LoadFeaturedArtistsAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Starts playback from the beginning of the loaded playlist tracks.
+    /// </summary>
+    public bool PlayAll() => PlayFromIndex(-1);
+
+    /// <summary>
+    /// Starts playback of the playlist beginning at the specified track ID.
+    /// </summary>
+    public bool PlayFromTrack(ulong trackId)
+    {
+        int startIndex;
+        lock (StateLock)
+        {
+            startIndex = _orderedTracks.FindIndex(t => t.TrackId == trackId);
+        }
+        return PlayFromIndex(startIndex);
+    }
+
+    /// <summary>
+    /// Starts NetEase Heartbeat / Intelligent Radio mode seeded from this personal Liked Music playlist.
+    /// </summary>
+    public async Task<bool> StartIntelligentStationAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        ulong startingTrackId;
+        lock (StateLock)
+        {
+            if (_playlist is null || _orderedTracks.Count == 0)
+            {
+                return false;
+            }
+            startingTrackId = _orderedTracks[Random.Shared.Next(0, _orderedTracks.Count)].TrackId;
+        }
+
+        var response = await Client.Playlist
+            .GetIntelligentListAsync(startingTrackId, PlaylistId)
+            .ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var tracks = response.Tracks
+            .Select(static t => t.ToBusinessModel())
+            .OfType<IAudioTrack<ulong>>()
+            .ToArray();
+
+        if (tracks.Length == 0)
+        {
+            return false;
+        }
+
+        return PlaybackController.Current.PlayQueue(new PrefetchedIntelligentQueueProvider<ulong>(tracks));
+    }
+
+    /// <summary>
+    /// Inserts the specified track to play next in the active playback queue.
+    /// </summary>
+    public async Task<bool> PlayNextAsync(ulong trackId, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        OnlineTrack? track;
+        lock (StateLock)
+        {
+            track = _orderedTracks.FirstOrDefault(t => t.TrackId == trackId);
+        }
+        if (track is null) return false;
+
+        return await PlaybackController.Current.EnqueueNextAsync(track, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Appends the specified track to the end of the active playback queue.
+    /// </summary>
+    public async Task<bool> PlayLastAsync(ulong trackId, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        OnlineTrack? track;
+        lock (StateLock)
+        {
+            track = _orderedTracks.FirstOrDefault(t => t.TrackId == trackId);
+        }
+        if (track is null) return false;
+
+        return await PlaybackController.Current.EnqueueLastAsync(track, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Subscribes or unsubscribes the signed-in user to/from this playlist.
+    /// </summary>
+    public async Task<bool> SetSubscriptionAsync(bool subscribe, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var currentUserId = AccountController.Current.CurrentUser?.UserId;
+        if (currentUserId is null) return false;
+
+        lock (StateLock)
+        {
+            if (_playlist is null || _playlist.CreatorId == currentUserId || _playlist.IsSubscribed == subscribe)
+            {
+                return false;
+            }
+        }
+
+        var succeeded = subscribe
+            ? await Client.Playlist.SubscribeAsync(PlaylistId).ConfigureAwait(false)
+            : await Client.Playlist.UnsubscribeAsync(PlaylistId).ConfigureAwait(false);
+
+        if (!succeeded)
+        {
+            return false;
+        }
+
+        OnlinePlaylist? updatedPlaylist;
+        lock (StateLock)
+        {
+            if (_playlist is not null)
+            {
+                _playlist.IsSubscribed = subscribe;
+            }
+            updatedPlaylist = _playlist;
+        }
+
+        PublishSnapshot();
+
+        if (subscribe)
+        {
+            // Where a new subscription lands in the library is decided by the server, so re-fetch it.
+            _ = LibraryController.Current.RefreshAsync(CancellationToken.None);
+        }
+        else
+        {
+            LibraryController.Current.RemovePlaylist(PlaylistId);
+        }
+
+        if (subscribe && updatedPlaylist is not null && ICacheService.GetService() is { } cacheService)
+        {
+            await cacheService.SavePlaylistsAsync([updatedPlaylist], cancellationToken).ConfigureAwait(false);
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Returns the canonical web share URL for this playlist.
+    /// </summary>
+    public string GetPlaylistShareUrl() => $"https://music.163.com/playlist?id={PlaylistId}";
+
+    /// <summary>
+    /// Returns the canonical web share URL for the specified track.
+    /// </summary>
+    public static string GetTrackShareUrl(ulong trackId) => $"https://music.163.com/song?id={trackId}";
+
+    private bool PlayFromIndex(int startIndex)
+    {
+
+        IAudioTrack<ulong>[] tracks;
+        lock (StateLock)
+        {
+            if (_orderedTracks.Count == 0)
+            {
+                return false;
+            }
+            tracks = _orderedTracks.Cast<IAudioTrack<ulong>>().ToArray();
+        }
+
+        return PlaybackController.Current.PlayTracks(tracks, startIndex);
+    }
+
+    private async Task<OnlinePlaylist?> FetchOnlinePlaylistAsync(CancellationToken cancellationToken)
+    {
+        var response = await Client.Playlist.GetDetailsAsync(PlaylistId).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        return response.Playlist?.ToBusinessModel();
+    }
+
+    private async Task LoadPlaylistTracksAsync(
+        OnlinePlaylist playlist,
+        ulong? currentUserId,
+        ICacheService? cacheService,
+        CancellationToken cancellationToken
+    )
+    {
+        if (playlist.TrackIds.Count == 0)
+        {
+            lock (StateLock)
+            {
+                _orderedTracks.Clear();
+            }
+            PublishSnapshot();
+            return;
+        }
+
+        var loadedTracks = cacheService is null
+            ? new Dictionary<ulong, OnlineTrack>()
+            : await cacheService.GetOnlineTracksAsync(playlist.TrackIds, cancellationToken).ConfigureAwait(false);
+
+        cancellationToken.ThrowIfCancellationRequested();
+        ApplyVisibleTracks(playlist.TrackIds, loadedTracks);
+
+        var cacheMiss = playlist.TrackIds.Where(id => !loadedTracks.ContainsKey(id)).ToList();
+        List<OnlineTrack> tracksToCache = [];
+
+        foreach (var chunk in cacheMiss.Chunk(TrackFetchChunkSize))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            List<TrackDetail> fetchedTracks;
+            try
+            {
+                var response = await Client.Track.GetDetailsAsync(chunk.ToList()).ConfigureAwait(false);
+                fetchedTracks = response.Tracks;
+            }
+            catch (UnsuccessfulResponseException ex) when (ex.StatusCode is 404)
+            {
+                fetchedTracks = [];
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+
+            foreach (var detail in fetchedTracks)
+            {
+                var track = detail.ToBusinessModel();
+                loadedTracks[track.TrackId] = track;
+                tracksToCache.Add(track);
+            }
+
+            ApplyVisibleTracks(playlist.TrackIds, loadedTracks);
+        }
+
+        if (tracksToCache.Count > 0 &&
+            ShouldCachePlaylist(playlist, currentUserId) &&
+            cacheService is not null)
+        {
+            await cacheService.SaveOnlineTracksAsync(tracksToCache, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private void ApplyVisibleTracks(
+        IReadOnlyList<ulong> trackIds,
+        IReadOnlyDictionary<ulong, OnlineTrack> loadedTracks
+    )
+    {
+        List<OnlineTrack> visible = new(trackIds.Count);
+        foreach (var trackId in trackIds)
+        {
+            if (!loadedTracks.TryGetValue(trackId, out var track))
+            {
+                break;
+            }
+            visible.Add(track);
+        }
+
+        lock (StateLock)
+        {
+            _orderedTracks.Clear();
+            _orderedTracks.AddRange(visible);
+        }
+
+        PublishSnapshot();
+    }
+
+    private async Task LoadFeaturedArtistsAsync(CancellationToken cancellationToken)
+    {
+        ulong[] artistIds;
+        lock (StateLock)
+        {
+            artistIds = _orderedTracks
+                .SelectMany(static t => t.Artists)
+                .Where(static a => a.ArtistId > 0)
+                .DistinctBy(static a => a.ArtistId)
+                .TakeAtMost(MaxFeaturedArtists)
+                .Select(static a => a.ArtistId)
+                .ToArray();
+        }
+
+        if (artistIds.Length == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            var batchResponse = await Client.Advanced.SendMultipleRequestsAsync(
+                artistIds.Select(static id => ((string, string, object?))("artist", "details", id)).ToArray()
+            ).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var artists = batchResponse
+                .OfType<ArtistDetailsApiResponse>()
+                .Select(static r => r.Artist)
+                .Where(static a => a is not null)
+                .Select(static a => new ArtistReference(
+                    a!.ArtistId,
+                    a.Name,
+                    a.AvatarImageUrl
+                ))
+                .ToArray();
+
+            lock (StateLock)
+            {
+                _featuredArtists.Clear();
+                _featuredArtists.AddRange(artists);
+            }
+
+            PublishSnapshot();
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            // Non-critical footer data: ignore transient batch failures.
+        }
+    }
+
+    private static bool ShouldCachePlaylist(OnlinePlaylist playlist, ulong? currentUserId) =>
+        currentUserId is not null && (playlist.CreatorId == currentUserId || playlist.IsSubscribed);
+
+    protected override PlaylistDetailSnapshot BuildSnapshotLocked()
+    {
+        var currentUserId = AccountController.Current.CurrentUser?.UserId;
+        var playlist = _playlist;
+        var isPersonalLikelist = playlist is not null &&
+                                 currentUserId == playlist.CreatorId &&
+                                 playlist.Type == PlaylistType.Likelist;
+
+        var trackItems = new TrackItem[_orderedTracks.Count];
+        double totalDurationMs = 0d;
+        for (var i = 0; i < _orderedTracks.Count; i++)
+        {
+            var track = _orderedTracks[i];
+            trackItems[i] = TrackItem.FromOnlineTrack(track, i + 1);
+            totalDurationMs += Math.Max(0d, track.Duration.TotalMilliseconds);
+        }
+
+        return new PlaylistDetailSnapshot(
+            PlaylistId: PlaylistId,
+            IsLoading: IsLoading,
+            IsLoadingTracks: _isLoadingTracks,
+            IsPersonalLikelist: isPersonalLikelist,
+            IsIntelligentListSupported: isPersonalLikelist,
+            IsSubscribable: currentUserId is not null &&
+                            playlist is not null &&
+                            playlist.CreatorId != currentUserId &&
+                            !playlist.IsSubscribed,
+            IsSubscribed: currentUserId is not null &&
+                          playlist is not null &&
+                          playlist.IsSubscribed,
+            Playlist: playlist is not null ? PlaylistMetadata.FromOnlinePlaylist(playlist) : null,
+            Tracks: trackItems,
+            TotalDurationMilliseconds: totalDurationMs,
+            FeaturedArtists: _featuredArtists.ToArray(),
+            ErrorMessage: ErrorMessage
+        );
+    }
+}
