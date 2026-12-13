@@ -23,6 +23,7 @@
                         <Setter Target="DrawerGrid.Background"
                                 Value="{ThemeResource AcrylicInAppFillColorDefaultBrush}" />
                         <Setter Target="DrawerGrid.BorderThickness" Value="1" />
+                        <Setter Target="QuickAccessView.Margin" Value="0" />
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="CompactOpen">
@@ -33,15 +34,17 @@
                         <Setter Target="DrawerGrid.Background"
                                 Value="{ThemeResource AcrylicInAppFillColorDefaultBrush}" />
                         <Setter Target="DrawerGrid.BorderThickness" Value="1" />
+                        <Setter Target="QuickAccessView.Margin" Value="0" />
                     </VisualState.Setters>
                 </VisualState>
                 <VisualState x:Name="FullSized">
                     <VisualState.Setters>
                         <Setter Target="RootSplitView.DisplayMode" Value="CompactInline" />
                         <Setter Target="RootSplitView.IsPaneOpen" Value="True" />
-                        <Setter Target="DrawerGrid.Margin" Value="0 0 0 8" />
+                        <Setter Target="DrawerGrid.Margin" Value="0 0 0 0" />
                         <Setter Target="DrawerGrid.Background" Value="Transparent" />
                         <Setter Target="DrawerGrid.BorderThickness" Value="0" />
+                        <Setter Target="QuickAccessView.Margin" Value="-8 -8 0 0" />
                     </VisualState.Setters>
                 </VisualState>
             </VisualStateGroup>
@@ -127,7 +130,7 @@
                             <MicaBackdrop Kind="BaseAlt" />
                         </SystemBackdropElement.SystemBackdrop>
                     </SystemBackdropElement>
-                    <local:QuickAccessView />
+                    <local:QuickAccessView x:Name="QuickAccessView" />
                 </Grid>
             </Grid>
         </SplitView.Pane>
