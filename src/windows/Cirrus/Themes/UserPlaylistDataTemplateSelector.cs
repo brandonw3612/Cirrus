@@ -1,5 +1,4 @@
-﻿using Cirrus.LiveModels;
-using Cirrus.Models.Business.Playlist;
+﻿using Cirrus.Models.Abstract;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -13,8 +12,8 @@ public partial class UserPlaylistDataTemplateSelector : DataTemplateSelector
     protected override DataTemplate SelectTemplateCore(object item) =>
         item switch
         {
-            TopChart => PlaybackRecordTemplate,
-            OnlinePlaylist => PlaylistTemplate,
+            ITopChart => PlaybackRecordTemplate,
+            IPlaylist => PlaylistTemplate,
             _ => null
         } ?? base.SelectTemplateCore(item);
 }

@@ -1,11 +1,10 @@
 ﻿using Windows.ApplicationModel;
 using Cirrus.Commanding.Primitives;
-using Cirrus.Constants;
+using Cirrus.Extensions;
+using Cirrus.Models.Abstract;
 using Cirrus.Models.Business.Playlist;
-using Cirrus.Network;
 using Cirrus.Views;
 using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.Mvvm.Messaging;
 using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml.Controls;
 using Cirrus.Application.Controllers;
@@ -23,28 +22,23 @@ public sealed partial class SubscribePlaylistCommand : CommandWrapper
     
     public SubscribePlaylistCommand()
     {
-        InnerCommand = new AsyncRelayCommand<OnlinePlaylist>(async playlist =>
+        InnerCommand = new AsyncRelayCommand<IPlaylist>(async playlist =>
         {
-            if (playlist is null || WinApp.Current is not App app) return;
+            if (playlist?.GetMembership() is not { } membership || WinApp.Current is not App) return;
             var accountId = AccountController.Current.CurrentUser?.UserId ?? 0;
-            var creatorId = playlist.Creator?.UserId ?? 0;
-            if (accountId == 0 || creatorId == 0 || accountId == creatorId ||
-                playlist.IsSubscribed == Subscribe) return;
+            if (Subscribe ? !membership.CanSubscribe(accountId) : !membership.CanUnsubscribe(accountId)) return;
             if (MainWindow.Current is not { } window) return;
-            var playlistId = playlist.PlaylistId;
+            var playlistId = membership.PlaylistId;
             if (Subscribe)
             {
-                if (await Client.Playlist.SubscribeAsync(playlistId))
+                if (await LibraryController.Current.SetPlaylistSubscriptionAsync(playlistId, true))
                 {
                     window.ShowNotification(
                         "Notifications/PlaylistSubscriptionSucceeded".GetLocalized() ?? "{InvalidResource}",
                         3000,
                         InfoBarSeverity.Success
                     );
-                    playlist.IsSubscribed = true;
-                    // Where a new subscription lands in the library is decided by the server, so re-fetch it.
-                    _ = LibraryController.Current.RefreshAsync();
-                    WeakReferenceMessenger.Default.Send(playlist, MessengerTokens.PlaylistSubscriptionStatusChanged);
+                    if (playlist is OnlinePlaylist onlinePlaylist) onlinePlaylist.IsSubscribed = true;
                     return;
                 }
                 window.ShowNotification(
@@ -61,16 +55,14 @@ public sealed partial class SubscribePlaylistCommand : CommandWrapper
                         "MessageBoxes/UnsubscribePlaylist/PrimaryButton/Content".GetLocalized() ?? "{InvalidResource}",
                         "MessageBoxes/UnsubscribePlaylist/CancelButton/Content".GetLocalized() ?? "{InvalidResource}"
                     ) is not ContentDialogResult.Primary) return;
-                if (await Client.Playlist.UnsubscribeAsync(playlistId))
+                if (await LibraryController.Current.SetPlaylistSubscriptionAsync(playlistId, false))
                 {
                     window.ShowNotification(
                         "Notifications/PlaylistUnsubscriptionSucceeded".GetLocalized() ?? "{InvalidResource}",
                         3000,
                         InfoBarSeverity.Success
                     );
-                    playlist.IsSubscribed = false;
-                    LibraryController.Current.RemovePlaylist(playlistId);
-                    WeakReferenceMessenger.Default.Send(playlist, MessengerTokens.PlaylistSubscriptionStatusChanged);
+                    if (playlist is OnlinePlaylist onlinePlaylist) onlinePlaylist.IsSubscribed = false;
                     return;
                 }
                 window.ShowNotification(

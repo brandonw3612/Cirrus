@@ -1098,4 +1098,28 @@
     <value>無法啟動心動模式。</value>
     <comment>通知 - 心动模式启动失败</comment>
   </data>
+  <data name="Views.UserDetailView.FollowButtonContent.Text" xml:space="preserve">
+    <value>關注</value>
+    <comment>用户详情页 - 关注按钮</comment>
+  </data>
+  <data name="Views.UserDetailView.UnfollowButtonContent.Text" xml:space="preserve">
+    <value>已關注</value>
+    <comment>用户详情页 - 已关注（取消关注）按钮</comment>
+  </data>
+  <data name="Notifications.UserFollowSucceeded" xml:space="preserve">
+    <value>已關注該用戶。</value>
+    <comment>通知 - 关注成功</comment>
+  </data>
+  <data name="Notifications.UserFollowFailed" xml:space="preserve">
+    <value>關注失敗。</value>
+    <comment>通知 - 关注失败</comment>
+  </data>
+  <data name="Notifications.UserUnfollowSucceeded" xml:space="preserve">
+    <value>已取消關注該用戶。</value>
+    <comment>通知 - 取消关注成功</comment>
+  </data>
+  <data name="Notifications.UserUnfollowFailed" xml:space="preserve">
+    <value>取消關注失敗。</value>
+    <comment>通知 - 取消关注失败</comment>
+  </data>
 </root>

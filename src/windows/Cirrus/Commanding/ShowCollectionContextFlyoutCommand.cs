@@ -1,18 +1,21 @@
 ﻿using Windows.Foundation;
+using Cirrus.Application.Controllers;
+using Cirrus.Application.Models;
 using Cirrus.Commanding.Primitives;
 using Cirrus.Extensions;
 using Cirrus.Generated.Attributes;
-using Cirrus.LiveModels;
+using Cirrus.Models.Abstract;
 using Cirrus.Models.Business.Album;
 using Cirrus.Models.Business.Playlist;
 using Cirrus.Models.Network.Album;
 using Cirrus.Models.Network.Playlist;
+using Cirrus.Views;
+using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.WinUI;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Cirrus.Application.Controllers;
 
 namespace Cirrus.Commanding;
 
@@ -34,7 +37,8 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
                 {
                     OnlinePlaylist playlist => BuildPlaylistMenuFlyout(playlist),
                     PlaylistDetail playlist => BuildPlaylistMenuFlyout(playlist.ToBusinessModel()),
-                    TopChart playbackRecord => BuildChartMenuFlyout(playbackRecord),
+                    PlaylistReference playlist => BuildPlaylistMenuFlyout(playlist),
+                    ITopChart playbackRecord => BuildChartMenuFlyout(playbackRecord),
                     OnlineAlbum album => BuildAlbumMenuFlyout(album),
                     AlbumDetail album => BuildAlbumMenuFlyout(album),
                     AlbumDetail2 album => BuildAlbumMenuFlyout(album),
@@ -43,6 +47,15 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
             }
         );
     }
+
+    /// <summary>
+    /// Opens a user's page by ID, for playlists that carry only their creator's ID and nickname.
+    /// </summary>
+    private static readonly RelayCommand<ulong> NavigateToUserCommand = new(static userId =>
+    {
+        if (userId == 0 || MainWindow.Current is not { } window) return;
+        window.Navigate(typeof(UserDetailView), userId);
+    });
 
     private static MenuFlyout BuildBaseMenuFlyout() => new()
     {
@@ -55,7 +68,7 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
         }
     };
 
-    private static MenuFlyout BuildChartMenuFlyout(TopChart topChart)
+    private static MenuFlyout BuildChartMenuFlyout(ITopChart topChart)
     {
         return BuildBaseMenuFlyout().AddItems([
             new MenuFlyoutItem
@@ -74,21 +87,18 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
         ]);
     }
 
-    private static MenuFlyout? BuildPlaylistMenuFlyout(OnlinePlaylist playlist)
+    private static MenuFlyout? BuildPlaylistMenuFlyout(IPlaylist playlist)
     {
-        if (WinApp.Current is not App app) return null;
+        if (WinApp.Current is not App || playlist.GetMembership() is not { } membership) return null;
         var accountId = AccountController.Current.CurrentUser?.UserId ?? 0;
-        var creatorId = playlist.Creator?.UserId ?? 0;
-        var canSubscribe = accountId > 0 && (creatorId > 0 && accountId != creatorId || playlist.Type is PlaylistType.Chart) &&
-                           playlist is { IsSubscribed: false };
-        var canDelete = accountId > 0 && creatorId > 0 && accountId == creatorId &&
-                        playlist is { Type: not PlaylistType.Likelist };
-        var canUnsubscribe = accountId > 0 && (creatorId > 0 && accountId != creatorId || playlist.Type is PlaylistType.Chart) &&
-                             playlist is { IsSubscribed: true };
+        var canSubscribe = membership.CanSubscribe(accountId);
+        var canDelete = membership.CanDelete(accountId);
+        var canUnsubscribe = membership.CanUnsubscribe(accountId);
+        var hasCreator = membership is { CreatorId: > 0, CreatorNickname.Length: > 0 };
         return BuildBaseMenuFlyout().AddItems([
             new MenuFlyoutItem
             {
-                Text = playlist.Title,
+                Text = membership.Title,
                 IsEnabled = false
             },
             new MenuFlyoutItem
@@ -106,15 +116,15 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
                 CommandParameter = playlist
             } : null,
             new MenuFlyoutSeparator(),
-            playlist.Creator is not null
+            hasCreator
                 ? new MenuFlyoutItem
                 {
-                    Text = playlist.Creator.Nickname,
+                    Text = membership.CreatorNickname,
                     Icon = new FontIcon { Glyph = "\uE77B" },
-                    Command = NavigateCommand.Instance,
-                    CommandParameter = playlist.Creator
+                    Command = NavigateToUserCommand,
+                    CommandParameter = membership.CreatorId
                 } : null,
-            playlist.Creator is not null ? new MenuFlyoutSeparator() : null,
+            hasCreator ? new MenuFlyoutSeparator() : null,
             new MenuFlyoutItem
             {
                 Text = "MenuFlyoutItems/Share/Text".GetLocalized() ?? "{InvalidResource}",

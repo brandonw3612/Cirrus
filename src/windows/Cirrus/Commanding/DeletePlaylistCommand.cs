@@ -1,11 +1,9 @@
 ﻿using Windows.ApplicationModel;
 using Cirrus.Commanding.Primitives;
-using Cirrus.Constants;
-using Cirrus.Models.Business.Playlist;
-using Cirrus.Network;
+using Cirrus.Extensions;
+using Cirrus.Models.Abstract;
 using Cirrus.Views;
 using CommunityToolkit.Mvvm.Input;
-using CommunityToolkit.Mvvm.Messaging;
 using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml.Controls;
 using Cirrus.Application.Controllers;
@@ -19,13 +17,11 @@ public sealed partial class DeletePlaylistCommand : CommandWrapper
     
     public DeletePlaylistCommand()
     {
-        InnerCommand = new AsyncRelayCommand<OnlinePlaylist>(static async playlist =>
+        InnerCommand = new AsyncRelayCommand<IPlaylist>(static async playlist =>
         {
-            if (playlist is null || WinApp.Current is not App app) return;
+            if (playlist?.GetMembership() is not { } membership || WinApp.Current is not App) return;
             var accountId = AccountController.Current.CurrentUser?.UserId ?? 0;
-            var creatorId = playlist.Creator?.UserId ?? 0;
-            if (accountId is 0 || creatorId is 0 || accountId != creatorId ||
-                playlist is { Type: PlaylistType.Likelist }) return;
+            if (!membership.CanDelete(accountId)) return;
             if (MainWindow.Current is not { } window) return;
             if (await window.DialogController.ShowMessageBoxAsync(
                     Package.Current.DisplayName,
@@ -33,16 +29,13 @@ public sealed partial class DeletePlaylistCommand : CommandWrapper
                     "MessageBoxes/DeletePlaylist/PrimaryButton/Content".GetLocalized() ?? "{InvalidResource",
                     "Controls/Buttons/Cancel/Content".GetLocalized() ?? "{InvalidResource}"
                 ) is not ContentDialogResult.Primary) return;
-            var playlistId = playlist.PlaylistId;
-            if (await Client.Playlist.RemoveAsync(playlistId))
+            if (await LibraryController.Current.DeletePlaylistAsync(membership.PlaylistId))
             {
                 window.ShowNotification(
                     "Notifications/PlaylistRemovalSucceeded".GetLocalized() ?? "{InvalidResource}",
                     3000,
                     InfoBarSeverity.Success
                 );
-                LibraryController.Current.RemovePlaylist(playlistId);
-                WeakReferenceMessenger.Default.Send(playlist, MessengerTokens.PlaylistDeleted);
                 return;
             }
             window.ShowNotification(
