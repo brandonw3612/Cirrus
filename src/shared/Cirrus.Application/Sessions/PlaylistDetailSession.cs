@@ -291,11 +291,8 @@ public sealed class PlaylistDetailSession : PageSession<PlaylistDetailSnapshot>,
             }
         }
 
-        var succeeded = subscribe
-            ? await Client.Playlist.SubscribeAsync(PlaylistId).ConfigureAwait(false)
-            : await Client.Playlist.UnsubscribeAsync(PlaylistId).ConfigureAwait(false);
-
-        if (!succeeded)
+        // The library controller performs the request and keeps the library (and pages listing it) in step.
+        if (!await LibraryController.Current.SetPlaylistSubscriptionAsync(PlaylistId, subscribe, cancellationToken).ConfigureAwait(false))
         {
             return false;
         }
@@ -311,16 +308,6 @@ public sealed class PlaylistDetailSession : PageSession<PlaylistDetailSnapshot>,
         }
 
         PublishSnapshot();
-
-        if (subscribe)
-        {
-            // Where a new subscription lands in the library is decided by the server, so re-fetch it.
-            _ = LibraryController.Current.RefreshAsync(CancellationToken.None);
-        }
-        else
-        {
-            LibraryController.Current.RemovePlaylist(PlaylistId);
-        }
 
         if (subscribe && updatedPlaylist is not null && ICacheService.GetService() is { } cacheService)
         {

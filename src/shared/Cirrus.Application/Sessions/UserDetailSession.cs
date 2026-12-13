@@ -301,16 +301,15 @@ public sealed class UserDetailSession : PageSession<UserDetailSnapshot>
     }
 
     /// <summary>
-    /// Removes a playlist from the current snapshot (for example after deletion or unsubscription).
-    /// On the signed-in user's own profile, the playlist is also removed from <see cref="LibraryController"/>.
+    /// Removes a playlist from the current snapshot, for example in response to <see cref="LibraryController.PlaylistRemoved"/>
+    /// on the signed-in user's own profile. The library itself is not changed: it is updated by the operation that
+    /// removed the playlist.
     /// </summary>
     public bool RemovePlaylist(ulong playlistId)
     {
         bool removed = false;
-        bool isPersonalProfile;
         lock (StateLock)
         {
-            isPersonalProfile = _isPersonalProfile;
             foreach (var bucket in _playlistBuckets)
             {
                 if (bucket.RemoveAll(p => p.PlaylistId == playlistId) > 0)
@@ -324,10 +323,6 @@ public sealed class UserDetailSession : PageSession<UserDetailSnapshot>
         if (removed)
         {
             PublishSnapshot();
-        }
-        if (isPersonalProfile)
-        {
-            LibraryController.Current.RemovePlaylist(playlistId);
         }
         return removed;
     }

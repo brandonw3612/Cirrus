@@ -104,9 +104,112 @@ public sealed class LibraryController
     }
 
     /// <summary>
-    /// Removes a playlist from the library (for example after deletion or unsubscription).
+    /// Raised after a playlist has left the signed-in user's library through <see cref="SetPlaylistSubscriptionAsync"/>
+    /// or <see cref="DeletePlaylistAsync"/>. The argument is the playlist id. May be raised on any thread.
     /// </summary>
-    public bool RemovePlaylist(ulong playlistId)
+    /// <remarks>
+    /// Raised even when the playlist was not among the loaded playlists, so that pages listing the user's
+    /// playlists can drop it.
+    /// </remarks>
+    public event EventHandler<ulong>? PlaylistRemoved;
+
+    /// <summary>
+    /// Subscribes to or unsubscribes from a playlist for the signed-in user and updates the library.
+    /// </summary>
+    /// <remarks>
+    /// After an unsubscription the playlist is removed from the library and <see cref="PlaylistRemoved"/> is raised;
+    /// after a subscription the library is reloaded, because the server decides where the playlist lands.
+    /// Returns <see langword="false"/> when signed out or when the server rejects the change.
+    /// Callers are responsible for checking that the playlist can be subscribed (it is not the user's own).
+    /// </remarks>
+    public async Task<bool> SetPlaylistSubscriptionAsync(ulong playlistId, bool subscribe, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (CaptureUserGeneration() is not { } generation)
+        {
+            return false;
+        }
+
+        var succeeded = subscribe
+            ? await Client.Playlist.SubscribeAsync(playlistId).ConfigureAwait(false)
+            : await Client.Playlist.UnsubscribeAsync(playlistId).ConfigureAwait(false);
+        if (!succeeded)
+        {
+            return false;
+        }
+
+        if (subscribe)
+        {
+            if (IsCurrentGeneration(generation))
+            {
+                _ = RefreshAsync(CancellationToken.None);
+            }
+        }
+        else
+        {
+            OnPlaylistRemoved(playlistId, generation);
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// Deletes one of the signed-in user's own playlists, removes it from the library and raises <see cref="PlaylistRemoved"/>.
+    /// </summary>
+    /// <remarks>
+    /// Returns <see langword="false"/> when signed out or when the server rejects the deletion.
+    /// Callers are responsible for checking that the playlist can be deleted (it is the user's own and not the liked playlist).
+    /// </remarks>
+    public async Task<bool> DeletePlaylistAsync(ulong playlistId, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (CaptureUserGeneration() is not { } generation)
+        {
+            return false;
+        }
+
+        if (!await Client.Playlist.RemoveAsync(playlistId).ConfigureAwait(false))
+        {
+            return false;
+        }
+
+        OnPlaylistRemoved(playlistId, generation);
+        return true;
+    }
+
+    /// <summary>
+    /// Returns the current user generation, or <see langword="null"/> when signed out.
+    /// </summary>
+    private int? CaptureUserGeneration()
+    {
+        lock (_stateLock)
+        {
+            return _userId is null ? null : _userGeneration;
+        }
+    }
+
+    private bool IsCurrentGeneration(int generation)
+    {
+        lock (_stateLock)
+        {
+            return _userGeneration == generation;
+        }
+    }
+
+    private void OnPlaylistRemoved(ulong playlistId, int generation)
+    {
+        // After a user switch the library belongs to someone else, so neither it nor its pages are affected.
+        if (!IsCurrentGeneration(generation))
+        {
+            return;
+        }
+        RemovePlaylist(playlistId);
+        PlaylistRemoved?.Invoke(this, playlistId);
+    }
+
+    /// <summary>
+    /// Removes a playlist from the loaded library without raising <see cref="PlaylistRemoved"/>.
+    /// </summary>
+    internal bool RemovePlaylist(ulong playlistId)
     {
         LibrarySnapshot snapshot;
         lock (_stateLock)
