@@ -1,5 +1,6 @@
 using Cirrus.Models.Abstract;
 using Cirrus.Models.Business.Album;
+using Cirrus.Models.Network.Album;
 
 namespace Cirrus.Application.Models;
 
@@ -15,13 +16,59 @@ public sealed record AlbumReference(
     int PublishYear,
     string? AlbumType,
     string? AlbumSubtype,
-    int TrackCount
+    int TrackCount,
+    ArtistReference[] Artists,
+    string DisplayArtist
 ) : IAlbum
 {
+    public bool Equals(AlbumReference? other)
+    {
+        if (ReferenceEquals(this, other)) return true;
+        if (other is null) return false;
+        return AlbumId == other.AlbumId &&
+               Title == other.Title &&
+               ArtworkImageUrl == other.ArtworkImageUrl &&
+               IsExplicit == other.IsExplicit &&
+               PublishTimestamp == other.PublishTimestamp &&
+               PublishYear == other.PublishYear &&
+               AlbumType == other.AlbumType &&
+               AlbumSubtype == other.AlbumSubtype &&
+               TrackCount == other.TrackCount &&
+               DisplayArtist == other.DisplayArtist &&
+               (ReferenceEquals(Artists, other.Artists) ||
+                (Artists is not null && other.Artists is not null && Artists.SequenceEqual(other.Artists)));
+    }
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(AlbumId);
+        hash.Add(Title);
+        hash.Add(ArtworkImageUrl);
+        hash.Add(IsExplicit);
+        hash.Add(PublishTimestamp);
+        hash.Add(PublishYear);
+        hash.Add(AlbumType);
+        hash.Add(AlbumSubtype);
+        hash.Add(TrackCount);
+        hash.Add(DisplayArtist);
+        if (Artists is not null)
+        {
+            foreach (var artist in Artists)
+            {
+                hash.Add(artist);
+            }
+        }
+        return hash.ToHashCode();
+    }
+
     internal static AlbumReference FromOnlineAlbum(OnlineAlbum album)
     {
         var publishMs = album.PublishTime.ToUnixTimeMilliseconds();
         var publishYear = publishMs > 0 ? album.PublishTime.ToLocalTime().Year : 0;
+        var artists = album.Artists
+            .Select(ArtistReference.FromArtistDetail)
+            .ToArray();
 
         return new AlbumReference(
             AlbumId: album.AlbumId,
@@ -32,7 +79,37 @@ public sealed record AlbumReference(
             PublishYear: publishYear,
             AlbumType: album.AlbumType,
             AlbumSubtype: album.AlbumSubtype,
-            TrackCount: album.TrackCount
+            TrackCount: album.TrackCount,
+            Artists: artists,
+            DisplayArtist: FormatDisplayArtist(artists)
         );
     }
+
+    internal static AlbumReference FromAlbumDetail2(AlbumDetail2 album)
+    {
+        var artists = album.Artists
+            .Select(ArtistReference.FromArtistDetail)
+            .ToArray();
+
+        return new AlbumReference(
+            AlbumId: album.AlbumId,
+            Title: album.Title,
+            ArtworkImageUrl: album.ArtworkImageUrl,
+            IsExplicit: false,
+            PublishTimestamp: 0,
+            PublishYear: 0,
+            AlbumType: null,
+            AlbumSubtype: null,
+            TrackCount: album.TrackCount,
+            Artists: artists,
+            DisplayArtist: FormatDisplayArtist(artists)
+        );
+    }
+
+    private static string FormatDisplayArtist(ArtistReference[] artists) => artists.Length switch
+    {
+        0 => string.Empty,
+        1 => artists[0].Name,
+        _ => string.Join(", ", artists[..^1].Select(static a => a.Name)) + " & " + artists[^1].Name
+    };
 }
