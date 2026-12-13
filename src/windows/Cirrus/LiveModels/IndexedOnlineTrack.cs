@@ -11,9 +11,3 @@ public record IndexedOnlineTrack
     public double Percentage { get; init; } = 0d;
     public string Plays { get; init; } = string.Empty;
 }
-
-[Obsolete("Used only by the legacy album page.", DiagnosticId = LegacyApi.DiagnosticId)]
-public record IndexedOnlineAlbumTrack : IndexedOnlineTrack
-{
-    public required bool AreArtistsShown { get; init; }
-}

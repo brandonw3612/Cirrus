@@ -1086,4 +1086,12 @@
   <data name="Controls.AudioControlPanel.Presets.VocalBooster" xml:space="preserve">
     <value>人聲增強</value>
   </data>
+  <data name="MenuFlyoutItems.OpenInBrowser.Text" xml:space="preserve">
+    <value>在瀏覽器中打開</value>
+    <comment>菜单项 - 在浏览器中打开 - Text</comment>
+  </data>
+  <data name="Views.AlbumDetailView.DiscTitleFormat" xml:space="preserve">
+    <value>碟片 {0}</value>
+    <comment>专辑详情页 - 碟片标题 Format（{0} 为碟片序号）</comment>
+  </data>
 </root>

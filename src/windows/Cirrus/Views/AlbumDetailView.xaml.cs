@@ -36,8 +36,9 @@ public sealed partial class AlbumDetailView
     
     protected override Task LoadVisualContentAsync()
     {
-        (Resources["ShowTrackContextFlyoutCommand"] as ShowTrackContextFlyoutCommand)!.ContextList = ViewModel.PlayableTracks;
-        (Resources["PlayFromListCommand"] as PlayFromListCommand)!.Tracks = ViewModel.PlayableTracks;
+        // Runs before the album loads: the session is created up front and stays the same for the view model's lifetime.
+        (Resources["ShowTrackContextFlyoutCommand"] as ShowTrackContextFlyoutCommand)!.TrackList = ViewModel.TrackList;
+        (Resources["PlayFromTrackListCommand"] as PlayFromTrackListCommand)!.TrackList = ViewModel.TrackList;
         return base.LoadVisualContentAsync();
     }
     

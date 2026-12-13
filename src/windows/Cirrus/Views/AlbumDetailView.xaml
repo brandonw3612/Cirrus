@@ -12,15 +12,15 @@
     xmlns:controls="using:Cirrus.Controls"
     xmlns:interactivity="using:Microsoft.Xaml.Interactivity"
     xmlns:layout="using:Cirrus.Layout"
+    xmlns:appModels="using:Cirrus.Application.Models"
     xmlns:liveModels="using:Cirrus.LiveModels"
-    xmlns:modelArtist="using:Cirrus.Models.Network.Artist"
     mc:Ignorable="d">
     <Page.Resources>
         <commanding:ShowTrackContextFlyoutCommand x:Key="ShowTrackContextFlyoutCommand" />
-        <commanding:PlayFromListCommand x:Key="PlayFromListCommand" />
+        <commanding:PlayFromTrackListCommand x:Key="PlayFromTrackListCommand" />
         <CollectionViewSource x:Name="TrackCollectionViewSource"
-                              IsSourceGrouped="{x:Bind ViewModel.IsSourceGrouped, Mode=OneWay}"
-                              Source="{x:Bind ViewModel.TrackItems, Mode=OneWay}" />
+                              IsSourceGrouped="True"
+                              Source="{x:Bind ViewModel.Discs, Mode=OneWay}" />
         <animations:ImplicitAnimationSet x:Key="LayoutImplicitAnimations">
             <animations:OffsetAnimation Duration="0:0:0.400" />
             <animations:SizeAnimation Duration="0:0:0.400" />
@@ -41,7 +41,7 @@
                 <VisualState />
                 <VisualState>
                     <VisualState.StateTriggers>
-                        <community:IsNullOrEmptyStateTrigger Value="{x:Bind ViewModel.Artists}" />
+                        <community:IsNullOrEmptyStateTrigger Value="{x:Bind ViewModel.FeaturedArtists}" />
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
                         <Setter Target="FeaturedArtistsPanel.Visibility" Value="Collapsed" />
@@ -117,10 +117,17 @@
                         Grid.Column="1"
                         VerticalAlignment="Bottom" Margin="0 0 0 36"
                         animations:Implicit.Animations="{StaticResource LayoutImplicitAnimations}">
-                <TextBlock x:Name="HeaderTitleTextBlock"
-                           Text="{x:Bind ViewModel.Album.Title, Mode=OneWay}"
-                           FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis" />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock x:Name="HeaderTitleTextBlock"
+                               Text="{x:Bind ViewModel.Album.Title, Mode=OneWay}"
+                               FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                    <FontIcon Glyph="{ThemeResource FontIconGlyphExplicit}"
+                              FontFamily="{StaticResource CirrusIconSetFontFamily}"
+                              Foreground="{ThemeResource ExplicitIconForeground}"
+                              FontSize="16" VerticalAlignment="Center"
+                              Visibility="{x:Bind ViewModel.Album.IsExplicit, Mode=OneWay, FallbackValue=Collapsed, Converter={StaticResource BoolToVisibilityConverter}}" />
+                </StackPanel>
                 <Button x:Name="HeaderArtistsButton"
                         Content="{x:Bind ViewModel.Album.Artists, Mode=OneWay, Converter={StaticResource MultipleEntityNamesConverter}}"
                         DataContext="{x:Bind ViewModel.Album.Artists, Mode=OneWay}"
@@ -142,7 +149,7 @@
                     <animations:Implicit.HideAnimations>
                         <animations:OpacityAnimation From="1" To="0" Duration="0:0:0.2" />
                     </animations:Implicit.HideAnimations>
-                    <TextBlock Text="{x:Bind ViewModel.Album.PublishTime.Year, Mode=OneWay}"
+                    <TextBlock Text="{x:Bind ViewModel.PublishYearString, Mode=OneWay}"
                                Foreground="{ThemeResource SystemBaseMediumColor}"
                                Margin="0 8 0 4" />
                     <Button Style="{StaticResource TextBlockButtonStyle}" FontSize="12"
@@ -178,7 +185,7 @@
                         Grid.Column="1" VerticalAlignment="Bottom" Orientation="Horizontal"
                         animations:Implicit.Animations="{StaticResource LayoutImplicitAnimations}">
                 <Button x:Name="HeaderPlayButton" Style="{ThemeResource AccentButtonStyle}"
-                        Command="{StaticResource PlayFromListCommand}">
+                        Command="{StaticResource PlayFromTrackListCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon Glyph="&#xF5B0;" FontSize="12" />
                         <TextBlock x:Uid="Views/PlaylistDetailView/PlayAllButtonContent" />
@@ -195,8 +202,7 @@
                         <animations:OpacityAnimation From="1" To="0" Duration="0:0:0.2" />
                     </animations:Implicit.HideAnimations>
                     <Button Margin="4 0 0 0"
-                            Command="{StaticResource SubscribeAlbumCommand}"
-                            CommandParameter="{x:Bind ViewModel.Album, Mode=OneWay}"
+                            Command="{x:Bind ViewModel.SubscribeCommand}"
                             Visibility="{x:Bind ViewModel.IsSubscribable, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <FontIcon Glyph="{StaticResource FontIconGlyphCollectionAdd}"
@@ -206,8 +212,7 @@
                         </StackPanel>
                     </Button>
                     <Button Margin="4 0 0 0"
-                            Command="{StaticResource UnsubscribeAlbumCommand}"
-                            CommandParameter="{x:Bind ViewModel.Album, Mode=OneWay}"
+                            Command="{x:Bind ViewModel.UnsubscribeCommand}"
                             Visibility="{x:Bind ViewModel.IsSubscribed, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon Glyph="&#xE73E;" FontSize="14" />
@@ -235,6 +240,9 @@
                                                 Icon="{community:FontIcon Glyph=&#xE71B;}"
                                                 Command="{StaticResource CopyLinkCommand}"
                                                 CommandParameter="{x:Bind ViewModel.Album, Mode=OneWay}" />
+                                <MenuFlyoutItem x:Uid="MenuFlyoutItems/OpenInBrowser"
+                                                Icon="{community:FontIcon Glyph=&#xE774;}"
+                                                Command="{x:Bind ViewModel.OpenInBrowserCommand}" />
                             </MenuFlyout>
                         </Button.Flyout>
                     </Button>
@@ -249,12 +257,13 @@
             <ListView.GroupStyle>
                 <GroupStyle>
                     <GroupStyle.HeaderTemplate>
-                        <DataTemplate x:DataType="liveModels:AlbumDisc">
-                            <StackPanel Orientation="Horizontal" Margin="12" Spacing="12">
+                        <DataTemplate x:DataType="liveModels:AlbumDiscRows">
+                            <StackPanel Orientation="Horizontal" Margin="12" Spacing="12"
+                                        Visibility="{x:Bind IsHeaderVisible, Converter={StaticResource BoolToVisibilityConverter}}">
                                 <FontIcon FontFamily="{StaticResource CirrusIconSetFontFamily}"
                                           Glyph="{StaticResource FontIconGlyphDisc}"
                                           Foreground="{ThemeResource SystemBaseMediumHighColor}" FontSize="24" />
-                                <TextBlock Text="{x:Bind DiscTitle}"
+                                <TextBlock Text="{x:Bind DisplayTitle}"
                                            Foreground="{ThemeResource SystemBaseMediumHighColor}"
                                            FontSize="20" FontWeight="SemiBold" VerticalAlignment="Center" />
                             </StackPanel>
@@ -276,12 +285,12 @@
                 </GroupStyle>
             </ListView.GroupStyle>
             <ListView.ItemTemplate>
-                <DataTemplate x:DataType="liveModels:IndexedOnlineAlbumTrack">
+                <DataTemplate x:DataType="liveModels:AlbumTrackRow">
                     <controls:TrackListItem Style="{StaticResource AlbumTrackListItemStyle}"
                                             DataContext="{x:Bind Track}"
                                             Index="{x:Bind Index}"
                                             AreArtistsShown="{x:Bind AreArtistsShown}"
-                                            PlayFromListCommand="{StaticResource PlayFromListCommand}"
+                                            PlayFromListCommand="{StaticResource PlayFromTrackListCommand}"
                                             ShowContextFlyoutCommand="{StaticResource ShowTrackContextFlyoutCommand}" />
                 </DataTemplate>
             </ListView.ItemTemplate>
@@ -302,8 +311,8 @@
                         <TextBlock x:Uid="Views/PlaylistDetailView/FeaturedArtistsHeader"
                                    Margin="4 0" FontSize="20" FontWeight="SemiBold"
                                    Foreground="{ThemeResource SystemBaseMediumColor}"
-                                   Visibility="{x:Bind ViewModel.Artists.Count, Mode=OneWay, Converter={StaticResource PositiveNumberVisibilityConverter}}" />
-                        <ListView ItemsSource="{x:Bind ViewModel.Artists}"
+                                   Visibility="{x:Bind ViewModel.FeaturedArtists.Count, Mode=OneWay, Converter={StaticResource PositiveNumberVisibilityConverter}}" />
+                        <ListView ItemsSource="{x:Bind ViewModel.FeaturedArtists, Mode=OneWay}"
                                   Padding="0 0 0 12"
                                   SelectionMode="None" IsItemClickEnabled="True"
                                   ScrollViewer.HorizontalScrollMode="Auto"
@@ -328,7 +337,7 @@
                                 </Style>
                             </ListView.ItemContainerStyle>
                             <ListView.ItemTemplate>
-                                <DataTemplate x:DataType="modelArtist:ArtistDetail2">
+                                <DataTemplate x:DataType="appModels:ArtistReference">
                                     <controls:NavigatiableDisplayCard
                                         Style="{StaticResource CircleNavigationDisplayCardStyle}" Width="128"
                                         CornerRadius="60"
