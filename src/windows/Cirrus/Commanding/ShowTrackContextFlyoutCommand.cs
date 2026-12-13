@@ -1,9 +1,12 @@
 ﻿using Windows.Foundation;
+using Cirrus.Application.Models;
 using Cirrus.Commanding.Primitives;
 using Cirrus.Extensions;
 using Cirrus.Generated.Attributes;
+using Cirrus.Models.Abstract;
 using Cirrus.Models.Business.Playback;
 using Cirrus.Models.Business.Track;
+using Cirrus.Models.Shared.Album;
 using Cirrus.Utilities;
 using Cirrus.Views;
 using CommunityToolkit.WinUI;
@@ -37,7 +40,11 @@ public sealed partial class ShowTrackContextFlyoutCommand : CommandWrapper
             }
             (sender.DataContext switch
             {
-                OnlineTrack track => BuildTrackMenuFlyout(track),
+                OnlineTrack track => BuildTrackMenuFlyout(
+                    new(track.Title, track, track.Artists.OfType<IArtist>().ToArray(), track.Album, track)),
+                // Playback state and queue items: no playable track, so the play actions are left out.
+                TrackItem item => BuildTrackMenuFlyout(
+                    new(item.Title, null, item.Artists.OfType<IArtist>().ToArray(), item.ToTrackAlbum(), item)),
                 _ => null
             })?.ShowAt(sender, position);
         });
@@ -54,23 +61,24 @@ public sealed partial class ShowTrackContextFlyoutCommand : CommandWrapper
         }
     };
     
-    private MenuFlyout? BuildTrackMenuFlyout(OnlineTrack track)
+    private MenuFlyout? BuildTrackMenuFlyout(TrackMenuTarget target)
     {
         if (MainWindow.Current is not { } window) return null;
+        var canPlay = ContextList is not null && target.Playable is not null;
         return BuildBaseMenuFlyout().AddItems([
             new MenuFlyoutItem
             {
-                Text = track.Title,
+                Text = target.Title,
                 IsEnabled = false
             },
-            ContextList is null ? null : new MenuFlyoutItem
+            !canPlay ? null : new MenuFlyoutItem
             {
                 Icon = new FontIcon{Glyph = "\uE768"},
                 Text = "MenuFlyoutItems/Play/Text".GetLocalized() ?? "{InvalidResource}",
                 Command = _playFromListCommand,
-                CommandParameter = track
+                CommandParameter = target.Playable
             },
-            ContextList is null ? null : new MenuFlyoutItem
+            !canPlay ? null : new MenuFlyoutItem
             {
                 Icon = new ImageIcon
                 {
@@ -83,9 +91,9 @@ public sealed partial class ShowTrackContextFlyoutCommand : CommandWrapper
                 },
                 Text = "MenuFlyoutItems/PlayNext/Text".GetLocalized() ?? "{InvalidResource}",
                 Command = PrependTrackCommand.Instance,
-                CommandParameter = track
+                CommandParameter = target.Playable
             },
-            ContextList is null ? null : new MenuFlyoutItem
+            !canPlay ? null : new MenuFlyoutItem
             {
                 Icon = new ImageIcon
                 {
@@ -98,7 +106,7 @@ public sealed partial class ShowTrackContextFlyoutCommand : CommandWrapper
                 },
                 Text = "MenuFlyoutItems/PlayLast/Text".GetLocalized() ?? "{InvalidResource}",
                 Command = AppendTrackCommand.Instance,
-                CommandParameter = track
+                CommandParameter = target.Playable
             },
             new MenuFlyoutSeparator(),
             new MenuFlyoutItem
@@ -111,7 +119,7 @@ public sealed partial class ShowTrackContextFlyoutCommand : CommandWrapper
                 Text = "MenuFlyoutItems/AddToPlaylist/Text".GetLocalized() ?? "{InvalidResource}",
             },
             new MenuFlyoutSeparator(),
-            track.Artists.Length switch
+            target.Artists.Length switch
             {
                 0 => null,
                 1 => new MenuFlyoutItem
@@ -121,9 +129,9 @@ public sealed partial class ShowTrackContextFlyoutCommand : CommandWrapper
                         Glyph = "\uE91B",
                         FontFamily = WinApp.Current.Resources["CirrusIconSetFontFamily"] as FontFamily
                     },
-                    Text = track.Artists[0].Name,
+                    Text = target.Artists[0].Name,
                     Command = NavigateCommand.Instance,
-                    CommandParameter = track.Artists[0]
+                    CommandParameter = target.Artists[0]
                 },
                 _ => new MenuFlyoutSubItem
                 {
@@ -133,14 +141,14 @@ public sealed partial class ShowTrackContextFlyoutCommand : CommandWrapper
                         FontFamily = WinApp.Current.Resources["CirrusIconSetFontFamily"] as FontFamily
                     },
                     Text = "MenuFlyoutItems/Artists/Text".GetLocalized() ?? "{InvalidResource}",
-                }.AddItems(track.Artists.Select(ar => new MenuFlyoutItem
+                }.AddItems(target.Artists.Select(ar => new MenuFlyoutItem
                 {
                     Text = ar.Name,
                     Command = NavigateCommand.Instance,
                     CommandParameter = ar
                 }).OfType<MenuFlyoutItemBase?>().ToArray())
             },
-            track.Album is { } album
+            target.Album is { } album
                 ? new MenuFlyoutItem
                 {
                     Text = album.Title,
@@ -155,18 +163,30 @@ public sealed partial class ShowTrackContextFlyoutCommand : CommandWrapper
                 Text = "MenuFlyoutItems/Share/Text".GetLocalized() ?? "{InvalidResource}",
                 Icon = new FontIcon { Glyph = "\uE72D" },
                 Command = ShareCommand.Instance,
-                CommandParameter = track
+                CommandParameter = target.Sharable
             },
             new MenuFlyoutItem
             {
                 Text = "MenuFlyoutItems/CopyLink/Text".GetLocalized() ?? "{InvalidResource}",
                 Icon = new FontIcon { Glyph = "\uE71B" },
                 Command = CopyLinkCommand.Instance,
-                CommandParameter = track
+                CommandParameter = target.Sharable
             }
         ]);
     }
-    
+
+    /// <summary>
+    /// What a track menu shows and acts on.
+    /// </summary>
+    /// <param name="Playable">The track to play or enqueue, or <see langword="null"/> to leave the play actions out.</param>
+    private sealed record TrackMenuTarget(
+        string Title,
+        IAudioTrack<ulong>? Playable,
+        IArtist[] Artists,
+        TrackAlbum? Album,
+        ITrack Sharable
+    );
+
     [DuckMethod("GetPosition", Assemblies = [
         "Microsoft.WinUI"
     ])]

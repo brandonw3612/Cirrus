@@ -1,7 +1,7 @@
 using System.Text;
 using Cirrus.Base.Services;
 using Cirrus.Behaviors;
-using Cirrus.LiveModels;
+using Cirrus.ViewModels;
 using Cirrus.Models.Business.Lyrics;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Graphics.Canvas;
@@ -106,15 +106,15 @@ public sealed partial class LyricLineControl
     private readonly List<LineMapping> _lineMappings;
     
     private readonly UserPreferenceService _preference = UserPreferenceService.GetService()!;
-    private readonly PlaybackServiceBridge _playbackServiceBridge;
+    private readonly PlaybackViewModel _playback;
     
     private readonly Visual _backgroundVisual;
 
     private readonly SemaphoreSlim _viewSemaphore;
     
-    public LyricLineControl(LyricLine data, PlaybackServiceBridge playbackServiceBridge)
+    public LyricLineControl(LyricLine data, PlaybackViewModel playback)
     {
-        _playbackServiceBridge = playbackServiceBridge;
+        _playback = playback;
         
         _start = data.Start;
         _duration = data.Duration;
@@ -315,7 +315,7 @@ public sealed partial class LyricLineControl
 
     protected override void OnTapped(TappedRoutedEventArgs e)
     {
-        _playbackServiceBridge.CurrentPositionMilliseconds = _start.TotalMilliseconds;
+        _ = _playback.SeekAsync(_start.TotalMilliseconds);
         e.Handled = true;
         base.OnTapped(e);
     }

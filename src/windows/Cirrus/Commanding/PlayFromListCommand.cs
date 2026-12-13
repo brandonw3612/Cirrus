@@ -1,8 +1,6 @@
-﻿using Cirrus.Base.Services;
+﻿using Cirrus.Application.Controllers;
 using Cirrus.Commanding.Primitives;
 using Cirrus.Models.Business.Playback;
-using Cirrus.Playback.PlaybackQueueProviders;
-using Cirrus.Playback.Primitives;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -19,16 +17,20 @@ public sealed partial class PlayFromListCommand : CommandWrapper
 
     public PlayFromListCommand()
     {
-        var playbackService = ServicesProvider.GetService<IPlaybackService<ulong>>();
         InnerCommand = new RelayCommand<IAudioTrack<ulong>>(track =>
         {
-            if (Tracks is null || playbackService is null) return;
-            var match = track is null
-                ? null
-                : Tracks.FirstOrDefault(t => t.TrackId == track.TrackId);
-            var startIndex = match is null ? -1 : Tracks.IndexOf(match);
-            playbackService.QueueProvider?.Dispose();
-            playbackService.QueueProvider = new NormalQueueProvider<ulong>(Tracks.ToArray(), startIndex);
-        }, _ => Tracks is not null && playbackService is not null);
+            if (Tracks is not { } tracks) return;
+            var startIndex = -1;
+            if (track is not null)
+            {
+                for (var i = 0; i < tracks.Count; i++)
+                {
+                    if (tracks[i].TrackId != track.TrackId) continue;
+                    startIndex = i;
+                    break;
+                }
+            }
+            PlaybackController.Current.PlayTracks(tracks.ToArray(), startIndex);
+        }, _ => Tracks is not null);
     }
 }

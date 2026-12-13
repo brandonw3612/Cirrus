@@ -1,9 +1,7 @@
 ﻿using System.Text.Json.Serialization;
 using Windows.System;
-using Cirrus.Base.Services;
+using Cirrus.Application.Controllers;
 using Cirrus.LiveModels;
-using Cirrus.Playback.Extensions;
-using Cirrus.Playback.Primitives;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Cirrus.Utilities.Primitives;
@@ -14,36 +12,20 @@ public partial class KeyboardShortcut : ObservableObject
 {
     private static Dictionary<string, KeyboardShortcutAction> SupportedActions { get; } = new()
     {
-        ["PlayPause"] = async () =>
-        {
-            if (ServicesProvider.GetService<IPlaybackService<ulong>>() is not { } playbackService) return;
-            await playbackService.PlayPauseAsync();
-        },
-        ["Next"] = async () =>
-        {
-            if (ServicesProvider.GetService<IPlaybackService<ulong>>() is not { } playbackService) return;
-            await playbackService.TryNextAsync();
-        },
-        ["Previous"] = async () =>
-        {
-            if (ServicesProvider.GetService<IPlaybackService<ulong>>() is not { } playbackService) return;
-            await playbackService.TryPreviousAsync();
-        },
-        ["IncreaseVolume"] = () =>
-        {
-            if (ServicesProvider.GetService<IPlaybackService<ulong>>() is not { } playbackService)
-                return Task.CompletedTask;
-            playbackService.Volume = Math.Clamp(playbackService.Volume + 0.1d, 0d, 1d);
-            return Task.CompletedTask;
-        },
-        ["DecreaseVolume"] = () =>
-        {
-            if (ServicesProvider.GetService<IPlaybackService<ulong>>() is not { } playbackService)
-                return Task.CompletedTask;
-            playbackService.Volume = Math.Clamp(playbackService.Volume - 0.1d, 0d, 1d);
-            return Task.CompletedTask;
-        }
+        ["PlayPause"] = static () => PlaybackController.Current.PlayPauseAsync(),
+        ["Next"] = static () => PlaybackController.Current.NextAsync(),
+        ["Previous"] = static () => PlaybackController.Current.PreviousAsync(),
+        ["IncreaseVolume"] = static () => AdjustVolume(0.1d),
+        ["DecreaseVolume"] = static () => AdjustVolume(-0.1d)
     };
+
+    private static Task AdjustVolume(double delta)
+    {
+        var playback = PlaybackController.Current;
+        // SetVolume clamps to [0, 1].
+        playback.SetVolume(playback.State.Volume + delta);
+        return Task.CompletedTask;
+    }
 
     private VirtualKey? _dominantKey;
 

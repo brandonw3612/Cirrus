@@ -1,8 +1,4 @@
 ﻿using Windows.ApplicationModel;
-using Cirrus.Base.Services;
-using Cirrus.LiveModels;
-using Cirrus.Playback.Extensions;
-using Cirrus.Playback.Primitives;
 using Cirrus.Views;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -14,7 +10,7 @@ internal partial class SystemTrayIconViewModel : ObservableObject
 {
     public string ApplicationName => Package.Current.DisplayName;
 
-    public PlaybackServiceBridge PSB => PlaybackServiceBridge.Current;
+    public PlaybackViewModel Playback { get; } = (WinApp.Current as App)!.Playback;
 
     [RelayCommand]
     private void RestoreMainWindow()
@@ -23,15 +19,6 @@ internal partial class SystemTrayIconViewModel : ObservableObject
         window.Show();
         window.Activate();
     }
-
-    [RelayCommand]
-    private Task? PreviousTrack() => ServicesProvider.GetService<IPlaybackService<ulong>>()?.TryPreviousAsync();
-    
-    [RelayCommand]
-    private Task? PlayPause() => ServicesProvider.GetService<IPlaybackService<ulong>>()?.PlayPauseAsync();
-    
-    [RelayCommand]
-    private Task? NextTrack() => ServicesProvider.GetService<IPlaybackService<ulong>>()?.TryNextAsync();
 
     [RelayCommand]
     private void ExitApplication()

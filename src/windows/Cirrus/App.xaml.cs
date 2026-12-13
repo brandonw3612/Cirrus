@@ -37,7 +37,12 @@ public sealed partial class App
     /// App-wide quick-access playlists. Available once <see cref="OnLaunched"/> has restored the session.
     /// </summary>
     public QuickAccessViewModel QuickAccess { get; private set; } = null!;
-    
+
+    /// <summary>
+    /// App-wide playback state and transport controls. Available once <see cref="OnLaunched"/> has restored the session.
+    /// </summary>
+    public PlaybackViewModel Playback { get; private set; } = null!;
+
     public App()
     {
         InitializeComponent();
@@ -101,6 +106,7 @@ public sealed partial class App
         var dispatcherQueue = DispatcherQueue.GetForCurrentThread();
         Account = new AccountViewModel(dispatcherQueue);
         QuickAccess = new QuickAccessViewModel(dispatcherQueue);
+        Playback = new PlaybackViewModel(dispatcherQueue);
         // Restore the session before creating the window: its first navigation depends on the login state.
         try
         {

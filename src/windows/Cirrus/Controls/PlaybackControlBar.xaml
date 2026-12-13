@@ -48,8 +48,8 @@
         <controls:GlidySlider x:Name="TimelineSlider" Visibility="Collapsed" Grid.Column="0" Grid.ColumnSpan="2"
                               Margin="60 -6 22 0" Opacity="0" VerticalAlignment="Top" Height="16"
                               Minimum="0"
-                              Maximum="{x:Bind ViewModel.PlaybackServiceBridge.DurationMilliseconds, Mode=OneWay}"
-                              Value="{x:Bind ViewModel.PlaybackServiceBridge.CurrentPositionMilliseconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                              Maximum="{x:Bind Playback.DurationMilliseconds, Mode=OneWay}"
+                              Value="{x:Bind Playback.CurrentPositionMilliseconds, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
             <communityAnimations:Implicit.ShowAnimations>
                 <communityAnimations:OpacityAnimation Delay="0:0:0.100" Duration="0:0:0.400" To="1" />
                 <communityAnimations:OffsetAnimation Duration="0:0:0.500" To="76,-10,0" />
@@ -63,28 +63,28 @@
                 HorizontalAlignment="Left" VerticalAlignment="Center"
                 Background="{ThemeResource CardBackgroundFillColorDefault}">
             <Image
-                Source="{x:Bind ViewModel.PlaybackServiceBridge.AlbumArtworkUri, Mode=OneWay,
+                Source="{x:Bind Playback.AlbumArtworkUri, Mode=OneWay,
                             Converter={StaticResource NeteaseImageResizeConverter}, ConverterParameter=192}"
                 Width="48" Height="48" />
         </Border>
         <StackPanel x:Name="TrackInfoPanel" Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Left"
                     Margin="60 0 26 0" Spacing="2">
             <layout:Row Spacing="2">
-                <TextBlock Text="{x:Bind ViewModel.PlaybackServiceBridge.TrackTitle, Mode=OneWay}"
+                <TextBlock Text="{x:Bind Playback.TrackTitle, Mode=OneWay}"
                            FontSize="14" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
                 <FontIcon Glyph="{ThemeResource FontIconGlyphExplicit}"
                           FontFamily="{StaticResource CirrusIconSetFontFamily}"
-                          Visibility="{x:Bind ViewModel.PlaybackServiceBridge.IsExplicit, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                          Visibility="{x:Bind Playback.IsExplicit, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
                           Foreground="{ThemeResource ExplicitIconForeground}"
                           FontSize="16"
                           layout:Row.Priority="1" />
             </layout:Row>
-            <TextBlock Text="{x:Bind ViewModel.PlaybackServiceBridge.Artists, Mode=OneWay}"
+            <TextBlock Text="{x:Bind Playback.Artists, Mode=OneWay}"
                        FontSize="12" Foreground="{ThemeResource SystemBaseMediumColor}"
                        TextTrimming="CharacterEllipsis" />
         </StackPanel>
         <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" Margin="6 0"
-                    Visibility="{x:Bind ViewModel.PlaybackServiceBridge.IsControlAvailable, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                    Visibility="{x:Bind Playback.IsControlAvailable, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
             <StackPanel x:Name="BasicOperationButtonPanel" Visibility="Collapsed"
                         Orientation="Horizontal" Spacing="4">
                 <Button Width="36" Height="36" CornerRadius="4" Padding="0"
@@ -92,8 +92,8 @@
                         VerticalAlignment="Center">
                     <FontIcon Glyph="&#xEB51;" FontSize="16" Foreground="{ThemeResource SystemBaseMediumHighColor}" />
                 </Button>
-                <Button Command="{x:Bind ViewModel.PreviousCommand}"
-                        Visibility="{x:Bind ViewModel.PlaybackServiceBridge.IsPreviousAvailable, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                <Button Command="{x:Bind Playback.PreviousCommand}"
+                        Visibility="{x:Bind Playback.IsPreviousAvailable, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
                         Width="36" Height="36" CornerRadius="4" Padding="0"
                         Style="{ThemeResource TextBlockButtonStyle}"
                         VerticalAlignment="Center">
@@ -101,11 +101,11 @@
                               FontFamily="{ThemeResource CirrusIconSetFontFamily}"
                               Foreground="{ThemeResource SystemBaseMediumHighColor}" />
                 </Button>
-                <Button Command="{x:Bind ViewModel.PlayPauseCommand}"
+                <Button Command="{x:Bind Playback.PlayPauseCommand}"
                         Width="48" Height="48" CornerRadius="4" Padding="0"
                         Style="{ThemeResource TextBlockButtonStyle}">
                     <communityControls:SwitchPresenter AllowFocusOnInteraction="False"
-                                                       Value="{x:Bind ViewModel.PlaybackServiceBridge.IsPlaying, Mode=OneWay}">
+                                                       Value="{x:Bind Playback.IsPlaying, Mode=OneWay}">
                         <communityControls:Case Value="{StaticResource BooleanValueTrue}">
                             <FontIcon Glyph="{StaticResource FontIconGlyphPauseFilled}" FontSize="28"
                                       FontFamily="{ThemeResource CirrusIconSetFontFamily}"
@@ -118,8 +118,8 @@
                         </communityControls:Case>
                     </communityControls:SwitchPresenter>
                 </Button>
-                <Button Command="{x:Bind ViewModel.NextCommand}"
-                        Visibility="{x:Bind ViewModel.PlaybackServiceBridge.IsNextAvailable, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                <Button Command="{x:Bind Playback.NextCommand}"
+                        Visibility="{x:Bind Playback.IsNextAvailable, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
                         Width="36" Height="36" CornerRadius="4" Padding="0"
                         Style="{ThemeResource TextBlockButtonStyle}">
                     <FontIcon Glyph="{StaticResource FontIconGlyphFastForwardFilled}" FontSize="20"
@@ -130,12 +130,12 @@
             <StackPanel x:Name="ExtendedOperationButtonPanel" Visibility="Collapsed"
                         Orientation="Horizontal" Spacing="4" Margin="4 0 0 0">
                 <Button Width="36" Height="36" CornerRadius="4" Padding="0"
-                        Command="{x:Bind ViewModel.SwitchPlaybackModeCommand}"
-                        Visibility="{x:Bind ViewModel.PlaybackServiceBridge.IsPlaybackModeSwitchable, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
+                        Command="{x:Bind Playback.SwitchPlaybackModeCommand}"
+                        Visibility="{x:Bind Playback.IsPlaybackModeSwitchable, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}"
                         Style="{ThemeResource TextBlockButtonStyle}"
                         VerticalAlignment="Center">
                     <communityControls:SwitchPresenter AllowFocusOnInteraction="False"
-                                                       Value="{x:Bind ViewModel.PlaybackServiceBridge.CurrentPlaybackMode, Mode=OneWay}">
+                                                       Value="{x:Bind Playback.CurrentPlaybackMode, Mode=OneWay}">
                         <communityControls:Case Value="Sequential">
                             <FontIcon Glyph="{StaticResource FontIconGlyphNavigationFilled}" FontSize="16"
                                       FontFamily="{ThemeResource CirrusIconSetFontFamily}"
@@ -167,7 +167,7 @@
                         </behaviors:TappedEventTriggerBehavior>
                     </interactivity:Interaction.Behaviors>
                     <communityControls:SwitchPresenter AllowFocusOnInteraction="False"
-                                                       Value="{x:Bind ViewModel.PlaybackServiceBridge.VolumeLevel, Mode=OneWay}">
+                                                       Value="{x:Bind Playback.VolumeLevel, Mode=OneWay}">
                         <communityControls:Case Value="Mute">
                             <FontIcon Glyph="{StaticResource FontIconGlyphSpeakerMuteFilled}" FontSize="16"
                                       FontFamily="{ThemeResource CirrusIconSetFontFamily}"
@@ -193,7 +193,7 @@
                 <Button Width="36" Height="36" CornerRadius="4" Padding="0"
                         Style="{ThemeResource TextBlockButtonStyle}"
                         VerticalAlignment="Center"
-                        DataContext="{x:Bind ViewModel.PlaybackServiceBridge.CurrentTrack, Mode=OneWay}">
+                        DataContext="{x:Bind Playback.CurrentTrack, Mode=OneWay}">
                     <interactivity:Interaction.Behaviors>
                         <behaviors:TappedEventTriggerBehavior>
                             <behaviors:InvokeCommandActionEx Command="{StaticResource ShowTrackContextFlyoutCommand}" />

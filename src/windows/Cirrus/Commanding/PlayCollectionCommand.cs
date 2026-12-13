@@ -1,5 +1,5 @@
-﻿using Cirrus.Base.Extensions;
-using Cirrus.Base.Services;
+﻿using Cirrus.Application.Controllers;
+using Cirrus.Base.Extensions;
 using Cirrus.Base.Services.Abstract;
 using Cirrus.Commanding.Primitives;
 using Cirrus.Models.Abstract;
@@ -10,8 +10,6 @@ using Cirrus.Models.Business.Track;
 using Cirrus.Models.Network.Track;
 using Cirrus.Network;
 using Cirrus.Network.Exceptions;
-using Cirrus.Playback.PlaybackQueueProviders;
-using Cirrus.Playback.Primitives;
 using CommunityToolkit.Mvvm.Input;
 
 namespace Cirrus.Commanding;
@@ -26,8 +24,8 @@ public sealed partial class PlayCollectionCommand : CommandWrapper
         InnerCommand = new RelayCommand<IPlayable>(
             async playable =>
             {
-                if (ServicesProvider.GetService<IPlaybackService<ulong>>() is not { } playbackService ||
-                    playable is null) return;
+                if (playable is null) return;
+                var playback = PlaybackController.Current;
                 switch (playable)
                 {
                     case IPlaylist playlist:
@@ -101,7 +99,7 @@ public sealed partial class PlayCollectionCommand : CommandWrapper
                                 }
                                 index++;
                             }
-                            playbackService.QueueProvider = new NormalQueueProvider<ulong>(queue.ToArray());
+                            playback.PlayTracks(queue);
                             if (tracksToCache.Count > 0 &&
                                 cacheService is not null)
                             {
@@ -112,8 +110,7 @@ public sealed partial class PlayCollectionCommand : CommandWrapper
                     case ITopChart playbackRecord:
                         {
                             var recordResponse = await Client.User.GetPlaybackRecordAsync(playbackRecord.UserId);
-                            playbackService.QueueProvider?.Dispose();
-                            playbackService.QueueProvider = new NormalQueueProvider<ulong>(
+                            playback.PlayTracks(
                                 recordResponse
                                     .WeeklyTracks
                                     .Select(r => r.Track?.ToBusinessModel())
@@ -125,8 +122,7 @@ public sealed partial class PlayCollectionCommand : CommandWrapper
                     case IAlbum album:
                         {
                             var albumResponse = await Client.Album.GetDetailsAsync(album.AlbumId);
-                            playbackService.QueueProvider?.Dispose();
-                            playbackService.QueueProvider = new NormalQueueProvider<ulong>(
+                            playback.PlayTracks(
                                 albumResponse
                                     .Tracks
                                     .Select(static t => t.ToBusinessModel())

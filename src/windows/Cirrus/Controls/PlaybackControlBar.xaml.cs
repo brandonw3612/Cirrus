@@ -14,14 +14,13 @@ namespace Cirrus.Controls;
 
 public sealed partial class PlaybackControlBar
 {
-    public PlaybackControlBarViewModel ViewModel { get; }
+    public PlaybackViewModel Playback { get; } = (WinApp.Current as App)!.Playback;
     private bool _isFocused;
 
     private readonly DualStateBorderComposition _borderComposition;
 
     public PlaybackControlBar()
     {
-        ViewModel = new();
         InitializeComponent();
         var compositor = this.GetVisual().Compositor;
         _borderComposition = DualStateBorderComposition.CreateAcrylicBar(compositor);

@@ -1,4 +1,6 @@
-﻿using Cirrus.Models.Business.Track;
+﻿using Cirrus.Application.Models;
+using Cirrus.Extensions;
+using Cirrus.Models.Business.Track;
 using Microsoft.UI.Xaml.Data;
 
 namespace Cirrus.Converters;
@@ -7,6 +9,7 @@ public partial class TrackSourceConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, string language)
     {
+        if (value is TrackItem item) return item.FormatSource();
         if (value is not OnlineTrack track) return string.Empty;
         var artistNames = track.Artists.Select(static t => t.Name).ToArray();
         var mergedArtists = artistNames.Length switch

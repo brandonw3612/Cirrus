@@ -1,12 +1,10 @@
-﻿using Cirrus.Base.Services;
+﻿using Cirrus.Application.Models;
+using Cirrus.Application.Snapshots;
+using Cirrus.Base.Services;
 using Cirrus.Base.Services.Abstract;
 using Cirrus.Extensions;
-using Cirrus.LiveModels;
 using Cirrus.Models.Business.Lyrics;
 using Cirrus.Models.Business.Playback;
-using Cirrus.Playback.EventArgs;
-using Cirrus.Playback.Extensions;
-using Cirrus.Playback.Primitives;
 using Cirrus.Primitives;
 using CommunityToolkit.Mvvm.Input;
 using System.Diagnostics;
@@ -23,9 +21,8 @@ public partial class PlaybackControlViewModel : ViewModel
     public override string ViewIdentifier => string.Empty;
     
     private readonly UserPreferenceService _preference = UserPreferenceService.GetService()!;
-    private readonly IPlaybackService<ulong> _playbackService = ServicesProvider.GetService<IPlaybackService<ulong>>()!;
     private readonly ICacheService? _cacheService = ICacheService.GetService();
-    public PlaybackServiceBridge PlaybackServiceBridge => PlaybackServiceBridge.Current;
+    public PlaybackViewModel Playback { get; } = (WinApp.Current as App)!.Playback;
 
     public TrackLyrics? CurrentTrackLyrics { get; private set; }
     public bool LyricsScrollerOccupied { get; private set; }
@@ -79,39 +76,39 @@ public partial class PlaybackControlViewModel : ViewModel
 
     public override async Task LoadDataAsync()
     {
-        await RefreshLyrics(PlaybackServiceBridge.CurrentTrack);
-        OnPropertyChanged(nameof(PlaybackServiceBridge));
+        await RefreshLyrics(Playback.CurrentTrack);
+        OnPropertyChanged(nameof(Playback));
     }
 
     protected override void AllocateDisposable()
     {
-        PlaybackServiceBridge.CurrentTrackChanged += OnCurrentTrackChanged;
-        PlaybackServiceBridge.PlaybackPositionChanged += OnPlaybackPositionChanged;
+        Playback.CurrentTrackChanged += OnCurrentTrackChanged;
+        Playback.PositionChanged += OnPositionChanged;
     }
     protected override void RecycleDisposable()
     {
-        PlaybackServiceBridge.CurrentTrackChanged -= OnCurrentTrackChanged;
-        PlaybackServiceBridge.PlaybackPositionChanged -= OnPlaybackPositionChanged;
+        Playback.CurrentTrackChanged -= OnCurrentTrackChanged;
+        Playback.PositionChanged -= OnPositionChanged;
         RenderLyrics = null;
         SyncLyrics = null;
         ToggleLyricsPreview = null;
     }
 
-    private void OnPlaybackPositionChanged(object? sender, PlaybackPositionChangedEventArgs e)
+    // Raised on the UI thread.
+    private void OnPositionChanged(object? sender, PlaybackTimelineSnapshot timeline)
     {
-        if (e.NewPosition is not { } newPosition) return;
-        DispatcherQueue!.TryEnqueue(() =>
-        {
-            SyncLyrics?.Invoke(newPosition.Current, newPosition.Total);
-        });
+        SyncLyrics?.Invoke(
+            TimeSpan.FromMilliseconds(timeline.PositionMilliseconds),
+            TimeSpan.FromMilliseconds(timeline.DurationMilliseconds)
+        );
     }
 
-    private async void OnCurrentTrackChanged(object? sender, CurrentTrackChangedEventArgs<ulong> e)
+    private async void OnCurrentTrackChanged(object? sender, TrackItem? track)
     {
-        await RefreshLyrics(e.CurrentTrack);
+        await RefreshLyrics(track);
     }
 
-    private async Task RefreshLyrics(IAudioTrack<ulong>? track)
+    private async Task RefreshLyrics(TrackItem? track)
     {
         if (track is null)
         {
@@ -134,7 +131,7 @@ public partial class PlaybackControlViewModel : ViewModel
         }
         Debug.WriteLine($"Cache Miss... Lyrics: {track.Title} ({track.TrackId})");
         var resp = await Network.Client.Track.GetLyricsAsync(track.TrackId);
-        var lyrics = resp.ToLocal(track.Duration);
+        var lyrics = resp.ToLocal(TimeSpan.FromMilliseconds(track.DurationMilliseconds));
         DispatcherQueue!.TryEnqueue(() =>
         {
             RenderLyrics?.Invoke(lyrics);
@@ -152,29 +149,6 @@ public partial class PlaybackControlViewModel : ViewModel
     public Action<TimeSpan, TimeSpan>? SyncLyrics { get; set; }
 
     public Action<bool>? ToggleLyricsPreview { get; set; }
-
-    [RelayCommand]
-    private Task Previous() => _playbackService.TryPreviousAsync();
-
-    [RelayCommand]
-    private Task PlayPause() => _playbackService.PlayPauseAsync();
-
-    [RelayCommand]
-    private Task Next() => _playbackService.TryNextAsync();
-
-    [RelayCommand]
-    private void SwitchPlaybackMode()
-    {
-        if (_playbackService.QueueProvider is not { IsSwitchPlaybackModeSupported: true } queueProvider) return;
-        queueProvider.CurrentPlaybackMode = queueProvider.CurrentPlaybackMode switch
-        {
-            PlaybackMode.Sequential => PlaybackMode.RepeatAll,
-            PlaybackMode.RepeatAll => PlaybackMode.RepeatOne,
-            PlaybackMode.RepeatOne => PlaybackMode.Shuffle,
-            PlaybackMode.Shuffle => PlaybackMode.Sequential,
-            _ => null
-        };
-    }
 
     [RelayCommand]
     private void OnLyricsScrollerInteractionStarted()

@@ -1,8 +1,9 @@
 using System.Collections.ObjectModel;
-using Cirrus.Base.Services;
+using System.ComponentModel;
+using Cirrus.Application.Controllers;
+using Cirrus.Application.Models;
+using Cirrus.Application.Snapshots;
 using Cirrus.LiveModels;
-using Cirrus.Playback.EventArgs;
-using Cirrus.Playback.Primitives;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.WinUI;
@@ -61,50 +62,49 @@ public sealed partial class EqualizerBandItem : ObservableObject
     }
 }
 
+/// <summary>
+/// Bindable view of the equalizer, audio output device and volume, backed by
+/// <see cref="PlaybackController.AudioSettings"/> and updated on the UI thread.
+/// </summary>
 public sealed partial class AudioControlPanelViewModel : ObservableObject
 {
+    private readonly PlaybackController _controller = PlaybackController.Current;
     private readonly DispatcherQueue _dispatcherQueue;
-    private readonly IPlaybackService<ulong> _playbackService;
-    private readonly IAudioOutputDeviceProvider? _audioOutputDeviceProvider;
-    private bool _isSyncingFromService;
-    private bool _isRefreshingAudioOutputDevices;
+    private int _isUpdatePending;
+    private string? _selectedOutputDeviceId;
     private double _volumeBeforeMute = 0.5d;
+
+    /// <summary>
+    /// Set while a snapshot is being applied, so that the control updates it causes are not sent back as user changes.
+    /// </summary>
+    private bool _isApplying;
 
     public static AudioControlPanelViewModel Current { get; } = new();
 
-    public PlaybackServiceBridge PlaybackServiceBridge => PlaybackServiceBridge.Current;
+    public PlaybackViewModel Playback { get; }
 
     #region Output Device
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanSelectAudioOutputDevice))]
-    public partial bool IsSwitchingAudioOutputDevice { get; set; }
+    [ObservableProperty] public partial bool IsSwitchingAudioOutputDevice { get; private set; }
 
-    public bool CanSelectAudioOutputDevice => _audioOutputDeviceProvider is not null && !IsSwitchingAudioOutputDevice;
+    [ObservableProperty] public partial bool CanSelectAudioOutputDevice { get; private set; }
 
+    /// <summary>
+    /// The system default entry (with a <see langword="null"/> attachment), then the available devices by ID.
+    /// </summary>
     public ObservableCollection<StaticText<string>> AvailableAudioOutputDevices { get; } = [];
 
     public StaticText<string>? SelectedAudioOutputDevice
     {
-        get
-        {
-            var savedId = NormalizeAudioOutputDeviceId(_playbackService.AudioOutputDeviceId);
-            if (savedId is not null)
-            {
-                var matched = AvailableAudioOutputDevices.FirstOrDefault(d =>
-                    string.Equals(d.Attachment, savedId, StringComparison.Ordinal));
-                if (matched is not null) return matched;
-            }
-
-            return AvailableAudioOutputDevices.FirstOrDefault();
-        }
+        get => AvailableAudioOutputDevices.FirstOrDefault(d =>
+                   string.Equals(d.Attachment, _selectedOutputDeviceId, StringComparison.Ordinal))
+               ?? AvailableAudioOutputDevices.FirstOrDefault();
         set
         {
-            if (value is null || _isRefreshingAudioOutputDevices || _audioOutputDeviceProvider is null) return;
-            var targetId = NormalizeAudioOutputDeviceId(value.Attachment);
-            var currentId = NormalizeAudioOutputDeviceId(_playbackService.AudioOutputDeviceId);
-            if (string.Equals(targetId, currentId, StringComparison.Ordinal)) return;
-            SwitchAudioOutputDeviceAsync(targetId);
+            if (value is null || _isApplying) return;
+            if (string.Equals(value.Attachment, _selectedOutputDeviceId, StringComparison.Ordinal)) return;
+            // The controller publishes the switching state and the outcome; a failed switch reverts the selection.
+            _ = _controller.SwitchOutputDeviceAsync(value.Attachment);
         }
     }
 
@@ -120,249 +120,155 @@ public sealed partial class AudioControlPanelViewModel : ObservableObject
     public partial LocalizedText<string> SelectedPreset { get; set; } = null!;
 
     [ObservableProperty]
-    public partial string VolumePercentageText { get; set; } = "0%";
+    public partial string VolumePercentageText { get; private set; } = "0%";
 
     #endregion
 
     private AudioControlPanelViewModel()
     {
         _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
-        _playbackService = ServicesProvider.GetService<IPlaybackService<ulong>>()!;
-        _audioOutputDeviceProvider = _playbackService as IAudioOutputDeviceProvider;
+        Playback = (WinApp.Current as App)!.Playback;
 
-        AvailablePresets = BuildPresetList();
-        Bands = new List<EqualizerBandItem>(AudioEqualizerPresets.BandCount);
-        for (var i = 0; i < AudioEqualizerPresets.BandCount; i++)
-        {
-            Bands.Add(new EqualizerBandItem(i, AudioEqualizerPresets.FrequencyCenters[i], 0d, OnBandGainChangedByUser));
-        }
+        // The preset keys and bands are fixed, so build them once.
+        var settings = _controller.AudioSettings;
+        AvailablePresets =
+        [
+            .. settings.AvailableEqualizerPresetKeys.Select(static key =>
+                new LocalizedText<string>($"Controls/AudioControlPanel/Presets/{key}") { Attachment = key })
+        ];
+        Bands = [.. settings.EqualizerBandFrequencies.Select(CreateBand)];
 
-        RefreshAudioOutputDevices();
-        SyncEqualizerFromService();
-        SyncVolumeDisplay();
-
-        _playbackService.VolumeChanged += OnPlaybackServiceVolumeChanged;
-        _playbackService.AudioOutputDeviceChanged += OnPlaybackServiceAudioOutputDeviceChanged;
-        _playbackService.EqualizerChanged += OnPlaybackServiceEqualizerChanged;
+        // Subscribe before reading so no change between the two is missed.
+        _controller.AudioSettingsChanged += OnAudioSettingsChanged;
+        Playback.PropertyChanged += OnPlaybackPropertyChanged;
+        Apply(_controller.AudioSettings);
+        UpdateVolumePercentageText();
     }
 
+    /// <summary>
+    /// Re-enumerates the output devices. Call on the UI thread, for example as the panel opens.
+    /// </summary>
     [RelayCommand]
     public void RefreshAudioOutputDevices()
     {
-        var defaultLabel =
-            "Views/SettingsView/Playback/AudioOutputDeviceSubmodule/DefaultDevice".GetLocalized() ?? "System default";
-
-        List<StaticText<string>> updated =
-        [
-            new(defaultLabel) { Attachment = null }
-        ];
-
-        if (_audioOutputDeviceProvider is not null)
-        {
-            foreach (var device in _audioOutputDeviceProvider.GetAvailableOutputDevices())
-            {
-                updated.Add(new(device.Name) { Attachment = device.Id });
-            }
-        }
-
-        var hasChanged = updated.Count != AvailableAudioOutputDevices.Count;
-        if (!hasChanged)
-        {
-            for (var i = 0; i < updated.Count; i++)
-            {
-                if (!string.Equals(updated[i].Attachment, AvailableAudioOutputDevices[i].Attachment, StringComparison.Ordinal) ||
-                    !string.Equals(updated[i].DisplayText, AvailableAudioOutputDevices[i].DisplayText, StringComparison.Ordinal))
-                {
-                    hasChanged = true;
-                    break;
-                }
-            }
-        }
-
-        if (hasChanged)
-        {
-            _isRefreshingAudioOutputDevices = true;
-            try
-            {
-                AvailableAudioOutputDevices.Clear();
-                foreach (var item in updated)
-                {
-                    AvailableAudioOutputDevices.Add(item);
-                }
-            }
-            finally
-            {
-                _isRefreshingAudioOutputDevices = false;
-            }
-        }
-
-        OnPropertyChanged(nameof(CanSelectAudioOutputDevice));
-        OnPropertyChanged(nameof(SelectedAudioOutputDevice));
-    }
-
-    private async void SwitchAudioOutputDeviceAsync(string? deviceId)
-    {
-        if (_audioOutputDeviceProvider is null || IsSwitchingAudioOutputDevice) return;
-        IsSwitchingAudioOutputDevice = true;
-        try
-        {
-            var succeeded = await _audioOutputDeviceProvider.SwitchOutputDeviceAsync(deviceId);
-            if (!succeeded)
-            {
-                RefreshAudioOutputDevices();
-            }
-        }
-        finally
-        {
-            IsSwitchingAudioOutputDevice = false;
-            OnPropertyChanged(nameof(SelectedAudioOutputDevice));
-        }
-    }
-
-    partial void OnSelectedPresetChanged(LocalizedText<string> value)
-    {
-        if (_isSyncingFromService || value.Attachment is not { } presetKey) return;
-
-        _isSyncingFromService = true;
-        try
-        {
-            if (presetKey is "Custom" && _playbackService.CustomEqualizerEffect is null)
-            {
-                _playbackService.CustomEqualizerEffect = CaptureCurrentBandGains();
-            }
-
-            _playbackService.EqualizerEffectKey = presetKey;
-            ApplyGainsToBands(AudioEqualizerPresets.ResolveGains(presetKey, _playbackService.CustomEqualizerEffect));
-        }
-        finally
-        {
-            _isSyncingFromService = false;
-        }
+        _controller.RefreshOutputDevices();
+        // Show the refreshed list right away rather than on the next dispatcher turn.
+        Apply(_controller.AudioSettings);
     }
 
     [RelayCommand]
     private void ToggleMute()
     {
-        if (_playbackService.Volume > 0.001d)
+        // Read the controller rather than the view model, which may not have caught up with a previous click.
+        var volume = _controller.State.Volume;
+        if (volume > 0.001d)
         {
-            _volumeBeforeMute = _playbackService.Volume;
-            _playbackService.Volume = 0d;
+            _volumeBeforeMute = volume;
+            _controller.SetVolume(0d);
         }
         else
         {
-            _playbackService.Volume = _volumeBeforeMute > 0.001d ? _volumeBeforeMute : 0.5d;
+            _controller.SetVolume(_volumeBeforeMute > 0.001d ? _volumeBeforeMute : 0.5d);
         }
     }
+
+    partial void OnSelectedPresetChanged(LocalizedText<string> value)
+    {
+        if (_isApplying || value?.Attachment is not { } presetKey) return;
+        _controller.SelectEqualizerPreset(presetKey);
+    }
+
+    private EqualizerBandItem CreateBand(double frequencyHz, int index) =>
+        new(index, frequencyHz, 0d, OnBandGainChangedByUser);
 
     private void OnBandGainChangedByUser(int index, double gain)
     {
-        if (_isSyncingFromService) return;
+        if (_isApplying) return;
+        _controller.SetEqualizerBandGain(index, gain);
+    }
 
-        var gains = CaptureCurrentBandGains();
-        gains[index] = Math.Clamp(gain, -AudioEqualizerPresets.MaxGainAbsolute, AudioEqualizerPresets.MaxGainAbsolute);
-
-        _isSyncingFromService = true;
-        try
+    private void OnPlaybackPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(PlaybackViewModel.Volume) or null or "")
         {
-            _playbackService.CustomEqualizerEffect = gains;
-            _playbackService.EqualizerEffectKey = "Custom";
-            SelectedPreset = FindPreset("Custom");
-        }
-        finally
-        {
-            _isSyncingFromService = false;
+            UpdateVolumePercentageText();
         }
     }
 
-    private void OnPlaybackServiceVolumeChanged(object? sender, VolumeChangedEventArgs e)
+    private void UpdateVolumePercentageText()
     {
-        _dispatcherQueue.TryEnqueue(SyncVolumeDisplay);
+        VolumePercentageText = $"{(int)Math.Round(Math.Clamp(Playback.Volume, 0d, 1d) * 100d)}%";
     }
 
-    private void OnPlaybackServiceAudioOutputDeviceChanged(object? sender, AudioOutputDeviceChangedEventArgs e)
+    // AudioSettingsChanged may be raised on any thread. Coalesce bursts into a single UI-thread update
+    // that reads the latest snapshot, which also avoids applying out-of-order deliveries.
+    private void OnAudioSettingsChanged(object? sender, AudioSettingsSnapshot _)
     {
-        _dispatcherQueue.TryEnqueue(() => OnPropertyChanged(nameof(SelectedAudioOutputDevice)));
-    }
-
-    private void OnPlaybackServiceEqualizerChanged(object? sender, EqualizerChangedEventArgs e)
-    {
+        if (Interlocked.Exchange(ref _isUpdatePending, 1) == 1) return;
         _dispatcherQueue.TryEnqueue(() =>
         {
-            if (!_isSyncingFromService)
-            {
-                SyncEqualizerFromService();
-            }
+            Volatile.Write(ref _isUpdatePending, 0);
+            Apply(_controller.AudioSettings);
         });
     }
 
-    private void SyncVolumeDisplay()
+    private void Apply(AudioSettingsSnapshot settings)
     {
-        var volume = Math.Clamp(_playbackService.Volume, 0d, 1d);
-        VolumePercentageText = $"{(int)Math.Round(volume * 100d)}%";
-    }
-
-    private void SyncEqualizerFromService()
-    {
-        _isSyncingFromService = true;
+        _isApplying = true;
         try
         {
-            var effectKey = string.IsNullOrWhiteSpace(_playbackService.EqualizerEffectKey)
-                ? "Off"
-                : _playbackService.EqualizerEffectKey;
-            var preset = FindPreset(effectKey);
-            SelectedPreset = preset;
+            SelectedPreset = FindPreset(settings.EqualizerPresetKey);
+            for (var i = 0; i < Bands.Count && i < settings.EqualizerBandGains.Length; i++)
+            {
+                Bands[i].SetGainSilently(settings.EqualizerBandGains[i]);
+            }
 
-            var resolved = AudioEqualizerPresets.ResolveGains(
-                preset.Attachment ?? "Off",
-                _playbackService.CustomEqualizerEffect);
-            ApplyGainsToBands(resolved);
+            var devicesChanged = SyncOutputDevices(settings.AvailableOutputDevices);
+            var selectionChanged = !string.Equals(
+                _selectedOutputDeviceId,
+                settings.SelectedOutputDeviceId,
+                StringComparison.Ordinal
+            );
+            // Re-sync the selection when a switch ends, so a failed switch reverts the combo box.
+            var switchEnded = IsSwitchingAudioOutputDevice && !settings.IsSwitchingOutputDevice;
+
+            _selectedOutputDeviceId = settings.SelectedOutputDeviceId;
+            IsSwitchingAudioOutputDevice = settings.IsSwitchingOutputDevice;
+            CanSelectAudioOutputDevice = settings.CanSelectOutputDevice;
+
+            if (devicesChanged || selectionChanged || switchEnded)
+            {
+                OnPropertyChanged(nameof(SelectedAudioOutputDevice));
+            }
         }
         finally
         {
-            _isSyncingFromService = false;
+            _isApplying = false;
         }
     }
 
-    private void ApplyGainsToBands(double[] gains)
+    /// <returns>Whether the list changed.</returns>
+    private bool SyncOutputDevices(AudioOutputDeviceOption[] devices)
     {
-        for (var i = 0; i < Bands.Count && i < gains.Length; i++)
-        {
-            Bands[i].SetGainSilently(gains[i]);
-        }
-    }
+        var defaultLabel =
+            "Views/SettingsView/Playback/AudioOutputDeviceSubmodule/DefaultDevice".GetLocalized() ?? "System default";
+        List<(string? Id, string Name)> target = [(null, defaultLabel), .. devices.Select(static d => (d.Id, d.Name))];
 
-    private double[] CaptureCurrentBandGains()
-    {
-        var gains = new double[AudioEqualizerPresets.BandCount];
-        for (var i = 0; i < Bands.Count; i++)
-        {
-            gains[i] = Bands[i].Gain;
-        }
+        var isSame = target.Count == AvailableAudioOutputDevices.Count &&
+                     target.Select((t, i) => (t, AvailableAudioOutputDevices[i])).All(static pair =>
+                         string.Equals(pair.t.Id, pair.Item2.Attachment, StringComparison.Ordinal) &&
+                         string.Equals(pair.t.Name, pair.Item2.DisplayText, StringComparison.Ordinal));
+        if (isSame) return false;
 
-        return gains;
+        AvailableAudioOutputDevices.Clear();
+        foreach (var (id, name) in target)
+        {
+            AvailableAudioOutputDevices.Add(new(name) { Attachment = id });
+        }
+        return true;
     }
 
     private LocalizedText<string> FindPreset(string key) =>
         AvailablePresets.Find(p => string.Equals(p.Attachment, key, StringComparison.Ordinal))
         ?? AvailablePresets[0];
-
-    private static string? NormalizeAudioOutputDeviceId(string? deviceId) =>
-        string.IsNullOrWhiteSpace(deviceId) || deviceId is "Default" ? null : deviceId;
-
-    private static List<LocalizedText<string>> BuildPresetList()
-    {
-        List<LocalizedText<string>> presets =
-        [
-            new("Controls/AudioControlPanel/Presets/Off") { Attachment = "Off" }
-        ];
-
-        foreach (var key in AudioEqualizerPresets.PresetGains.Keys)
-        {
-            if (key is "Off") continue;
-            presets.Add(new($"Controls/AudioControlPanel/Presets/{key}") { Attachment = key });
-        }
-
-        presets.Add(new("Controls/AudioControlPanel/Presets/Custom") { Attachment = "Custom" });
-        return presets;
-    }
 }

@@ -1,5 +1,8 @@
 ﻿using System.Windows.Input;
+using Cirrus.Application.Models;
 using Cirrus.Behaviors;
+using Cirrus.Extensions;
+using Cirrus.Models.Abstract;
 using Cirrus.Models.Business.Track;
 using Cirrus.Models.Network.Track;
 using Cirrus.ViewModels;
@@ -71,6 +74,19 @@ public partial class TrackListItem : Control
     [RelayCommand]
     private void OnTrackChanged(DataContextChangedEventArgs args)
     {
+        if (args.NewValue is TrackItem item)
+        {
+            ViewModel.Title = item.Title;
+            ViewModel.IsExplicit = item.IsExplicit;
+            ViewModel.Subtitle = item.Subtitle;
+            ViewModel.AlbumArtworkUrl = item.AlbumArtworkUrl;
+            ViewModel.Artists = item.Artists.OfType<IArtist>().ToArray();
+            ViewModel.AlbumTitle = item.AlbumTitle;
+            ViewModel.Album = item.ToTrackAlbum();
+            ViewModel.Duration = item.FormatDuration();
+            return;
+        }
+
         var track = args.NewValue switch
         {
             OnlineTrack t => t,
@@ -83,7 +99,7 @@ public partial class TrackListItem : Control
         ViewModel.IsExplicit = track.IsExplicit;
         ViewModel.Subtitle = string.Join("; ", ((string[])[.. track.TitleTranslations, .. track.Alias]).Distinct());
         ViewModel.AlbumArtworkUrl = track.Album?.ArtworkImageUrl;
-        ViewModel.Artists = track.Artists;
+        ViewModel.Artists = track.Artists.OfType<IArtist>().ToArray();
         ViewModel.AlbumTitle = track.DisplayAlbum;
         ViewModel.Album = track.Album;
         ViewModel.Duration = $"{Math.Floor(track.Duration.TotalMinutes):0}:{track.Duration.Seconds:00}";

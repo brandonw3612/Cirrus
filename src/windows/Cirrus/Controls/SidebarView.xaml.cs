@@ -1,12 +1,11 @@
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
-using Cirrus.Base.Services;
+using Cirrus.Application.Controllers;
 using Cirrus.Behaviors;
 using Cirrus.Extensions;
 using Cirrus.Models.Business.Playback;
 using Cirrus.Network;
 using Cirrus.Playback.PlaybackQueueProviders;
-using Cirrus.Playback.Primitives;
 using Cirrus.Utilities;
 using Cirrus.ViewModels;
 using Cirrus.Views;
@@ -132,8 +131,7 @@ public sealed partial class SidebarView
     [RelayCommand]
     private async Task StartPersonalStation()
     {
-        if (ServicesProvider.GetService<IPlaybackService<ulong>>() is not { } playbackService) return;
-        playbackService.QueueProvider = await StationQueueProvider<ulong>.CreateAsync(GetRadioTracks);
+        PlaybackController.Current.PlayQueue(await StationQueueProvider<ulong>.CreateAsync(GetRadioTracks));
     }
 
     private async Task<IEnumerable<IAudioTrack<ulong>>> GetRadioTracks()

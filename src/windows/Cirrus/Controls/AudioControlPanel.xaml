@@ -177,7 +177,7 @@
                     Minimum="0"
                     Orientation="Horizontal"
                     UpdateOnInteraction="True"
-                    Value="{x:Bind ViewModel.PlaybackServiceBridge.Volume, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                    Value="{x:Bind ViewModel.Playback.Volume, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                 <Button
                     x:Name="MuteButton"
                     Grid.Column="2"
@@ -189,7 +189,7 @@
                     Style="{ThemeResource TextBlockButtonStyle}">
                     <communityControls:SwitchPresenter
                         AllowFocusOnInteraction="False"
-                        Value="{x:Bind ViewModel.PlaybackServiceBridge.VolumeLevel, Mode=OneWay}">
+                        Value="{x:Bind ViewModel.Playback.VolumeLevel, Mode=OneWay}">
                         <communityControls:Case Value="Mute">
                             <FontIcon
                                 x:Name="SpeakerMuteIcon"

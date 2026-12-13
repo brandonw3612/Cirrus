@@ -29,7 +29,7 @@ public sealed partial class PlaybackControlView
         if (lyrics is null) return;
         foreach (var line in lyrics.Lines)
         {
-            var control = new LyricLineControl(line, ViewModel.PlaybackServiceBridge);
+            var control = new LyricLineControl(line, ViewModel.Playback);
             GlidyScroller.SetScaleFactor(control, 1.03d);
             control.SetBinding(LyricLineControl.IsTranslationEnabledProperty, new Binding
             {

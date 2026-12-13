@@ -18,40 +18,40 @@
     </notifyIcon:TaskbarIcon.IconSource>
     <notifyIcon:TaskbarIcon.ContextFlyout>
         <MenuFlyout>
-            <MenuFlyoutItem Text="{x:Bind ViewModel.PSB.TrackTitle, Mode=OneWay}" IsEnabled="False">
+            <MenuFlyoutItem Text="{x:Bind ViewModel.Playback.TrackTitle, Mode=OneWay}" IsEnabled="False">
                 <MenuFlyoutItem.Icon>
                     <FontIcon Glyph="&#xEC4F;" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
-            <MenuFlyoutItem Text="{x:Bind ViewModel.PSB.Artists, Mode=OneWay}" IsEnabled="False">
+            <MenuFlyoutItem Text="{x:Bind ViewModel.Playback.Artists, Mode=OneWay}" IsEnabled="False">
                 <MenuFlyoutItem.Icon>
                     <FontIcon Glyph="&#xE91B;" FontFamily="{StaticResource CirrusIconSetFontFamily}" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutItem x:Uid="SystemTrayIcon/Previous"
-                            Command="{x:Bind ViewModel.PreviousTrackCommand}"
-                            Visibility="{x:Bind ViewModel.PSB.IsPreviousAvailable, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                            Command="{x:Bind ViewModel.Playback.PreviousCommand}"
+                            Visibility="{x:Bind ViewModel.Playback.IsPreviousAvailable, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                 <MenuFlyoutItem.Icon>
                     <FontIcon Glyph="&#xE892;" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutItem x:Uid="SystemTrayIcon/Play"
-                            Command="{x:Bind ViewModel.PlayPauseCommand}"
-                            Visibility="{x:Bind ViewModel.PSB.IsPlaying, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=True}">
+                            Command="{x:Bind ViewModel.Playback.PlayPauseCommand}"
+                            Visibility="{x:Bind ViewModel.Playback.IsPlaying, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=True}">
                 <MenuFlyoutItem.Icon>
                     <FontIcon Glyph="&#xE768;" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutItem x:Uid="SystemTrayIcon/Pause"
-                            Command="{x:Bind ViewModel.PlayPauseCommand}"
-                            Visibility="{x:Bind ViewModel.PSB.IsPlaying, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                            Command="{x:Bind ViewModel.Playback.PlayPauseCommand}"
+                            Visibility="{x:Bind ViewModel.Playback.IsPlaying, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                 <MenuFlyoutItem.Icon>
                     <FontIcon Glyph="&#xE769;" />
                 </MenuFlyoutItem.Icon>
             </MenuFlyoutItem>
             <MenuFlyoutItem x:Uid="SystemTrayIcon/Next"
-                            Command="{x:Bind ViewModel.NextTrackCommand}"
-                            Visibility="{x:Bind ViewModel.PSB.IsNextAvailable, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                            Command="{x:Bind ViewModel.Playback.NextCommand}"
+                            Visibility="{x:Bind ViewModel.Playback.IsNextAvailable, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
                 <MenuFlyoutItem.Icon>
                     <FontIcon Glyph="&#xE893;" />
                 </MenuFlyoutItem.Icon>

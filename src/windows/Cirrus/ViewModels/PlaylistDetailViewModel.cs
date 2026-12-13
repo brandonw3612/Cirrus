@@ -15,7 +15,6 @@ using Cirrus.Models.Network.Track;
 using Cirrus.Network;
 using Cirrus.Network.Exceptions;
 using Cirrus.Playback.PlaybackQueueProviders;
-using Cirrus.Playback.Primitives;
 using Cirrus.Primitives;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -280,13 +279,11 @@ public partial class PlaylistDetailViewModel : ViewModel<ulong>
         var startingTrackId = PlayableTracks[Random.Shared.Next(0, PlayableTracks.Count)].TrackId;
         var intelligentListResponse =
             await Client.Playlist.GetIntelligentListAsync(startingTrackId, Playlist!.PlaylistId);
-        if (ServicesProvider.GetService<IPlaybackService<ulong>>() is not { } playbackService) return;
-        playbackService.QueueProvider?.Dispose();
-        playbackService.QueueProvider = new PrefetchedIntelligentQueueProvider<ulong>(
+        PlaybackController.Current.PlayQueue(new PrefetchedIntelligentQueueProvider<ulong>(
             intelligentListResponse.Tracks
                 .Select(static t => t.ToBusinessModel())
                 .OfType<IAudioTrack<ulong>>()
-                .ToArray());
+                .ToArray()));
     }
 
     protected override void AllocateDisposable()

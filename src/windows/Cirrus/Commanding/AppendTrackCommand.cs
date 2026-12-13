@@ -1,8 +1,6 @@
-﻿using Cirrus.Base.Services;
+﻿using Cirrus.Application.Controllers;
 using Cirrus.Commanding.Primitives;
 using Cirrus.Models.Business.Playback;
-using Cirrus.Playback.PlaybackQueueProviders;
-using Cirrus.Playback.Primitives;
 using Cirrus.Views;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.WinUI;
@@ -14,22 +12,12 @@ public sealed partial class AppendTrackCommand : CommandWrapper
 {
     private static AppendTrackCommand? _instance;
     public static AppendTrackCommand Instance => _instance ??= new();
-    
+
     public AppendTrackCommand()
     {
         InnerCommand = new AsyncRelayCommand<IAudioTrack<ulong>>(static async track => {
-            if (track is null ||
-                ServicesProvider.GetService<IPlaybackService<ulong>>() is not { } playbackService ||
-                MainWindow.Current is not { } window) return;
-            if (playbackService.QueueProvider is null)
-            {;
-                playbackService.QueueProvider = new NormalQueueProvider<ulong>([track]);
-            }
-            else if (playbackService.QueueProvider.IsPendSupported)
-            {
-                await playbackService.QueueProvider.AppendAsync(track);
-            }
-            else return;
+            if (track is null || MainWindow.Current is not { } window) return;
+            if (!await PlaybackController.Current.EnqueueLastAsync(track)) return;
             window.ShowNotification(
                 "Notifications/TrackPended".GetLocalized() ?? "{InvalidResource}",
                 1000,
