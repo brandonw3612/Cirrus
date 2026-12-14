@@ -44,6 +44,7 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
                     AlbumReference album => BuildAlbumMenuFlyout(album),
                     AlbumDetail album => BuildAlbumMenuFlyout(album),
                     ArtistReference artist => BuildArtistMenuFlyout(artist),
+                    UserReference user => BuildUserMenuFlyout(user),
                     _ => null
                 })?.ShowAt(sender, position);
             }
@@ -295,6 +296,16 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
                 IsEnabled = false
             },
             .. BuildLinkItems(artist)
+        ]);
+
+    private static MenuFlyout BuildUserMenuFlyout(UserReference user) =>
+        BuildBaseMenuFlyout().AddItems([
+            new MenuFlyoutItem
+            {
+                Text = user.Nickname,
+                IsEnabled = false
+            },
+            .. BuildLinkItems(user)
         ]);
 
     /// <summary>

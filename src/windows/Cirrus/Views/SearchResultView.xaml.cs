@@ -1,4 +1,5 @@
 using Cirrus.Behaviors;
+using Cirrus.Commanding;
 using Cirrus.Commanding.Primitives;
 using Cirrus.Composition;
 using Cirrus.Extensions;
@@ -35,11 +36,6 @@ public sealed partial class SearchResultView
     [RelayCommand]
     private void OnLoaded()
     {
-        ViewModel.TopTracksShowTrackContextFlyoutCommand = TopTracksShowContextFlyoutCommand;
-        ViewModel.FullTracksShowTrackContextFlyoutCommand = FullTracksShowContextFlyoutCommand;
-        ViewModel.TopTracksPlayFromListCommand = TopTracksPlayFromListCommand;
-        ViewModel.FullTracksPlayFromListCommand = FullTracksPlayFromListCommand;
-
         _headerBorderComposition.ForceApplyTheme(ActualTheme);
         
         var scrollViewer = ResultListView.FindDescendant<ScrollViewer>();
@@ -96,5 +92,14 @@ public sealed partial class SearchResultView
         ViewHeader.Width = collapseHeader ? Math.Min(ActualWidth, 1000d) - 64d : ActualWidth - 32d;
         _headerBorderComposition.ToggleCompact(collapseHeader);
         _isHeaderCompact = collapseHeader;
+    }
+
+    protected override Task LoadVisualContentAsync()
+    {
+        (Resources["TopTracksShowContextFlyoutCommand"] as ShowTrackContextFlyoutCommand)!.TrackList = ViewModel.TopTrackList;
+        (Resources["TopTracksPlayFromTrackListCommand"] as PlayFromTrackListCommand)!.TrackList = ViewModel.TopTrackList;
+        (Resources["FullTracksShowContextFlyoutCommand"] as ShowTrackContextFlyoutCommand)!.TrackList = ViewModel.TrackList;
+        (Resources["FullTracksPlayFromTrackListCommand"] as PlayFromTrackListCommand)!.TrackList = ViewModel.TrackList;
+        return Task.CompletedTask;
     }
 }

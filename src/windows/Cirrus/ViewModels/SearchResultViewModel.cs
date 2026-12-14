@@ -1,24 +1,29 @@
 using System.Collections.ObjectModel;
-using Cirrus.Commanding;
+using Cirrus.Application.Models;
+using Cirrus.Application.Primitives;
+using Cirrus.Application.Sessions;
+using Cirrus.Application.Snapshots;
+using Cirrus.Extensions;
 using Cirrus.LiveModels;
-using Cirrus.Models.Business.Playback;
-using Cirrus.Models.Business.Track;
-using Cirrus.Models.Network.Album;
-using Cirrus.Models.Network.Artist;
-using Cirrus.Models.Network.Playlist;
-using Cirrus.Models.Network.Response.Search;
-using Cirrus.Models.Network.Response.Search.GeneralSearchModules;
-using Cirrus.Models.Shared.Search;
-using Cirrus.Models.Shared.User;
-using Cirrus.Network;
 using Cirrus.Primitives;
+using Cirrus.Views;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using WinRT;
 
 namespace Cirrus.ViewModels;
 
+/// <summary>
+/// Search results page for a keyword, backed by <see cref="SearchResultSession"/>.
+/// </summary>
+/// <remarks>
+/// The session loads the top results with the page; each category loads its first page the first time it is shown,
+/// and the next pages on demand. The page has two track lists, the top tracks and the tracks category,
+/// each with its own <see cref="ITrackListSession"/>.
+/// </remarks>
 [GeneratedBindableCustomProperty([
     nameof(DisplayCardWidth),
     nameof(CircleDisplayCardWidth),
@@ -26,11 +31,55 @@ namespace Cirrus.ViewModels;
     nameof(TrackItemWidth),
     nameof(SwitchToCategoryCommand)
 ], [])]
-public partial class SearchResultViewModel : ViewModel<string>
+public sealed partial class SearchResultViewModel : SessionViewModel<string, SearchResultSession, SearchResultSnapshot>
 {
-    [ObservableProperty] public partial int SelectedCategory { get; set; } = 0;
+    public const int TopResultsCategory = 0;
+    public const int ArtistsCategory = 1;
+    public const int AlbumsCategory = 2;
+    public const int TracksCategory = 3;
+    public const int PlaylistsCategory = 4;
+    public const int UsersCategory = 5;
 
-    public ObservableCollection<object> DisplayItems { get; } = new();
+    private SearchResultSnapshot? _topResultsSource;
+
+    public SearchResultViewModel()
+    {
+        TopTrackList = new DelegateTrackList(
+            () => Snapshot is { TopTracks: [var first, ..] } && Session.PlayTopTrack(first.TrackId),
+            trackId => Session.PlayTopTrack(trackId),
+            (trackId, cancellationToken) => Session.PlayTopTrackNextAsync(trackId, cancellationToken),
+            (trackId, cancellationToken) => Session.PlayTopTrackLastAsync(trackId, cancellationToken)
+        );
+        TrackList = new DelegateTrackList(
+            () => Snapshot is { Tracks: [var first, ..] } && Session.PlayTrack(first.TrackId),
+            trackId => Session.PlayTrack(trackId),
+            (trackId, cancellationToken) => Session.PlayTrackNextAsync(trackId, cancellationToken),
+            (trackId, cancellationToken) => Session.PlayTrackLastAsync(trackId, cancellationToken)
+        );
+    }
+
+    public override string ViewIdentifier => $"SearchResult{Parameter}";
+
+    public override bool HasContent => TopSections.Count > 0 || Artists.Count > 0 || Albums.Count > 0 ||
+                                       Tracks.Count > 0 || Playlists.Count > 0 || Users.Count > 0;
+
+    /// <summary>
+    /// The top results' tracks, for the top tracks section's commands.
+    /// </summary>
+    public ITrackListSession TopTrackList { get; }
+
+    /// <summary>
+    /// The tracks category, for its commands.
+    /// </summary>
+    public ITrackListSession TrackList { get; }
+
+    /// <summary>
+    /// The category shown: one of the <c>…Category</c> constants.
+    /// </summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(DisplayCardWidth))]
+    [NotifyPropertyChangedFor(nameof(CurrentItems))]
+    public partial int SelectedCategory { get; set; } = TopResultsCategory;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DisplayCardWidth))]
@@ -46,10 +95,8 @@ public partial class SearchResultViewModel : ViewModel<string>
             var width = Math.Floor(ViewWidth - 32d);
             return SelectedCategory switch
             {
-                1 => width / Math.Ceiling(width / 160d),
-                2 => width / Math.Ceiling(width / 240d),
-                4 => width / Math.Ceiling(width / 240d),
-                5 => width / Math.Ceiling(width / 160d),
+                ArtistsCategory or UsersCategory => width / Math.Ceiling(width / 160d),
+                AlbumsCategory or PlaylistsCategory => width / Math.Ceiling(width / 240d),
                 _ => 0
             };
         }
@@ -82,337 +129,212 @@ public partial class SearchResultViewModel : ViewModel<string>
         }
     }
 
-    [ObservableProperty] public partial bool CanLoadMore { get; set; }
+    /// <summary>
+    /// The top results' sections, in the server's order.
+    /// </summary>
+    public ObservableCollection<SearchTopSection> TopSections { get; } = [];
 
-    [ObservableProperty]
-    public partial ShowTrackContextFlyoutCommand? TopTracksShowTrackContextFlyoutCommand { get; set; }
+    public ObservableCollection<ArtistReference> Artists { get; } = [];
 
-    [ObservableProperty]
-    public partial ShowTrackContextFlyoutCommand? FullTracksShowTrackContextFlyoutCommand { get; set; }
+    public ObservableCollection<AlbumReference> Albums { get; } = [];
 
-    [ObservableProperty] public partial PlayFromListCommand? TopTracksPlayFromListCommand { get; set; }
-    [ObservableProperty] public partial PlayFromListCommand? FullTracksPlayFromListCommand { get; set; }
+    public ObservableCollection<TrackRow> Tracks { get; } = [];
 
-    private bool _isLoading;
+    public ObservableCollection<PlaylistReference> Playlists { get; } = [];
 
-    private bool _moreArtists = true,
-        _moreAlbums = true,
-        _moreTracks = true,
-        _morePlaylists = true,
-        _moreProfiles = true;
+    public ObservableCollection<UserReference> Users { get; } = [];
 
-    private readonly List<SearchModuleBase> _topResultsModules = [];
-    private readonly List<ArtistDetail> _artistResults = [];
-    private readonly List<AlbumDetail> _albumResults = [];
-    private readonly List<OnlineTrack> _trackResults = [];
-    private readonly List<PlaylistDetail> _playlistResults = [];
-    private readonly List<UserProfile> _userResults = [];
-
-    public override string ViewIdentifier => $"SearchResult{Parameter}";
-
-    public override async Task LoadDataAsync()
+    /// <summary>
+    /// The collection of the category shown.
+    /// </summary>
+    public object CurrentItems => SelectedCategory switch
     {
-        DisplayItems.Clear();
-        _topResultsModules.Clear();
-        _artistResults.Clear();
-        _albumResults.Clear();
-        _trackResults.Clear();
-        _playlistResults.Clear();
-        _userResults.Clear();
-        _moreArtists = true;
-        _moreAlbums = true;
-        _moreTracks = true;
-        _morePlaylists = true;
-        _moreProfiles = true;
+        ArtistsCategory => Artists,
+        AlbumsCategory => Albums,
+        TracksCategory => Tracks,
+        PlaylistsCategory => Playlists,
+        UsersCategory => Users,
+        _ => TopSections
+    };
 
-        if (SelectedCategory == 0)
-        {
-            await SwitchToCategory(0);
-        }
-        else
-        {
-            SelectedCategory = 0;
-        }
-    }
+    /// <summary>
+    /// Whether the category shown has another page to load.
+    /// </summary>
+    [ObservableProperty] public partial bool CanLoadMore { get; private set; }
 
-    private async Task LoadTopResults()
-    {
-        if (_isLoading) return;
-        var prevLoading = IsLoading;
-        _isLoading = true;
-        IsLoading = true;
-        try
-        {
-            var response = await Client.Search.SearchAsync(Parameter ?? string.Empty, SearchTarget.General);
-            if (response is not GeneralSearchApiResponse topResults) return;
-            foreach (var module in topResults.Modules)
-            {
-                if (module is TrackSearchResultModule trackModule)
-                {
-                    var tracks = trackModule.Tracks.Select(static t => t.ToBusinessModel()).ToList();
-                    TopTracksModule localModel = new()
-                    {
-                        Tracks = tracks
-                    };
-                    _topResultsModules.Add(localModel);
-                    DisplayItems.Add(localModel);
-                    var trackContext = tracks.OfType<IAudioTrack<ulong>>().ToList();
-                    TopTracksPlayFromListCommand?.Tracks = trackContext;
-                    TopTracksShowTrackContextFlyoutCommand?.ContextList = trackContext;
-                }
-                else
-                {
-                    _topResultsModules.Add(module);
-                    DisplayItems.Add(module);
-                }
-            }
-
-            CanLoadMore = false;
-        }
-        finally
-        {
-            _isLoading = false;
-            IsLoading = prevLoading;
-        }
-    }
-
-    private async Task LoadArtistResults()
-    {
-        if (_isLoading || !_moreArtists) return;
-        var prevLoading = IsLoading;
-        _isLoading = true;
-        IsLoading = true;
-        try
-        {
-            var response =
-                await Client.Search.SearchAsync(Parameter ?? string.Empty, SearchTarget.Artist, _artistResults.Count);
-            if (response is not ArtistSearchApiResponse artistResults) return;
-            foreach (var artist in artistResults.Artists)
-            {
-                _artistResults.Add(artist);
-                DisplayItems.Add(artist);
-            }
-
-            CanLoadMore = _moreArtists = _artistResults.Count < artistResults.TotalCount;
-        }
-        finally
-        {
-            _isLoading = false;
-            IsLoading = prevLoading;
-        }
-    }
-
-    private async Task LoadAlbumResults()
-    {
-        if (_isLoading || !_moreAlbums) return;
-        var prevLoading = IsLoading;
-        _isLoading = true;
-        IsLoading = true;
-        try
-        {
-            var response =
-                await Client.Search.SearchAsync(Parameter ?? string.Empty, SearchTarget.Album, _albumResults.Count);
-            if (response is not AlbumSearchApiResponse albumResults) return;
-            foreach (var album in albumResults.Albums)
-            {
-                _albumResults.Add(album);
-                DisplayItems.Add(album);
-            }
-
-            CanLoadMore = _moreAlbums = _albumResults.Count < albumResults.TotalCount;
-        }
-        finally
-        {
-            _isLoading = false;
-            IsLoading = prevLoading;
-        }
-    }
-
-    private async Task LoadTrackResults()
-    {
-        if (_isLoading || !_moreTracks) return;
-        var prevLoading = IsLoading;
-        _isLoading = true;
-        IsLoading = true;
-        try
-        {
-            var response =
-                await Client.Search.SearchAsync(Parameter ?? string.Empty, SearchTarget.Track, _trackResults.Count);
-            if (response is not TrackSearchApiResponse trackResults) return;
-            foreach (var track in trackResults.Tracks)
-            {
-                var localTrack = track.ToBusinessModel();
-                _trackResults.Add(localTrack);
-                DisplayItems.Add(localTrack);
-            }
-
-            CanLoadMore = _moreTracks = _trackResults.Count < trackResults.TotalCount;
-            var context = _trackResults.OfType<IAudioTrack<ulong>>().ToList();
-            FullTracksPlayFromListCommand?.Tracks = context;
-            FullTracksShowTrackContextFlyoutCommand?.ContextList = context;
-        }
-        finally
-        {
-            _isLoading = false;
-            IsLoading = prevLoading;
-        }
-    }
-
-    private async Task LoadPlaylistResults()
-    {
-        if (_isLoading || !_morePlaylists) return;
-        var prevLoading = IsLoading;
-        _isLoading = true;
-        IsLoading = true;
-        try
-        {
-            var response =
-                await Client.Search.SearchAsync(Parameter ?? string.Empty, SearchTarget.Playlist, _trackResults.Count);
-            if (response is not PlaylistSearchApiResponse playlistResults) return;
-            foreach (var playlist in playlistResults.Playlists)
-            {
-                _playlistResults.Add(playlist);
-                DisplayItems.Add(playlist);
-            }
-
-            CanLoadMore = _morePlaylists = _playlistResults.Count < playlistResults.TotalCount;
-        }
-        finally
-        {
-            _isLoading = false;
-            IsLoading = prevLoading;
-        }
-    }
-
-    private async Task LoadUserResults()
-    {
-        if (_isLoading || !_morePlaylists) return;
-        var prevLoading = IsLoading;
-        _isLoading = true;
-        IsLoading = true;
-        try
-        {
-            var response =
-                await Client.Search.SearchAsync(Parameter ?? string.Empty, SearchTarget.User, _userResults.Count);
-            if (response is not UserSearchApiResponse userResults) return;
-            foreach (var user in userResults.Users)
-            {
-                _userResults.Add(user);
-                DisplayItems.Add(user);
-            }
-
-            CanLoadMore = _moreProfiles = _userResults.Count < userResults.TotalCount;
-        }
-        finally
-        {
-            _isLoading = false;
-            IsLoading = prevLoading;
-        }
-    }
+    /// <summary>
+    /// Whether the category shown has loaded and found nothing.
+    /// </summary>
+    [ObservableProperty] public partial bool IsStateVisible { get; private set; }
 
     public RelayCommand<string> SwitchToCategoryCommand => field ??= new(s => SelectedCategory = s switch
     {
-        "Artist" => 1,
-        "Album" => 2,
-        "Track" => 3,
-        "Playlist" => 4,
-        "User" => 5,
-        _ => 0
+        "Artist" => ArtistsCategory,
+        "Album" => AlbumsCategory,
+        "Track" => TracksCategory,
+        "Playlist" => PlaylistsCategory,
+        "User" => UsersCategory,
+        _ => TopResultsCategory
     });
 
-    private async Task SwitchToCategory(int c)
+    protected override SearchResultSession CreateSession(string parameter) =>
+        SearchResultSession.Create(parameter ?? string.Empty);
+
+    protected override void ApplySnapshot(SearchResultSnapshot snapshot)
     {
-        DisplayItems.Clear();
-        CanLoadMore = false;
-        switch (c)
+        // Every category page republishes the top results as new arrays: rebuild the sections only when they change.
+        if (_topResultsSource is null || !HaveSameTopResults(_topResultsSource, snapshot))
         {
-            case 0:
-                _topResultsModules.ForEach(DisplayItems.Add);
-                if (_topResultsModules.Count == 0) await LoadTopResults();
-                CanLoadMore = false;
-                return;
-            case 1:
-                _artistResults.ForEach(DisplayItems.Add);
-                if (_artistResults.Count == 0 && _moreArtists) await LoadArtistResults();
-                CanLoadMore = _moreArtists;
-                return;
-            case 2:
-                _albumResults.ForEach(DisplayItems.Add);
-                if (_albumResults.Count == 0 && _moreAlbums) await LoadAlbumResults();
-                CanLoadMore = _moreAlbums;
-                return;
-            case 3:
-                _trackResults.ForEach(DisplayItems.Add);
-                if (_trackResults.Count == 0 && _moreTracks) await LoadTrackResults();
-                CanLoadMore = _moreTracks;
-                return;
-            case 4:
-                _playlistResults.ForEach(DisplayItems.Add);
-                if (_playlistResults.Count == 0 && _morePlaylists) await LoadPlaylistResults();
-                CanLoadMore = _morePlaylists;
-                return;
-            case 5:
-                _userResults.ForEach(DisplayItems.Add);
-                if (_userResults.Count == 0 && _moreProfiles) await LoadUserResults();
-                CanLoadMore = _moreProfiles;
-                return;
+            TopSections.SyncWith(BuildTopSections(snapshot).ToArray());
         }
+        _topResultsSource = snapshot;
+
+        Artists.SyncWith(snapshot.Artists);
+        Albums.SyncWith(snapshot.Albums);
+        Tracks.SyncWith(
+            snapshot.Tracks.Select(static t => new TrackRow(t)).ToArray(),
+            TrackRow.DisplayComparer
+        );
+        Playlists.SyncWith(snapshot.Playlists);
+        Users.SyncWith(snapshot.Users);
+        UpdateCategoryState();
     }
 
-    async partial void OnSelectedCategoryChanged(int value)
+    partial void OnSelectedCategoryChanged(int value)
     {
-        await SwitchToCategory(value);
-    }
-
-    partial void OnTopTracksPlayFromListCommandChanged(PlayFromListCommand? value)
-    {
-        if (value is null) return;
-        if (_topResultsModules.OfType<TopTracksModule>().SingleOrDefault() is not
-            { Tracks: { Count: > 0 } tracks }) return;
-        value.Tracks = tracks.OfType<IAudioTrack<ulong>>().ToList();
-    }
-
-    partial void OnTopTracksShowTrackContextFlyoutCommandChanged(ShowTrackContextFlyoutCommand? value)
-    {
-        if (value is null) return;
-        if (_topResultsModules.OfType<TopTracksModule>().SingleOrDefault() is not
-            { Tracks: { Count: > 0 } tracks }) return;
-        value.ContextList = tracks.OfType<IAudioTrack<ulong>>().ToList();
-    }
-
-    partial void OnFullTracksPlayFromListCommandChanged(PlayFromListCommand? value)
-    {
-        value?.Tracks = _trackResults.OfType<IAudioTrack<ulong>>().ToList();
-    }
-
-    partial void OnFullTracksShowTrackContextFlyoutCommandChanged(ShowTrackContextFlyoutCommand? value)
-    {
-        value?.ContextList = _trackResults.OfType<IAudioTrack<ulong>>().ToList();
+        UpdateCategoryState();
+        _ = EnsureCategoryLoadedAsync(value);
     }
 
     [RelayCommand]
     private void OnSizeChanged(SizeChangedEventArgs args) => ViewWidth = args.NewSize.Width;
 
+    /// <summary>
+    /// Loads the next page of the category shown.
+    /// </summary>
     [RelayCommand]
-    private async Task LoadMore()
+    private async Task LoadMoreAsync()
     {
-        switch (SelectedCategory)
+        try
         {
-            case 1:
-                await LoadArtistResults();
-                return;
-            case 2:
-                await LoadAlbumResults();
-                return;
-            case 3:
-                await LoadTrackResults();
-                return;
-            case 4:
-                await LoadPlaylistResults();
-                return;
-            case 5:
-                await LoadUserResults();
-                return;
+            switch (SelectedCategory)
+            {
+                case ArtistsCategory:
+                    await Session.LoadMoreArtistsAsync();
+                    break;
+                case AlbumsCategory:
+                    await Session.LoadMoreAlbumsAsync();
+                    break;
+                case TracksCategory:
+                    await Session.LoadMoreTracksAsync();
+                    break;
+                case PlaylistsCategory:
+                    await Session.LoadMorePlaylistsAsync();
+                    break;
+                case UsersCategory:
+                    await Session.LoadMoreUsersAsync();
+                    break;
+            }
         }
+        catch (Exception)
+        {
+            ShowLoadFailedNotification();
+        }
+    }
+
+    /// <summary>
+    /// Loads the first page of <paramref name="category"/> unless it is already loaded or loading.
+    /// The top results load with the page.
+    /// </summary>
+    private async Task EnsureCategoryLoadedAsync(int category)
+    {
+        try
+        {
+            switch (category)
+            {
+                case ArtistsCategory:
+                    await Session.EnsureArtistsLoadedAsync();
+                    break;
+                case AlbumsCategory:
+                    await Session.EnsureAlbumsLoadedAsync();
+                    break;
+                case TracksCategory:
+                    await Session.EnsureTracksLoadedAsync();
+                    break;
+                case PlaylistsCategory:
+                    await Session.EnsurePlaylistsLoadedAsync();
+                    break;
+                case UsersCategory:
+                    await Session.EnsureUsersLoadedAsync();
+                    break;
+            }
+        }
+        catch (Exception)
+        {
+            ShowLoadFailedNotification();
+        }
+    }
+
+    private void UpdateCategoryState()
+    {
+        if (Snapshot is not { } snapshot) return;
+
+        var (hasItems, hasMore, isLoading) = SelectedCategory switch
+        {
+            ArtistsCategory => (snapshot.Artists.Length > 0, snapshot.HasMoreArtists, snapshot.IsLoadingArtists),
+            AlbumsCategory => (snapshot.Albums.Length > 0, snapshot.HasMoreAlbums, snapshot.IsLoadingAlbums),
+            TracksCategory => (snapshot.Tracks.Length > 0, snapshot.HasMoreTracks, snapshot.IsLoadingTracks),
+            PlaylistsCategory => (snapshot.Playlists.Length > 0, snapshot.HasMorePlaylists, snapshot.IsLoadingPlaylists),
+            UsersCategory => (snapshot.Users.Length > 0, snapshot.HasMoreUsers, snapshot.IsLoadingUsers),
+            _ => (snapshot.TopSectionOrder.Length > 0, false, snapshot.IsLoadingTopResults)
+        };
+
+        // Before a category's first page arrives it reports more to load: the page's progress bar covers that.
+        CanLoadMore = hasItems && hasMore;
+        // A failed load is reported by a dialog or a notification, not as "no results".
+        IsStateVisible = !hasItems && !hasMore && !isLoading && !snapshot.IsLoading && snapshot.ErrorMessage is null;
+    }
+
+    private static IEnumerable<SearchTopSection> BuildTopSections(SearchResultSnapshot snapshot)
+    {
+        foreach (var kind in snapshot.TopSectionOrder)
+        {
+            SearchTopSection? section = kind switch
+            {
+                SearchTopSectionKind.Artists when snapshot.TopArtists.Length > 0 =>
+                    new SearchTopArtistsSection(snapshot.TopArtists),
+                SearchTopSectionKind.Albums when snapshot.TopAlbums.Length > 0 =>
+                    new SearchTopAlbumsSection(snapshot.TopAlbums),
+                SearchTopSectionKind.Tracks when snapshot.TopTracks.Length > 0 =>
+                    new SearchTopTracksSection(snapshot.TopTracks),
+                SearchTopSectionKind.Playlists when snapshot.TopPlaylists.Length > 0 =>
+                    new SearchTopPlaylistsSection(snapshot.TopPlaylists),
+                SearchTopSectionKind.Users when snapshot.TopUsers.Length > 0 =>
+                    new SearchTopUsersSection(snapshot.TopUsers),
+                SearchTopSectionKind.SimilarQueries when snapshot.SimilarQueries.Length > 0 =>
+                    new SearchSimilarQueriesSection(snapshot.SimilarQueries),
+                _ => null
+            };
+            if (section is not null) yield return section;
+        }
+    }
+
+    private static bool HaveSameTopResults(SearchResultSnapshot current, SearchResultSnapshot next) =>
+        current.TopSectionOrder.SequenceEqual(next.TopSectionOrder) &&
+        current.TopArtists.Select(static a => a.ArtistId).SequenceEqual(next.TopArtists.Select(static a => a.ArtistId)) &&
+        current.TopAlbums.Select(static a => a.AlbumId).SequenceEqual(next.TopAlbums.Select(static a => a.AlbumId)) &&
+        current.TopTracks.Select(static t => t.TrackId).SequenceEqual(next.TopTracks.Select(static t => t.TrackId)) &&
+        current.TopPlaylists.Select(static p => p.PlaylistId).SequenceEqual(next.TopPlaylists.Select(static p => p.PlaylistId)) &&
+        current.TopUsers.Select(static u => u.UserId).SequenceEqual(next.TopUsers.Select(static u => u.UserId)) &&
+        current.SimilarQueries.SequenceEqual(next.SimilarQueries);
+
+    private void ShowLoadFailedNotification()
+    {
+        if (Recycled) return;
+        MainWindow.Current?.ShowNotification(
+            "Notifications/SearchLoadFailed".GetLocalized() ?? "{InvalidResource}",
+            3000,
+            InfoBarSeverity.Error
+        );
     }
 }

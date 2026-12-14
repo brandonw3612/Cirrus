@@ -1,10 +1,5 @@
-﻿using Cirrus.LiveModels;
-using Cirrus.Models.Business.Track;
-using Cirrus.Models.Network.Album;
-using Cirrus.Models.Network.Artist;
-using Cirrus.Models.Network.Playlist;
-using Cirrus.Models.Network.Response.Search.GeneralSearchModules;
-using Cirrus.Models.Shared.User;
+﻿using Cirrus.Application.Models;
+using Cirrus.LiveModels;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -26,17 +21,17 @@ public sealed partial class SearchResultItemTemplateSelector : DataTemplateSelec
 
     protected override DataTemplate SelectTemplateCore(object item, DependencyObject container) => item switch
     {
-        ArtistSearchResultModule => TopArtistModuleTemplate,
-        AlbumSearchResultModule => TopAlbumModuleTemplate,
-        TopTracksModule => TopTrackModuleTemplate,
-        PlaylistSearchResultModule => TopPlaylistModuleTemplate,
-        UserSearchResultModule => TopUserModuleTemplate,
-        SimilarQuerySuggestionsModule => QuerySuggestionsModuleTemplate,
-        ArtistDetail => ArtistTemplate,
-        AlbumDetail => AlbumTemplate,
-        OnlineTrack => TrackTemplate,
-        PlaylistDetail => PlaylistTemplate,
-        UserProfile => UserTemplate,
+        SearchTopArtistsSection => TopArtistModuleTemplate,
+        SearchTopAlbumsSection => TopAlbumModuleTemplate,
+        SearchTopTracksSection => TopTrackModuleTemplate,
+        SearchTopPlaylistsSection => TopPlaylistModuleTemplate,
+        SearchTopUsersSection => TopUserModuleTemplate,
+        SearchSimilarQueriesSection => QuerySuggestionsModuleTemplate,
+        ArtistReference => ArtistTemplate,
+        AlbumReference => AlbumTemplate,
+        TrackRow => TrackTemplate,
+        PlaylistReference => PlaylistTemplate,
+        UserReference => UserTemplate,
         _ => null
     } ?? base.SelectTemplateCore(item, container);
 }

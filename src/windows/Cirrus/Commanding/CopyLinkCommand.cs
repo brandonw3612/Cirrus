@@ -41,6 +41,7 @@ public sealed partial class CopyLinkCommand : CommandWrapper
         ITrack track => $"https://music.163.com/song?id={track.TrackId}",
         IAlbum album => $"https://music.163.com/album?id={album.AlbumId}",
         IArtist artist => $"https://music.163.com/artist?id={artist.ArtistId}",
+        IUser user => $"https://music.163.com/user?id={user.UserId}",
         _ => "https://music.163.com"
     };
 }

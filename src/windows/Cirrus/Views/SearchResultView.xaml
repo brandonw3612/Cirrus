@@ -7,37 +7,28 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:animations="using:CommunityToolkit.WinUI.Animations"
+    xmlns:appModels="using:Cirrus.Application.Models"
     xmlns:behaviors="using:Cirrus.Behaviors"
     xmlns:commanding="using:Cirrus.Commanding"
     xmlns:communityControls="using:CommunityToolkit.WinUI.Controls"
     xmlns:controls="using:Cirrus.Controls"
     xmlns:ctk="using:CommunityToolkit.WinUI"
-    xmlns:gsm="using:Cirrus.Models.Network.Response.Search.GeneralSearchModules"
     xmlns:interactivity="using:Microsoft.Xaml.Interactivity"
     xmlns:layout="using:Cirrus.Layout"
     xmlns:liveModels="using:Cirrus.LiveModels"
-    xmlns:mAlbum="using:Cirrus.Models.Network.Album"
-    xmlns:mArtist="using:Cirrus.Models.Network.Artist"
-    xmlns:mPlaylist="using:Cirrus.Models.Network.Playlist"
-    xmlns:mTrack="using:Cirrus.Models.Business.Track"
-    xmlns:mUser="using:Cirrus.Models.Shared.User"
     xmlns:system="using:System"
     xmlns:themes="using:Cirrus.Themes"
     mc:Ignorable="d">
     <Page.Resources>
         <ResourceDictionary>
-            <commanding:ShowTrackContextFlyoutCommand x:Name="TopTracksShowContextFlyoutCommand"
-                                                      x:Key="TopTracksShowContextFlyoutCommand" />
-            <commanding:ShowTrackContextFlyoutCommand x:Name="FullTracksShowContextFlyoutCommand"
-                                                      x:Key="FullTracksShowContextFlyoutCommand" />
-            <commanding:PlayFromListCommand x:Name="TopTracksPlayFromListCommand"
-                                            x:Key="TopTracksPlayFromListCommand" />
-            <commanding:PlayFromListCommand x:Name="FullTracksPlayFromListCommand"
-                                            x:Key="FullTracksPlayFromListCommand" />
-            <DataTemplate x:Key="TopArtistModuleTemplate" x:DataType="gsm:ArtistSearchResultModule">
+            <commanding:ShowTrackContextFlyoutCommand x:Key="TopTracksShowContextFlyoutCommand" />
+            <commanding:ShowTrackContextFlyoutCommand x:Key="FullTracksShowContextFlyoutCommand" />
+            <commanding:PlayFromTrackListCommand x:Key="TopTracksPlayFromTrackListCommand" />
+            <commanding:PlayFromTrackListCommand x:Key="FullTracksPlayFromTrackListCommand" />
+            <DataTemplate x:Key="TopArtistModuleTemplate" x:DataType="liveModels:SearchTopArtistsSection">
                 <GridView ItemsSource="{x:Bind Artists}" Padding="0">
                     <GridView.ItemTemplate>
-                        <DataTemplate x:DataType="mArtist:ArtistDetail">
+                        <DataTemplate x:DataType="appModels:ArtistReference">
                             <controls:NavigatiableDisplayCard Style="{StaticResource CircleNavigationDisplayCardStyle}"
                                                               CornerRadius="80"
                                                               Image="{x:Bind AvatarImageUrl, Converter={StaticResource NeteaseImageResizeConverter}, ConverterParameter=320}"
@@ -79,12 +70,12 @@
                     </GridView.Header>
                 </GridView>
             </DataTemplate>
-            <DataTemplate x:Key="TopAlbumModuleTemplate" x:DataType="gsm:AlbumSearchResultModule">
+            <DataTemplate x:Key="TopAlbumModuleTemplate" x:DataType="liveModels:SearchTopAlbumsSection">
                 <GridView ItemsSource="{x:Bind Albums}">
                     <GridView.ItemTemplate>
-                        <DataTemplate x:DataType="mAlbum:AlbumDetail">
+                        <DataTemplate x:DataType="appModels:AlbumReference">
                             <controls:NavigatiableDisplayCard Title="{x:Bind Title}"
-                                                              Subtitle="{x:Bind Artists, Converter={StaticResource MultipleEntityNamesConverter}}"
+                                                              Subtitle="{x:Bind DisplayArtist}"
                                                               Image="{x:Bind ArtworkImageUrl, Converter={StaticResource NeteaseImageResizeConverter}, ConverterParameter=480}"
                                                               DataContext="{Binding Mode=OneWay}" />
                         </DataTemplate>
@@ -123,7 +114,7 @@
                     </GridView.Header>
                 </GridView>
             </DataTemplate>
-            <DataTemplate x:Key="TopTrackModuleTemplate" x:DataType="liveModels:TopTracksModule">
+            <DataTemplate x:Key="TopTrackModuleTemplate" x:DataType="liveModels:SearchTopTracksSection">
                 <StackPanel>
                     <layout:Row Margin="8">
                         <TextBlock x:Uid="Views/SearchResultView/TopResults/TracksHeader"
@@ -141,11 +132,11 @@
                               SelectionMode="None" Padding="-4 0" Margin="8 0"
                               ItemsSource="{x:Bind Tracks}">
                         <ListView.ItemTemplate>
-                            <DataTemplate x:DataType="mTrack:OnlineTrack">
+                            <DataTemplate x:DataType="appModels:TrackItem">
                                 <controls:TrackListItem Style="{StaticResource LatestTrackListItemStyle}"
                                                         Margin="4"
                                                         DataContext="{Binding}"
-                                                        PlayFromListCommand="{StaticResource TopTracksPlayFromListCommand}"
+                                                        PlayFromListCommand="{StaticResource TopTracksPlayFromTrackListCommand}"
                                                         ShowContextFlyoutCommand="{StaticResource TopTracksShowContextFlyoutCommand}" />
                             </DataTemplate>
                         </ListView.ItemTemplate>
@@ -158,12 +149,12 @@
                     </ListView>
                 </StackPanel>
             </DataTemplate>
-            <DataTemplate x:Key="TopPlaylistModuleTemplate" x:DataType="gsm:PlaylistSearchResultModule">
+            <DataTemplate x:Key="TopPlaylistModuleTemplate" x:DataType="liveModels:SearchTopPlaylistsSection">
                 <GridView ItemsSource="{x:Bind Playlists}">
                     <GridView.ItemTemplate>
-                        <DataTemplate x:DataType="mPlaylist:PlaylistDetail">
+                        <DataTemplate x:DataType="appModels:PlaylistReference">
                             <controls:NavigatiableDisplayCard Title="{x:Bind Title}"
-                                                              Subtitle="{x:Bind Creator.Nickname}"
+                                                              Subtitle="{x:Bind CreatorNickname}"
                                                               Image="{x:Bind CoverImageUrl, Converter={StaticResource NeteaseImageResizeConverter}, ConverterParameter=480}"
                                                               DataContext="{Binding Mode=OneWay}" />
                         </DataTemplate>
@@ -202,10 +193,10 @@
                     </GridView.Header>
                 </GridView>
             </DataTemplate>
-            <DataTemplate x:Key="TopUserModuleTemplate" x:DataType="gsm:UserSearchResultModule">
+            <DataTemplate x:Key="TopUserModuleTemplate" x:DataType="liveModels:SearchTopUsersSection">
                 <GridView ItemsSource="{x:Bind Users}" Padding="0">
                     <GridView.ItemTemplate>
-                        <DataTemplate x:DataType="mUser:UserProfile">
+                        <DataTemplate x:DataType="appModels:UserReference">
                             <controls:NavigatiableDisplayCard Style="{StaticResource CircleNavigationDisplayCardStyle}"
                                                               CornerRadius="80"
                                                               Image="{x:Bind AvatarImageUrl, Converter={StaticResource NeteaseImageResizeConverter}, ConverterParameter=320}"
@@ -247,7 +238,7 @@
                     </GridView.Header>
                 </GridView>
             </DataTemplate>
-            <DataTemplate x:Key="QuerySuggestionsModuleTemplate" x:DataType="gsm:SimilarQuerySuggestionsModule">
+            <DataTemplate x:Key="QuerySuggestionsModuleTemplate" x:DataType="liveModels:SearchSimilarQueriesSection">
                 <StackPanel>
                     <TextBlock x:Uid="Views/SearchResultView/TopResults/QuerySuggestionsHeader"
                                FontSize="20" FontWeight="SemiBold"
@@ -271,32 +262,32 @@
                     </ItemsRepeater>
                 </StackPanel>
             </DataTemplate>
-            <DataTemplate x:Key="ArtistTemplate" x:DataType="mArtist:ArtistDetail">
+            <DataTemplate x:Key="ArtistTemplate" x:DataType="appModels:ArtistReference">
                 <controls:NavigatiableDisplayCard Style="{StaticResource CircleNavigationDisplayCardStyle}"
                                                   CornerRadius="80"
                                                   Image="{x:Bind AvatarImageUrl, Converter={StaticResource NeteaseImageResizeConverter}, ConverterParameter=320}"
                                                   Title="{x:Bind Name}"
                                                   DataContext="{Binding Mode=OneWay}" />
             </DataTemplate>
-            <DataTemplate x:Key="AlbumTemplate" x:DataType="mAlbum:AlbumDetail">
+            <DataTemplate x:Key="AlbumTemplate" x:DataType="appModels:AlbumReference">
                 <controls:NavigatiableDisplayCard Title="{x:Bind Title}"
-                                                  Subtitle="{x:Bind Artists, Converter={StaticResource MultipleEntityNamesConverter}}"
+                                                  Subtitle="{x:Bind DisplayArtist}"
                                                   Image="{x:Bind ArtworkImageUrl, Converter={StaticResource NeteaseImageResizeConverter}, ConverterParameter=480}"
                                                   DataContext="{Binding Mode=OneWay}" />
             </DataTemplate>
-            <DataTemplate x:Key="TrackTemplate" x:DataType="mTrack:OnlineTrack">
+            <DataTemplate x:Key="TrackTemplate" x:DataType="liveModels:TrackRow">
                 <controls:TrackListItem Style="{StaticResource TrackSearchResultListItemStyle}"
-                                        DataContext="{Binding}"
-                                        PlayFromListCommand="{StaticResource FullTracksPlayFromListCommand}"
+                                        DataContext="{x:Bind Track}"
+                                        PlayFromListCommand="{StaticResource FullTracksPlayFromTrackListCommand}"
                                         ShowContextFlyoutCommand="{StaticResource FullTracksShowContextFlyoutCommand}" />
             </DataTemplate>
-            <DataTemplate x:Key="PlaylistTemplate" x:DataType="mPlaylist:PlaylistDetail">
+            <DataTemplate x:Key="PlaylistTemplate" x:DataType="appModels:PlaylistReference">
                 <controls:NavigatiableDisplayCard Title="{x:Bind Title}"
-                                                  Subtitle="{x:Bind Creator.Nickname}"
+                                                  Subtitle="{x:Bind CreatorNickname}"
                                                   Image="{x:Bind CoverImageUrl, Converter={StaticResource NeteaseImageResizeConverter}, ConverterParameter=480}"
                                                   DataContext="{Binding Mode=OneWay}" />
             </DataTemplate>
-            <DataTemplate x:Key="UserTemplate" x:DataType="mUser:UserProfile">
+            <DataTemplate x:Key="UserTemplate" x:DataType="appModels:UserReference">
                 <controls:NavigatiableDisplayCard Style="{StaticResource CircleNavigationDisplayCardStyle}"
                                                   CornerRadius="80"
                                                   Image="{x:Bind AvatarImageUrl, Converter={StaticResource NeteaseImageResizeConverter}, ConverterParameter=320}"
@@ -524,8 +515,20 @@
                 </communityControls:TokenItem>
             </communityControls:TokenView>
         </Grid>
+        <StackPanel Visibility="{x:Bind ViewModel.IsStateVisible, Mode=OneWay}"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                    MaxWidth="360" Spacing="8" Canvas.ZIndex="1">
+            <FontIcon Glyph="&#xE721;" FontSize="40"
+                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="0 0 0 8" />
+            <TextBlock x:Uid="Views/SearchResultView/States/NoResults/Title"
+                       Style="{ThemeResource SubtitleTextBlockStyle}"
+                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock x:Uid="Views/SearchResultView/States/NoResults/Description"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+        </StackPanel>
         <ListView x:Name="ResultListView"
-                  ItemsSource="{x:Bind ViewModel.DisplayItems}"
+                  ItemsSource="{x:Bind ViewModel.CurrentItems, Mode=OneWay}"
                   Padding="8 156 8 80"
                   SelectionMode="None">
             <ListView.ItemContainerStyle>

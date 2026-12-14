@@ -137,6 +137,10 @@
     <value>清空</value>
     <comment>清空历史记录按钮Content</comment>
   </data>
+  <data name="Views.SearchView.RemoveHistoryItem.Text" xml:space="preserve">
+    <value>删除</value>
+    <comment>搜索页 - 删除单条搜索历史</comment>
+  </data>
   <data name="Controls.SidebarView.SidebarButtons.Browse.Caption" xml:space="preserve">
     <value>发现</value>
     <comment>侧边栏导航按钮 - 发现 - Caption</comment>
@@ -970,6 +974,14 @@
   <data name="Views.SearchResultView.LoadMoreButton.Content" xml:space="preserve">
     <value>加载更多</value>
   </data>
+  <data name="Views.SearchResultView.States.NoResults.Title.Text" xml:space="preserve">
+    <value>没有找到结果</value>
+    <comment>搜索结果页 - 无结果 - 标题</comment>
+  </data>
+  <data name="Views.SearchResultView.States.NoResults.Description.Text" xml:space="preserve">
+    <value>换个关键词，或者看看其他分类。</value>
+    <comment>搜索结果页 - 无结果 - 说明</comment>
+  </data>
   <data name="Views.SearchResultView.ViewMoreButton.Content" xml:space="preserve">
     <value>查看更多</value>
   </data>
@@ -1233,5 +1245,9 @@
   <data name="Notifications.ChartLoadFailed" xml:space="preserve">
     <value>无法加载听歌排行。</value>
     <comment>通知 - 听歌排行加载失败</comment>
+  </data>
+  <data name="Notifications.SearchLoadFailed" xml:space="preserve">
+    <value>无法加载搜索结果。</value>
+    <comment>通知 - 搜索结果加载失败</comment>
   </data>
 </root>
