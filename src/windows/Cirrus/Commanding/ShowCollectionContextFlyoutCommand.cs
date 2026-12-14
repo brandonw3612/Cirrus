@@ -5,6 +5,7 @@ using Cirrus.Commanding.Primitives;
 using Cirrus.Extensions;
 using Cirrus.Generated.Attributes;
 using Cirrus.Models.Abstract;
+using Cirrus.Models.Abstract.Primitives;
 using Cirrus.Models.Business.Album;
 using Cirrus.Models.Business.Playlist;
 using Cirrus.Models.Network.Album;
@@ -42,7 +43,7 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
                     OnlineAlbum album => BuildAlbumMenuFlyout(album),
                     AlbumReference album => BuildAlbumMenuFlyout(album),
                     AlbumDetail album => BuildAlbumMenuFlyout(album),
-                    AlbumDetail2 album => BuildAlbumMenuFlyout(album),
+                    ArtistReference artist => BuildArtistMenuFlyout(artist),
                     _ => null
                 })?.ShowAt(sender, position);
             }
@@ -243,8 +244,10 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
     /// Menu for an album card on a session-backed page (an artist's discography). The reference carries neither the
     /// album's artists nor its subscription state, so the menu offers playback and sharing only.
     /// </summary>
-    private static MenuFlyout BuildAlbumMenuFlyout(AlbumReference album) =>
-        BuildBaseMenuFlyout().AddItems([
+    private static MenuFlyout BuildAlbumMenuFlyout(AlbumReference album)
+    {
+        var artists = album.Artists.Where(static artist => artist.ArtistId > 0).ToArray();
+        return BuildBaseMenuFlyout().AddItems([
             new MenuFlyoutItem
             {
                 Text = album.Title,
@@ -257,22 +260,76 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
                 Command = PlayCollectionCommand.Instance,
                 CommandParameter = album
             },
-            new MenuFlyoutSeparator(),
-            new MenuFlyoutItem
+            artists.Length > 0 ? new MenuFlyoutSeparator() : null,
+            artists.Length switch
             {
-                Text = "MenuFlyoutItems/Share/Text".GetLocalized() ?? "{InvalidResource}",
-                Icon = new FontIcon { Glyph = "\uE72D" },
-                Command = ShareCommand.Instance,
-                CommandParameter = album
+                0 => null,
+                1 => new MenuFlyoutItem
+                {
+                    Icon = BuildArtistIcon(),
+                    Text = artists[0].Name,
+                    Command = NavigateCommand.Instance,
+                    CommandParameter = artists[0]
+                },
+                _ => new MenuFlyoutSubItem
+                {
+                    Icon = BuildArtistIcon(),
+                    Text = "MenuFlyoutItems/Artists/Text".GetLocalized() ?? "{InvalidResource}",
+                }.AddItems(artists.Select(static artist => new MenuFlyoutItem
+                {
+                    Text = artist.Name,
+                    Command = NavigateCommand.Instance,
+                    CommandParameter = artist
+                }).OfType<MenuFlyoutItemBase?>().ToArray())
             },
+            new MenuFlyoutSeparator(),
+            .. BuildLinkItems(album)
+        ]);
+    }
+
+    private static MenuFlyout BuildArtistMenuFlyout(ArtistReference artist) =>
+        BuildBaseMenuFlyout().AddItems([
             new MenuFlyoutItem
             {
-                Text = "MenuFlyoutItems/CopyLink/Text".GetLocalized() ?? "{InvalidResource}",
-                Icon = new FontIcon { Glyph = "\uE71B" },
-                Command = CopyLinkCommand.Instance,
-                CommandParameter = album
-            }
+                Text = artist.Name,
+                IsEnabled = false
+            },
+            .. BuildLinkItems(artist)
         ]);
+
+    /// <summary>
+    /// Share, copy link and open in browser, for the new application-layer models.
+    /// </summary>
+    private static MenuFlyoutItemBase?[] BuildLinkItems(ISharable sharable) =>
+    [
+        new MenuFlyoutItem
+        {
+            Text = "MenuFlyoutItems/Share/Text".GetLocalized() ?? "{InvalidResource}",
+            Icon = new FontIcon { Glyph = "\uE72D" },
+            Command = ShareCommand.Instance,
+            CommandParameter = sharable
+        },
+        new MenuFlyoutItem
+        {
+            Text = "MenuFlyoutItems/CopyLink/Text".GetLocalized() ?? "{InvalidResource}",
+            Icon = new FontIcon { Glyph = "\uE71B" },
+            Command = CopyLinkCommand.Instance,
+            CommandParameter = sharable
+        },
+        new MenuFlyoutItem
+        {
+            Text = "MenuFlyoutItems/OpenInBrowser/Text".GetLocalized() ?? "{InvalidResource}",
+            Icon = new FontIcon { Glyph = "\uE774" },
+            Command = OpenInBrowserCommand.Instance,
+            CommandParameter = sharable
+        }
+    ];
+
+    private static FontIcon BuildArtistIcon() => new()
+    {
+        Glyph = "\uE91B",
+        FontFamily = WinApp.Current.Resources["CirrusIconSetFontFamily"] as FontFamily
+    };
 
     private static MenuFlyout? BuildAlbumMenuFlyout(AlbumDetail album)
     {
@@ -350,71 +407,6 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
                 Icon = new FontIcon { Glyph = "\uE74D" },
                 Foreground = new SolidColorBrush(Colors.Red),
             } : null
-        ]);
-    }
-
-    private static MenuFlyout? BuildAlbumMenuFlyout(AlbumDetail2 album)
-    {
-        if (WinApp.Current is not App app) return null;
-        var accountId = AccountController.Current.CurrentUser?.UserId ?? 0;
-        return BuildBaseMenuFlyout().AddItems([
-            new MenuFlyoutItem
-            {
-                Text = album.Title,
-                IsEnabled = false
-            },
-            new MenuFlyoutItem
-            {
-                Text = "MenuFlyoutItems/Play/Text".GetLocalized() ?? "{InvalidResource}",
-                Icon = new FontIcon { Glyph = "\uE768" },
-                Command = PlayCollectionCommand.Instance,
-                CommandParameter = album
-            },
-            album.Artists.Count > 0 ? new MenuFlyoutSeparator() : null,
-            album.Artists.Count switch
-            {
-                0 => null,
-                1 => new MenuFlyoutItem
-                {
-                    Icon = new FontIcon
-                    {
-                        Glyph = "\uE91B",
-                        FontFamily = WinApp.Current.Resources["CirrusIconSetFontFamily"] as FontFamily
-                    },
-                    Text = album.Artists[0].Name,
-                    Command = NavigateCommand.Instance,
-                    CommandParameter = album.Artists[0]
-                },
-                _ => new MenuFlyoutSubItem
-                {
-                    Icon = new FontIcon
-                    {
-                        Glyph = "\uE91B",
-                        FontFamily = WinApp.Current.Resources["CirrusIconSetFontFamily"] as FontFamily
-                    },
-                    Text = "MenuFlyoutItems/Artists/Text".GetLocalized() ?? "{InvalidResource}",
-                }.AddItems(album.Artists.Select(static ar => new MenuFlyoutItem
-                {
-                    Text = ar.Name,
-                    Command = NavigateCommand.Instance,
-                    CommandParameter = ar
-                }).OfType<MenuFlyoutItemBase?>().ToArray())
-            },
-            new MenuFlyoutSeparator(),
-            new MenuFlyoutItem
-            {
-                Text = "MenuFlyoutItems/Share/Text".GetLocalized() ?? "{InvalidResource}",
-                Icon = new FontIcon { Glyph = "\uE72D" },
-                Command = ShareCommand.Instance,
-                CommandParameter = album
-            },
-            new MenuFlyoutItem
-            {
-                Text = "MenuFlyoutItems/CopyLink/Text".GetLocalized() ?? "{InvalidResource}",
-                Icon = new FontIcon { Glyph = "\uE71B" },
-                Command = CopyLinkCommand.Instance,
-                CommandParameter = album
-            }
         ]);
     }
 

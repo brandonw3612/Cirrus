@@ -32,7 +32,10 @@ public sealed partial class CopyLinkCommand : CommandWrapper
         );
     }
 
-    private static string GetLink(ISharable sharable) => sharable switch
+    /// <summary>
+    /// The canonical web link of <paramref name="sharable"/>.
+    /// </summary>
+    internal static string GetLink(ISharable sharable) => sharable switch
     {
         IPlaylist playlist => $"https://music.163.com/playlist?id={playlist.PlaylistId}",
         ITrack track => $"https://music.163.com/song?id={track.TrackId}",

@@ -1154,4 +1154,32 @@
     <value>取消关注失败。</value>
     <comment>通知 - 取消关注歌手失败</comment>
   </data>
+  <data name="Views.LibraryView.States.SignedOut.Title" xml:space="preserve">
+    <value>登录以查看收藏</value>
+    <comment>个人收藏页 - 未登录 - 标题</comment>
+  </data>
+  <data name="Views.LibraryView.States.SignedOut.Description" xml:space="preserve">
+    <value>登录后，你收藏的专辑和关注的歌手会显示在这里。</value>
+    <comment>个人收藏页 - 未登录 - 说明</comment>
+  </data>
+  <data name="Views.LibraryView.States.NoAlbums.Title" xml:space="preserve">
+    <value>还没有收藏专辑</value>
+    <comment>个人收藏页 - 无专辑 - 标题</comment>
+  </data>
+  <data name="Views.LibraryView.States.NoAlbums.Description" xml:space="preserve">
+    <value>你收藏的专辑会显示在这里。</value>
+    <comment>个人收藏页 - 无专辑 - 说明</comment>
+  </data>
+  <data name="Views.LibraryView.States.NoArtists.Title" xml:space="preserve">
+    <value>还没有关注歌手</value>
+    <comment>个人收藏页 - 无歌手 - 标题</comment>
+  </data>
+  <data name="Views.LibraryView.States.NoArtists.Description" xml:space="preserve">
+    <value>你关注的歌手会显示在这里。</value>
+    <comment>个人收藏页 - 无歌手 - 说明</comment>
+  </data>
+  <data name="Notifications.LibraryLoadFailed" xml:space="preserve">
+    <value>加载收藏失败，请稍后重试。</value>
+    <comment>通知 - 加载收藏失败</comment>
+  </data>
 </root>

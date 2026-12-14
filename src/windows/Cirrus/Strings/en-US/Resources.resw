@@ -1188,4 +1188,32 @@
     <value>We failed to unfollow this artist.</value>
     <comment>通知 - 取消关注歌手失败</comment>
   </data>
+  <data name="Views.LibraryView.States.SignedOut.Title" xml:space="preserve">
+    <value>Sign in to view your library</value>
+    <comment>个人收藏页 - 未登录 - 标题</comment>
+  </data>
+  <data name="Views.LibraryView.States.SignedOut.Description" xml:space="preserve">
+    <value>Your subscribed albums and followed artists will appear here once you sign in.</value>
+    <comment>个人收藏页 - 未登录 - 说明</comment>
+  </data>
+  <data name="Views.LibraryView.States.NoAlbums.Title" xml:space="preserve">
+    <value>No subscribed albums</value>
+    <comment>个人收藏页 - 无专辑 - 标题</comment>
+  </data>
+  <data name="Views.LibraryView.States.NoAlbums.Description" xml:space="preserve">
+    <value>Albums you subscribe to will appear here.</value>
+    <comment>个人收藏页 - 无专辑 - 说明</comment>
+  </data>
+  <data name="Views.LibraryView.States.NoArtists.Title" xml:space="preserve">
+    <value>No followed artists</value>
+    <comment>个人收藏页 - 无歌手 - 标题</comment>
+  </data>
+  <data name="Views.LibraryView.States.NoArtists.Description" xml:space="preserve">
+    <value>Artists you follow will appear here.</value>
+    <comment>个人收藏页 - 无歌手 - 说明</comment>
+  </data>
+  <data name="Notifications.LibraryLoadFailed" xml:space="preserve">
+    <value>We failed to load your library. Please try again later.</value>
+    <comment>通知 - 加载收藏失败</comment>
+  </data>
 </root>

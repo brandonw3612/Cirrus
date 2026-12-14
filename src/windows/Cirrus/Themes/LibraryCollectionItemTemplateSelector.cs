@@ -1,5 +1,4 @@
-﻿using Cirrus.Models.Network.Album;
-using Cirrus.Models.Network.Artist;
+﻿using Cirrus.Application.Models;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -13,8 +12,8 @@ public sealed partial class LibraryCollectionItemTemplateSelector : DataTemplate
     protected override DataTemplate SelectTemplateCore(object item, DependencyObject container) =>
         item switch
         {
-            AlbumDetail2 => AlbumTemplate,
-            ArtistDetail => ArtistTemplate,
+            AlbumReference => AlbumTemplate,
+            ArtistReference => ArtistTemplate,
             _ => null
         } ?? base.SelectTemplateCore(item, container);
 }

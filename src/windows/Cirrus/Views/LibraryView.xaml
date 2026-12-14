@@ -6,9 +6,8 @@
     xmlns:local="using:Cirrus.Views"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:albumModels="using:Cirrus.Models.Network.Album"
     xmlns:animations="using:CommunityToolkit.WinUI.Animations"
-    xmlns:artistModels="using:Cirrus.Models.Network.Artist"
+    xmlns:appModels="using:Cirrus.Application.Models"
     xmlns:behaviors="using:Cirrus.Behaviors"
     xmlns:communityControls="using:CommunityToolkit.WinUI.Controls"
     xmlns:controls="using:Cirrus.Controls"
@@ -16,13 +15,14 @@
     xmlns:themes="using:Cirrus.Themes"
     mc:Ignorable="d">
     <Page.Resources>
-        <DataTemplate x:Key="LibraryAlbumItemTemplate" x:DataType="albumModels:AlbumDetail2">
+        <DataTemplate x:Key="LibraryAlbumItemTemplate" x:DataType="appModels:AlbumReference">
             <controls:NavigatiableDisplayCard Title="{x:Bind Title}"
-                                              Subtitle="{x:Bind Artists, Converter={StaticResource MultipleEntityNamesConverter}}"
+                                              IsExplicit="{x:Bind IsExplicit}"
+                                              Subtitle="{x:Bind DisplayArtist}"
                                               Image="{x:Bind ArtworkImageUrl, Converter={StaticResource NeteaseImageResizeConverter}, ConverterParameter=480}"
                                               DataContext="{Binding Mode=OneWay}" />
         </DataTemplate>
-        <DataTemplate x:Key="LibraryArtistItemTemplate" x:DataType="artistModels:ArtistDetail">
+        <DataTemplate x:Key="LibraryArtistItemTemplate" x:DataType="appModels:ArtistReference">
             <controls:NavigatiableDisplayCard Style="{StaticResource CircleNavigationDisplayCardStyle}"
                                               CornerRadius="80"
                                               Image="{x:Bind AvatarImageUrl, Converter={StaticResource NeteaseImageResizeConverter}, ConverterParameter=320}"
@@ -81,6 +81,7 @@
                        VerticalAlignment="Center"
                        animations:Implicit.Animations="{StaticResource LayoutImplicitAnimations}" />
             <communityControls:Segmented Grid.Column="2"
+                IsEnabled="{x:Bind ViewModel.IsSignedIn, Mode=OneWay}"
                 SelectedIndex="{x:Bind ViewModel.SelectedCategory, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                 animations:Implicit.Animations="{StaticResource LayoutImplicitAnimations}">
                 <communityControls:SegmentedItem x:Uid="Views/LibraryView/Categories/Albums">
@@ -96,8 +97,20 @@
                 </communityControls:SegmentedItem>
             </communityControls:Segmented>
         </Grid>
+        <StackPanel Visibility="{x:Bind ViewModel.IsStateVisible, Mode=OneWay}"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                    MaxWidth="360" Spacing="8" Canvas.ZIndex="1">
+            <FontIcon Glyph="{x:Bind ViewModel.StateGlyph, Mode=OneWay}" FontSize="40"
+                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="0 0 0 8" />
+            <TextBlock Text="{x:Bind ViewModel.StateTitle, Mode=OneWay}"
+                       Style="{ThemeResource SubtitleTextBlockStyle}"
+                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Bind ViewModel.StateDescription, Mode=OneWay}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+        </StackPanel>
         <ListView x:Name="ContentListView" Padding="8 100 8 80"
-                  ItemsSource="{x:Bind ViewModel.DisplayItems}">
+                  ItemsSource="{x:Bind ViewModel.CurrentItems, Mode=OneWay}">
             <ListView.ItemTemplateSelector>
                 <themes:LibraryCollectionItemTemplateSelector
                     AlbumTemplate="{StaticResource LibraryAlbumItemTemplate}"
@@ -122,8 +135,8 @@
             </ListView.ItemContainerStyle>
             <ListView.Footer>
                 <Button x:Uid="Views/LibraryView/FooterButton"
-                        Visibility="{x:Bind ViewModel.CanLoadMore, Converter={StaticResource BoolToVisibilityConverter}}"
-                        Command="{x:Bind ViewModel.LoadMoreContentCommand}"
+                        Visibility="{x:Bind ViewModel.CanLoadMore, Mode=OneWay}"
+                        Command="{x:Bind ViewModel.LoadMoreCommand}"
                         Style="{ThemeResource TextBlockButtonStyle}"
                         HorizontalAlignment="Center" Margin="0 8" />
             </ListView.Footer>

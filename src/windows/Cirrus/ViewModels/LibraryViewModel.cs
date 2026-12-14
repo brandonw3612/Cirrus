@@ -1,24 +1,52 @@
 ﻿using System.Collections.ObjectModel;
-using Cirrus.Models.Network.Album;
-using Cirrus.Models.Network.Artist;
-using Cirrus.Network;
+using Cirrus.Application.Controllers;
+using Cirrus.Application.Models;
+using Cirrus.Application.Sessions;
+using Cirrus.Application.Snapshots;
+using Cirrus.Extensions;
 using Cirrus.Primitives;
+using Cirrus.Views;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using WinRT;
 
 namespace Cirrus.ViewModels;
 
+/// <summary>
+/// Library page (subscribed albums and followed artists), backed by <see cref="LibrarySession"/>.
+/// </summary>
+/// <remarks>
+/// The session loads the first page of albums with the page; artists load the first time their category is shown.
+/// While the page is shown, a change of signed-in user reloads it.
+/// </remarks>
 [GeneratedBindableCustomProperty([
     nameof(DisplayCardWidth)
 ], [])]
-public partial class LibraryViewModel : ViewModel
+public sealed partial class LibraryViewModel : SessionViewModel<LibrarySession, LibraryPageSnapshot>
 {
+    /// <summary>
+    /// Index of the albums category in <see cref="SelectedCategory"/>.
+    /// </summary>
+    public const int AlbumsCategory = 0;
+
+    /// <summary>
+    /// Index of the artists category in <see cref="SelectedCategory"/>.
+    /// </summary>
+    public const int ArtistsCategory = 1;
+
+    private bool _isTrackingUser;
+    private ulong? _userId;
+
+    /// <summary>
+    /// The category shown: <see cref="AlbumsCategory"/> or <see cref="ArtistsCategory"/>.
+    /// </summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DisplayCardWidth))]
-    [NotifyPropertyChangedFor(nameof(CanLoadMore))]
-    public partial int SelectedCategory { get; set; } = 0;
+    [NotifyPropertyChangedFor(nameof(CurrentItems))]
+    public partial int SelectedCategory { get; set; } = AlbumsCategory;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(DisplayCardWidth))]
@@ -31,133 +59,207 @@ public partial class LibraryViewModel : ViewModel
             var width = Math.Floor(ViewWidth - 16d);
             return Math.Floor(SelectedCategory switch
             {
-                0 => width / Math.Ceiling(width / 240d),
-                1 => width / Math.Ceiling(width / 160d),
+                AlbumsCategory => width / Math.Ceiling(width / 240d),
+                ArtistsCategory => width / Math.Ceiling(width / 160d),
                 _ => 0
             });
         }
     }
 
-    public bool CanLoadMore => SelectedCategory switch
-    {
-        0 => _moreAlbums,
-        1 => _moreArtists,
-        _ => false
-    };
+    public ObservableCollection<AlbumReference> Albums { get; } = [];
 
-    public ObservableCollection<object> DisplayItems { get; } = new();
+    public ObservableCollection<ArtistReference> Artists { get; } = [];
 
-    private readonly List<ArtistDetail> _artists = new();
-    private readonly List<AlbumDetail2> _albums = new();
-    private bool _isLoading;
+    /// <summary>
+    /// The collection of the category shown, <see cref="Albums"/> or <see cref="Artists"/>.
+    /// </summary>
+    public object CurrentItems => SelectedCategory == ArtistsCategory ? Artists : Albums;
 
-    private bool _moreAlbums = true, _moreArtists = true;
-    
+    [ObservableProperty] public partial bool IsSignedIn { get; private set; }
+
+    /// <summary>
+    /// Whether the category shown has another page to load.
+    /// </summary>
+    [ObservableProperty] public partial bool CanLoadMore { get; private set; }
+
+    /// <summary>
+    /// Whether the page shows a message instead of content: signed out, or the category shown is empty.
+    /// </summary>
+    [ObservableProperty] public partial bool IsStateVisible { get; private set; }
+
+    [ObservableProperty] public partial string StateGlyph { get; private set; } = string.Empty;
+
+    [ObservableProperty] public partial string? StateTitle { get; private set; }
+
+    [ObservableProperty] public partial string? StateDescription { get; private set; }
+
     public override string ViewIdentifier => "Library";
-    public override async Task LoadDataAsync()
-    {
-        _artists.Clear();
-        _albums.Clear();
-        DisplayItems.Clear();
-        _moreAlbums = true;
-        _moreArtists = true;
 
-        if (SelectedCategory == 0)
-        {
-            await SwitchToAlbums();
-        }
-        else
-        {
-            SelectedCategory = 0;
-        }
+    public override bool HasContent => Albums.Count > 0 || Artists.Count > 0;
+
+    protected override LibrarySession CreateSession() => LibrarySession.Create();
+
+    protected override void ApplySnapshot(LibraryPageSnapshot snapshot)
+    {
+        Albums.SyncWith(snapshot.Albums);
+        Artists.SyncWith(snapshot.Artists);
+        IsSignedIn = snapshot.IsSignedIn;
+        UpdateCategoryState();
     }
 
-    private async Task LoadArtistsAsync()
+    protected override void OnAllocated()
     {
-        if (_isLoading || !_moreArtists) return;
-        var prevLoading = IsLoading;
-        _isLoading = true;
-        IsLoading = true;
-        try
-        {
-            var response = await Client.Account.GetSubscribedArtistsAsync(_artists.Count);
-            if (response.Artists is not { } artists) return;
-            foreach (var artist in artists)
-            {
-                _artists.Add(artist);
-                DisplayItems.Add(artist);
-            }
-            _moreArtists = response.HasMore;
-            OnPropertyChanged(nameof(CanLoadMore));
-        }
-        finally
-        {
-            _isLoading = false;
-            IsLoading = prevLoading;
-        }
-    }
-    
-    private async Task LoadAlbumsAsync()
-    {
-        if (_isLoading || !_moreAlbums) return;
-        var prevLoading = IsLoading;
-        _isLoading = true;
-        IsLoading = true;
-        try
-        {
-            var response = await Client.Account.GetSubscribedAlbumsAsync(_albums.Count);
-            if (response.Albums is not { } albums) return;
-            foreach (var album in albums)
-            {
-                _albums.Add(album);
-                DisplayItems.Add(album);
-            }
-            _moreAlbums = response.HasMore;
-            OnPropertyChanged(nameof(CanLoadMore));
-        }
-        finally
-        {
-            _isLoading = false;
-            IsLoading = prevLoading;
-        }
+        AccountController.Current.SnapshotChanged += OnAccountSnapshotChanged;
+        // The user may have changed while the page was in the navigation stack.
+        CheckSignedInUser();
     }
 
-    private async Task SwitchToArtists()
-    {
-        DisplayItems.Clear();
-        foreach (var artist in _artists)
-        {
-            DisplayItems.Add(artist);
-        }
-        if (_artists.Count == 0 && _moreArtists) await LoadArtistsAsync();
-    }
+    protected override void OnRecycled() => AccountController.Current.SnapshotChanged -= OnAccountSnapshotChanged;
 
-    private async Task SwitchToAlbums()
+    partial void OnSelectedCategoryChanged(int value)
     {
-        DisplayItems.Clear();
-        foreach (var album in _albums)
-        {
-            DisplayItems.Add(album);
-        }
-        if (_albums.Count == 0 && _moreAlbums) await LoadAlbumsAsync();
-    }
-
-    async partial void OnSelectedCategoryChanged(int value)
-    {
-        if (value is 0) await SwitchToAlbums();
-        else if (value is 1) await SwitchToArtists();
+        UpdateCategoryState();
+        _ = EnsureCategoryLoadedAsync(value);
     }
 
     [RelayCommand]
     private void OnSizeChanged(SizeChangedEventArgs args) => ViewWidth = args.NewSize.Width;
 
+    /// <summary>
+    /// Loads the next page of the category shown.
+    /// </summary>
     [RelayCommand]
-    private async Task LoadMoreContentAsync()
+    private async Task LoadMoreAsync()
     {
-        switch (SelectedCategory)
+        try
         {
-            case 0: await LoadAlbumsAsync(); break;
-            case 1: await LoadArtistsAsync(); break;
+            if (SelectedCategory == ArtistsCategory)
+            {
+                await Session.LoadMoreArtistsAsync();
+            }
+            else
+            {
+                await Session.LoadMoreAlbumsAsync();
+            }
+        }
+        catch (Exception)
+        {
+            ShowLoadFailedNotification();
         }
     }
+
+    /// <summary>
+    /// Loads the first page of <paramref name="category"/> unless it is already loaded or loading.
+    /// </summary>
+    private async Task EnsureCategoryLoadedAsync(int category)
+    {
+        try
+        {
+            if (category == ArtistsCategory)
+            {
+                await Session.EnsureArtistsLoadedAsync();
+            }
+            else
+            {
+                await Session.EnsureAlbumsLoadedAsync();
+            }
+        }
+        catch (Exception)
+        {
+            ShowLoadFailedNotification();
+        }
+    }
+
+    private void UpdateCategoryState()
+    {
+        if (Snapshot is not { } snapshot) return;
+
+        var isArtists = SelectedCategory == ArtistsCategory;
+        var hasItems = isArtists ? snapshot.Artists.Length > 0 : snapshot.Albums.Length > 0;
+        var hasMore = isArtists ? snapshot.HasMoreArtists : snapshot.HasMoreAlbums;
+        var isLoadingCategory = isArtists ? snapshot.IsLoadingArtists : snapshot.IsLoadingAlbums;
+
+        // Before a category's first page arrives it reports more to load: the page's progress bar covers that.
+        CanLoadMore = hasItems && hasMore;
+
+        if (!snapshot.IsSignedIn)
+        {
+            SetState("", "Views/LibraryView/States/SignedOut");
+        }
+        else if (!hasItems && !hasMore && !isLoadingCategory && !snapshot.IsLoading)
+        {
+            if (isArtists)
+            {
+                SetState("", "Views/LibraryView/States/NoArtists");
+            }
+            else
+            {
+                SetState("", "Views/LibraryView/States/NoAlbums");
+            }
+        }
+        else
+        {
+            IsStateVisible = false;
+        }
+    }
+
+    private void SetState(string glyph, string resourcePrefix)
+    {
+        StateGlyph = glyph;
+        StateTitle = $"{resourcePrefix}/Title".GetLocalized() ?? "{InvalidResource}";
+        StateDescription = $"{resourcePrefix}/Description".GetLocalized() ?? "{InvalidResource}";
+        IsStateVisible = true;
+    }
+
+    // Raised on any thread; the update may run after the page was recycled.
+    private void OnAccountSnapshotChanged(object? sender, AccountSnapshot snapshot) =>
+        DispatcherQueue?.TryEnqueue(() =>
+        {
+            if (!Recycled) CheckSignedInUser();
+        });
+
+    /// <summary>
+    /// Reloads the page if the signed-in user changed since the page last saw it.
+    /// </summary>
+    private void CheckSignedInUser()
+    {
+        var userId = AccountController.Current.CurrentUser?.UserId;
+        if (!_isTrackingUser)
+        {
+            // First allocation: the page's own load is about to run for this user.
+            _isTrackingUser = true;
+            _userId = userId;
+            return;
+        }
+
+        if (userId == _userId) return;
+        _userId = userId;
+        _ = ReloadForUserAsync();
+    }
+
+    private async Task ReloadForUserAsync()
+    {
+        try
+        {
+            await LoadDataAsync();
+            if (SelectedCategory == ArtistsCategory)
+            {
+                await Session.EnsureArtistsLoadedAsync();
+            }
+        }
+        catch (Exception)
+        {
+            if (!Recycled)
+            {
+                ShowLoadFailedNotification();
+            }
+        }
+    }
+
+    private static void ShowLoadFailedNotification() =>
+        MainWindow.Current?.ShowNotification(
+            "Notifications/LibraryLoadFailed".GetLocalized() ?? "{InvalidResource}",
+            3000,
+            InfoBarSeverity.Error
+        );
 }
