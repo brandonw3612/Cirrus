@@ -92,8 +92,8 @@ public sealed partial class CloudDriveView
 
     protected override Task LoadVisualContentAsync()
     {
-        (Resources["ShowTrackContextFlyoutCommand"] as ShowTrackContextFlyoutCommand)!.ContextList = ViewModel.PlayableTracks;
-        (Resources["PlayFromListCommand"] as PlayFromListCommand)!.Tracks = ViewModel.PlayableTracks;
+        (Resources["ShowTrackContextFlyoutCommand"] as ShowTrackContextFlyoutCommand)!.TrackList = ViewModel.TrackList;
+        (Resources["PlayFromTrackListCommand"] as PlayFromTrackListCommand)!.TrackList = ViewModel.TrackList;
         return Task.CompletedTask;
     }
 }

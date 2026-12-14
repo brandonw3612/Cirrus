@@ -15,7 +15,7 @@
     mc:Ignorable="d">
     <Page.Resources>
         <commanding:ShowTrackContextFlyoutCommand x:Key="ShowTrackContextFlyoutCommand" />
-        <commanding:PlayFromListCommand x:Key="PlayFromListCommand" />
+        <commanding:PlayFromTrackListCommand x:Key="PlayFromTrackListCommand" />
         <animations:ImplicitAnimationSet x:Key="LayoutImplicitAnimations">
             <animations:OffsetAnimation Duration="0:0:0.400" />
             <animations:SizeAnimation Duration="0:0:0.400" />
@@ -78,7 +78,7 @@
                        VerticalAlignment="Center"
                        animations:Implicit.Animations="{StaticResource LayoutImplicitAnimations}" />
             <Button Grid.Column="2" Style="{ThemeResource AccentButtonStyle}"
-                    Command="{StaticResource PlayFromListCommand}"
+                    Command="{StaticResource PlayFromTrackListCommand}"
                     animations:Implicit.Animations="{StaticResource LayoutImplicitAnimations}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <FontIcon Glyph="&#xF5B0;" FontSize="12" />
@@ -86,19 +86,44 @@
                 </StackPanel>
             </Button>
         </Grid>
+        <StackPanel Visibility="{x:Bind ViewModel.IsStateVisible, Mode=OneWay}"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                    MaxWidth="360" Spacing="8" Canvas.ZIndex="1">
+            <FontIcon Glyph="{x:Bind ViewModel.StateGlyph, Mode=OneWay}" FontSize="40"
+                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="0 0 0 8" />
+            <TextBlock Text="{x:Bind ViewModel.StateTitle, Mode=OneWay}"
+                       Style="{ThemeResource SubtitleTextBlockStyle}"
+                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Bind ViewModel.StateDescription, Mode=OneWay}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+        </StackPanel>
         <ListView x:Name="TrackListView"
                   Style="{StaticResource TrackListViewStyle}"
                   SelectionMode="None"
                   Padding="16 108 16 88"
                   ItemsSource="{x:Bind ViewModel.Tracks}">
             <ListView.ItemTemplate>
-                <DataTemplate x:DataType="liveModels:IndexedOnlineTrack">
+                <DataTemplate x:DataType="liveModels:TrackRow">
                     <controls:TrackListItem DataContext="{x:Bind Track}"
                                             Index="{x:Bind Index}"
-                                            PlayFromListCommand="{StaticResource PlayFromListCommand}"
+                                            PlayFromListCommand="{StaticResource PlayFromTrackListCommand}"
                                             ShowContextFlyoutCommand="{StaticResource ShowTrackContextFlyoutCommand}" />
                 </DataTemplate>
             </ListView.ItemTemplate>
+            <ListView.Footer>
+                <StackPanel Margin="12" Spacing="4">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8"
+                                Visibility="{x:Bind ViewModel.IsLoadingMore, Mode=OneWay}">
+                        <ProgressRing Width="16" Height="16" IsActive="{x:Bind ViewModel.IsLoadingMore, Mode=OneWay}" />
+                        <TextBlock x:Uid="Views/CloudDriveView/LoadingMore"
+                                   Foreground="{ThemeResource SystemBaseMediumColor}" />
+                    </StackPanel>
+                    <TextBlock Text="{x:Bind ViewModel.SummaryText, Mode=OneWay}"
+                               Visibility="{x:Bind ViewModel.SummaryText, Mode=OneWay, Converter={StaticResource EmptyObjectJudgeConverter}}"
+                               Foreground="{ThemeResource SystemBaseMediumColor}" />
+                </StackPanel>
+            </ListView.Footer>
         </ListView>
     </Grid>
 </local:CloudDriveViewBase>

@@ -802,6 +802,34 @@
     <value>音樂雲盤</value>
     <comment>云盘页 - Header</comment>
   </data>
+  <data name="Views.CloudDriveView.States.SignedOut.Title" xml:space="preserve">
+    <value>登入以查看雲盤</value>
+    <comment>云盘页 - 未登录 - 标题</comment>
+  </data>
+  <data name="Views.CloudDriveView.States.SignedOut.Description" xml:space="preserve">
+    <value>登入後，你上傳到音樂雲盤的歌曲會顯示在這裡。</value>
+    <comment>云盘页 - 未登录 - 说明</comment>
+  </data>
+  <data name="Views.CloudDriveView.States.Empty.Title" xml:space="preserve">
+    <value>雲盤裡還沒有歌曲</value>
+    <comment>云盘页 - 云盘为空 - 标题</comment>
+  </data>
+  <data name="Views.CloudDriveView.States.Empty.Description" xml:space="preserve">
+    <value>你上傳到音樂雲盤的歌曲會顯示在這裡。</value>
+    <comment>云盘页 - 云盘为空 - 说明</comment>
+  </data>
+  <data name="Views.CloudDriveView.LoadingMore.Text" xml:space="preserve">
+    <value>正在載入更多歌曲…</value>
+    <comment>云盘页 - 正在加载更多曲目</comment>
+  </data>
+  <data name="Views.CloudDriveView.TrackCountDurationFormat" xml:space="preserve">
+    <value>共{0}首歌曲，總時長{1}</value>
+    <comment>云盘页 - 曲目数时长 Format</comment>
+  </data>
+  <data name="Views.CloudDriveView.SummaryFormat" xml:space="preserve">
+    <value>共{0}首歌曲，總時長{1}，佔用{2}</value>
+    <comment>云盘页 - 曲目数时长占用空间 Format</comment>
+  </data>
   <data name="Views.LibraryView.FooterButton.Content" xml:space="preserve">
     <value>加載更多內容</value>
     <comment>个人收藏页 - Footer Button - Content</comment>
@@ -1181,5 +1209,9 @@
   <data name="Notifications.LibraryLoadFailed" xml:space="preserve">
     <value>載入收藏失敗，請稍後重試。</value>
     <comment>通知 - 加载收藏失败</comment>
+  </data>
+  <data name="Notifications.CloudDriveLoadFailed" xml:space="preserve">
+    <value>無法載入音樂雲盤。</value>
+    <comment>通知 - 云盘加载失败</comment>
   </data>
 </root>
