@@ -340,6 +340,80 @@ public class SqliteCacheService : ICacheService
         }
     }
 
+    private const string PersonalMembershipKey = "Membership";
+
+    public async Task<MembershipType?> GetPersonalMembershipAsync(CancellationToken cancellationToken = default)
+    {
+        await using var connection = new SqliteConnection(_conStr);
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+        await using var cmd = connection.CreateCommand();
+        cmd.CommandText = SQL.Personal.Get;
+        cmd.Parameters.AddWithValue("$id", PersonalMembershipKey);
+        var minValidTime = DateTimeOffset.UtcNow.Subtract(TTL.Personal.Membership).ToUnixTimeSeconds();
+        cmd.Parameters.AddWithValue("$minTime", minValidTime);
+        cmd.Parameters.AddWithValue("$version", Version.Personal.MembershipCache);
+
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) return null;
+        var payloadBytes = (byte[])reader["Payload"];
+        var rawValue = JsonSerializer.Deserialize(payloadBytes, NativeModelSerializationContext.Default.Int32);
+        return (MembershipType)rawValue;
+    }
+
+    public async Task SavePersonalMembershipAsync(MembershipType membershipType, CancellationToken cancellationToken = default)
+    {
+        await _writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await using var connection = new SqliteConnection(_conStr);
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+            await using var cmd = connection.CreateCommand();
+            cmd.CommandText = SQL.Personal.Upsert;
+            cmd.Parameters.AddWithValue("$id", PersonalMembershipKey);
+            cmd.Parameters.AddWithValue("$payload", JsonSerializer.SerializeToUtf8Bytes((int)membershipType, NativeModelSerializationContext.Default.Int32));
+            cmd.Parameters.AddWithValue("$updatedAt", DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+            cmd.Parameters.AddWithValue("$version", Version.Personal.MembershipCache);
+
+            await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
+    }
+
+    public async Task ClearPersonalAccountAsync(CancellationToken cancellationToken = default)
+    {
+        await _writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await using var connection = new SqliteConnection(_conStr);
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+            await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+
+            await using var profileCmd = connection.CreateCommand();
+            profileCmd.Transaction = (SqliteTransaction)transaction;
+            profileCmd.CommandText = SQL.Personal.Delete;
+            profileCmd.Parameters.AddWithValue("$id", UserProfileKey);
+            await profileCmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+
+            await using var membershipCmd = connection.CreateCommand();
+            membershipCmd.Transaction = (SqliteTransaction)transaction;
+            membershipCmd.CommandText = SQL.Personal.Delete;
+            membershipCmd.Parameters.AddWithValue("$id", PersonalMembershipKey);
+            await membershipCmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
+    }
+
     private const string PersonalPlaylistKey = "Playlists";
     
     public async IAsyncEnumerable<OnlinePlaylist> GetPersonalPlaylistsAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)

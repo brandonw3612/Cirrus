@@ -10,6 +10,7 @@ public static class TTL
     public static class Personal
     {
         public static readonly TimeSpan Profile = TimeSpan.FromDays(14);
+        public static readonly TimeSpan Membership = TimeSpan.FromDays(14);
         public static readonly TimeSpan Playlists = TimeSpan.FromDays(1);
         public static readonly TimeSpan Albums = TimeSpan.FromDays(1);
     }

@@ -62,6 +62,19 @@ public interface ICacheService
         UserProfile profile,
         CancellationToken cancellationToken = default
     );
+
+    Task<MembershipType?> GetPersonalMembershipAsync(
+        CancellationToken cancellationToken = default
+    );
+
+    Task SavePersonalMembershipAsync(
+        MembershipType membershipType,
+        CancellationToken cancellationToken = default
+    );
+
+    Task ClearPersonalAccountAsync(
+        CancellationToken cancellationToken = default
+    );
     
     IAsyncEnumerable<OnlinePlaylist> GetPersonalPlaylistsAsync(
         CancellationToken cancellationToken = default

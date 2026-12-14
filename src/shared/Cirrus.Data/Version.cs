@@ -10,6 +10,7 @@ public static class Version
     public static class Personal
     {
         public const int ProfileCache = 1;
+        public const int MembershipCache = 1;
         public const int PlaylistsCache = 1;
         public const int AlbumsCache = 1;
         public const int DailyMixCache = 1;

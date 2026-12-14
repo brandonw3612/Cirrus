@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using Cirrus.Application.Snapshots;
+using Cirrus.Base.Services.Abstract;
 using Cirrus.Models.Shared.User;
 using Cirrus.Network;
 
@@ -58,12 +59,62 @@ public sealed class AccountController
     /// </summary>
     public event EventHandler<AccountSnapshot>? SnapshotChanged;
 
+    /// <summary>
+    /// Restores the last cached account snapshot from local storage if credentials are present
+    /// and no account operation has run yet.
+    /// </summary>
+    public async Task<AccountSnapshot> RestoreCachedSessionAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+
+        int generation;
+        lock (_stateLock)
+        {
+            if (_generation != 0 || _snapshot.User is not null)
+            {
+                return _snapshot;
+            }
+            generation = _generation;
+        }
+
+        if (!HasLocalCredentials() || ICacheService.GetService() is not { } cacheService)
+        {
+            return Snapshot;
+        }
+
+        try
+        {
+            var cachedProfile = await cacheService.GetPersonalProfileAsync(cancellationToken).ConfigureAwait(false);
+            if (cachedProfile is null)
+            {
+                return Snapshot;
+            }
+
+            var cachedMembership = await cacheService
+                .GetPersonalMembershipAsync(cancellationToken)
+                .ConfigureAwait(false) ?? MembershipType.None;
+
+            TryPublish(generation, AccountSnapshot.Create(cachedProfile, cachedMembership, isLoading: false));
+            return Snapshot;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            // Cache failure should never block startup; the subsequent ReloadAsync will fetch fresh state.
+            return Snapshot;
+        }
+    }
+
     public void ClearCredentials()
     {
         var generation = BeginExclusiveOperation();
         Client.Cookies = new();
         Client.UserCredentials = new();
         TryPublish(generation, AccountSnapshot.Create(null, MembershipType.None, isLoading: false));
+        _ = TryClearCachedAccountAsync(generation, CancellationToken.None);
     }
 
     /// <summary>
@@ -129,6 +180,7 @@ public sealed class AccountController
 
             if (loginStatus is not { IsLoggedIn: true, Profile: { } user })
             {
+                await TryClearCachedAccountAsync(generation, token).ConfigureAwait(false);
                 TryPublish(generation, AccountSnapshot.Create(null, MembershipType.None, isLoading: false));
                 return Snapshot;
             }
@@ -138,10 +190,12 @@ public sealed class AccountController
                 ? initial.MembershipType
                 : MembershipType.None;
             TryPublish(generation, AccountSnapshot.Create(user, knownMembership, isLoading: true));
+            await TrySaveCachedProfileAsync(generation, user, token).ConfigureAwait(false);
 
             var membership = await FetchMembershipAsync(user.UserId, knownMembership).ConfigureAwait(false);
             token.ThrowIfCancellationRequested();
 
+            await TrySaveCachedMembershipAsync(generation, membership, token).ConfigureAwait(false);
             TryPublish(generation, AccountSnapshot.Create(user, membership, isLoading: false));
             return Snapshot;
         }
@@ -189,7 +243,20 @@ public sealed class AccountController
         Client.UserCredentials = new();
         // Claim a fresh generation so logging out also wins over reloads started in the meantime.
         var generation = BeginExclusiveOperation();
+        await TryClearCachedAccountAsync(generation, CancellationToken.None).ConfigureAwait(false);
         TryPublish(generation, AccountSnapshot.Create(null, MembershipType.None, isLoading: false));
+    }
+
+    private static bool HasLocalCredentials()
+    {
+        try
+        {
+            return Client.Cookies.Count > 0 || Client.UserCredentials.Count > 0;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
     }
 
     private static async Task<MembershipType> FetchMembershipAsync(ulong userId, MembershipType fallback)
@@ -203,6 +270,74 @@ public sealed class AccountController
         {
             // Membership only gates optional features; keep what we knew rather than failing the reload.
             return fallback;
+        }
+    }
+
+    private async Task TrySaveCachedProfileAsync(int generation, UserProfile profile, CancellationToken cancellationToken)
+    {
+        if (!IsCurrentGeneration(generation) || ICacheService.GetService() is not { } cacheService)
+        {
+            return;
+        }
+        try
+        {
+            await cacheService.SavePersonalProfileAsync(profile, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            // Ignore local cache write errors.
+        }
+    }
+
+    private async Task TrySaveCachedMembershipAsync(int generation, MembershipType membershipType, CancellationToken cancellationToken)
+    {
+        if (!IsCurrentGeneration(generation) || ICacheService.GetService() is not { } cacheService)
+        {
+            return;
+        }
+        try
+        {
+            await cacheService.SavePersonalMembershipAsync(membershipType, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            // Ignore local cache write errors.
+        }
+    }
+
+    private async Task TryClearCachedAccountAsync(int generation, CancellationToken cancellationToken)
+    {
+        if (!IsCurrentGeneration(generation) || ICacheService.GetService() is not { } cacheService)
+        {
+            return;
+        }
+        try
+        {
+            await cacheService.ClearPersonalAccountAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            // Ignore local cache clear errors.
+        }
+    }
+
+    private bool IsCurrentGeneration(int generation)
+    {
+        lock (_stateLock)
+        {
+            return generation == _generation;
         }
     }
 
