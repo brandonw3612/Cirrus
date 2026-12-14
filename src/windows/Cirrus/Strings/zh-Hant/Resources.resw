@@ -1018,6 +1018,22 @@
   <data name="Views.ChartView.Categories.AllTime.Content" xml:space="preserve">
     <value>所有時間</value>
   </data>
+  <data name="Views.ChartView.FallbackHeader" xml:space="preserve">
+    <value>聽歌排行</value>
+    <comment>听歌排行页 - 无昵称时的标题</comment>
+  </data>
+  <data name="Views.ChartView.States.Empty.Title" xml:space="preserve">
+    <value>暫無聽歌記錄</value>
+    <comment>听歌排行页 - 无记录 - 标题</comment>
+  </data>
+  <data name="Views.ChartView.States.Empty.WeeklyDescription" xml:space="preserve">
+    <value>最近七天沒有播放過歌曲。</value>
+    <comment>听歌排行页 - 无记录 - 最近七天说明</comment>
+  </data>
+  <data name="Views.ChartView.States.Empty.AllTimeDescription" xml:space="preserve">
+    <value>這位使用者還沒有可查看的聽歌記錄。</value>
+    <comment>听歌排行页 - 无记录 - 所有时间说明</comment>
+  </data>
   <data name="Views.SettingsView.Account.LastFm.Header" xml:space="preserve">
     <value>使用 Last.fm 記錄聽歌歷史</value>
   </data>
@@ -1213,5 +1229,9 @@
   <data name="Notifications.CloudDriveLoadFailed" xml:space="preserve">
     <value>無法載入音樂雲盤。</value>
     <comment>通知 - 云盘加载失败</comment>
+  </data>
+  <data name="Notifications.ChartLoadFailed" xml:space="preserve">
+    <value>無法載入聽歌排行。</value>
+    <comment>通知 - 听歌排行加载失败</comment>
   </data>
 </root>

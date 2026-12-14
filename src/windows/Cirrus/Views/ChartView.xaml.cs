@@ -1,4 +1,5 @@
 using Cirrus.Behaviors;
+using Cirrus.Commanding;
 using Cirrus.Commanding.Primitives;
 using Cirrus.Composition;
 using Cirrus.Extensions;
@@ -31,11 +32,6 @@ public sealed partial class ChartView
     [RelayCommand]
     private void OnLoaded()
     {
-        ViewModel.WeeklyTracksShowTrackContextFlyoutCommand = WeeklyTracksShowContextFlyoutCommand;
-        ViewModel.AllTimeTracksShowTrackContextFlyoutCommand = AllTimeTracksShowContextFlyoutCommand;
-        ViewModel.WeeklyTracksPlayFromListCommand = WeeklyTracksPlayFromListCommand;
-        ViewModel.AllTimeTracksPlayFromListCommand = AllTimeTracksPlayFromListCommand;
-
         _headerBorderComposition.ForceApplyTheme(ActualTheme);
         
         var scrollViewer = TrackListView.FindDescendant<ScrollViewer>();
@@ -92,5 +88,12 @@ public sealed partial class ChartView
         ViewHeader.Width = collapseHeader ? Math.Min(ActualWidth, 1000d) - 64d : ActualWidth - 32d;
         _headerBorderComposition.ToggleCompact(collapseHeader);
         _isHeaderCompact = collapseHeader;
+    }
+
+    protected override Task LoadVisualContentAsync()
+    {
+        (Resources["ShowTrackContextFlyoutCommand"] as ShowTrackContextFlyoutCommand)!.TrackList = ViewModel.TrackList;
+        (Resources["PlayFromTrackListCommand"] as PlayFromTrackListCommand)!.TrackList = ViewModel.TrackList;
+        return Task.CompletedTask;
     }
 }

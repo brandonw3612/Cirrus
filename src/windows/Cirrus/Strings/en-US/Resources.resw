@@ -1050,6 +1050,22 @@
     <value>All time</value>
     <comment>听歌排行页 - 分类 - 所有时间 - 标题</comment>
   </data>
+  <data name="Views.ChartView.FallbackHeader" xml:space="preserve">
+    <value>Top Chart</value>
+    <comment>听歌排行页 - 无昵称时的标题</comment>
+  </data>
+  <data name="Views.ChartView.States.Empty.Title" xml:space="preserve">
+    <value>No listening history</value>
+    <comment>听歌排行页 - 无记录 - 标题</comment>
+  </data>
+  <data name="Views.ChartView.States.Empty.WeeklyDescription" xml:space="preserve">
+    <value>No tracks played in the past week.</value>
+    <comment>听歌排行页 - 无记录 - 最近七天说明</comment>
+  </data>
+  <data name="Views.ChartView.States.Empty.AllTimeDescription" xml:space="preserve">
+    <value>No playback history available for this user.</value>
+    <comment>听歌排行页 - 无记录 - 所有时间说明</comment>
+  </data>
   <data name="Views.SettingsView.Account.LastFm.Header" xml:space="preserve">
     <value>Scrobble with Last.fm</value>
   </data>
@@ -1247,5 +1263,9 @@
   <data name="Notifications.CloudDriveLoadFailed" xml:space="preserve">
     <value>Unable to load your cloud drive.</value>
     <comment>通知 - 云盘加载失败</comment>
+  </data>
+  <data name="Notifications.ChartLoadFailed" xml:space="preserve">
+    <value>Unable to load the chart.</value>
+    <comment>通知 - 听歌排行加载失败</comment>
   </data>
 </root>
