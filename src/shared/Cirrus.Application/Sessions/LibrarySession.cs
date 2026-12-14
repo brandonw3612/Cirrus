@@ -1,9 +1,9 @@
 using System.Runtime.ExceptionServices;
+using Cirrus.Application.Actions;
 using Cirrus.Application.Controllers;
 using Cirrus.Application.Models;
 using Cirrus.Application.Primitives;
 using Cirrus.Application.Snapshots;
-using Cirrus.Models.Business.Playback;
 using Cirrus.Models.Network.Album;
 using Cirrus.Models.Network.Artist;
 using Cirrus.Network;
@@ -430,25 +430,8 @@ public sealed class LibrarySession : PageSession<LibraryPageSnapshot>
     /// <summary>
     /// Resolves and starts playing the specified album through the active playback service.
     /// </summary>
-    public async Task PlayAlbumAsync(ulong albumId, CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        var albumResponse = await Client.Album.GetDetailsAsync(albumId).ConfigureAwait(false);
-        cancellationToken.ThrowIfCancellationRequested();
-
-        var tracks = albumResponse.Tracks
-            .Select(static t => t.ToBusinessModel())
-            .OfType<IAudioTrack<ulong>>()
-            .ToArray();
-
-        if (tracks.Length == 0)
-        {
-            return;
-        }
-
-        PlaybackController.Current.PlayTracks(tracks);
-    }
+    public Task PlayAlbumAsync(ulong albumId, CancellationToken cancellationToken = default) =>
+        PlaybackActions.PlayAlbumAsync(albumId, cancellationToken);
 
     /// <summary>
     /// Removes an album from the current snapshot, for example after unsubscribing on an album detail page.

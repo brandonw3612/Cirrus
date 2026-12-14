@@ -1,18 +1,14 @@
-using Cirrus.Application.Models;
+using Cirrus.Application.Actions;
 using Cirrus.Application.Controllers;
 using Cirrus.Application.Exceptions;
+using Cirrus.Application.Models;
 using Cirrus.Application.Primitives;
 using Cirrus.Application.Snapshots;
-using Cirrus.Base.Extensions;
 using Cirrus.Base.Services;
 using Cirrus.Base.Services.Abstract;
-using Cirrus.Models.Business.Playback;
 using Cirrus.Models.Business.Playlist;
-using Cirrus.Models.Business.Track;
-using Cirrus.Models.Network.Track;
 using Cirrus.Models.Shared.User;
 using Cirrus.Network;
-using Cirrus.Network.Exceptions;
 
 namespace Cirrus.Application.Sessions;
 
@@ -156,148 +152,22 @@ public sealed class UserDetailSession : PageSession<UserDetailSnapshot>
     /// <summary>
     /// Resolves and starts playing the specified playlist through the active playback service.
     /// </summary>
-    public async Task PlayPlaylistAsync(ulong playlistId, CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-
-        var cacheService = ICacheService.GetService();
-        List<ulong> trackIds = [];
-        var playlistCacheHit = false;
-
-        if (cacheService is not null)
-        {
-            var cachedPlaylists = await cacheService
-                .GetPlaylistsAsync([playlistId], cancellationToken)
-                .ConfigureAwait(false);
-            if (cachedPlaylists.TryGetValue(playlistId, out var cachedPlaylist) && cachedPlaylist.TrackIds.Count > 0)
-            {
-                trackIds = cachedPlaylist.TrackIds;
-                playlistCacheHit = true;
-            }
-        }
-
-        if (!playlistCacheHit)
-        {
-            var playlistResponse = await Client.Playlist.GetDetailsAsync(playlistId).ConfigureAwait(false);
-            cancellationToken.ThrowIfCancellationRequested();
-            if (playlistResponse.Playlist is null)
-            {
-                return;
-            }
-            if (cacheService is not null)
-            {
-                await cacheService
-                    .SavePlaylistsAsync([playlistResponse.Playlist.ToBusinessModel()], cancellationToken)
-                    .ConfigureAwait(false);
-            }
-            if (playlistResponse.Playlist.TrackIds is { } ids)
-            {
-                trackIds = ids;
-            }
-        }
-
-        if (trackIds.Count == 0)
-        {
-            return;
-        }
-
-        Dictionary<ulong, OnlineTrack> trackCache = [];
-        var cacheMiss = trackIds;
-        if (cacheService is not null)
-        {
-            trackCache = await cacheService.GetOnlineTracksAsync(trackIds, cancellationToken).ConfigureAwait(false);
-            cacheMiss = trackIds.Except(trackCache.Keys).TakeAtMost(100).ToList();
-        }
-
-        List<TrackDetail> fetchedTracks = [];
-        if (cacheMiss.Count > 0)
-        {
-            try
-            {
-                var trackResponse = await Client.Track.GetDetailsAsync(cacheMiss).ConfigureAwait(false);
-                if (trackResponse.Tracks is { } ts)
-                {
-                    fetchedTracks = ts;
-                }
-            }
-            catch (UnsuccessfulResponseException ex) when (ex.StatusCode is 404)
-            {
-                // Ignored, matching Windows PlayCollectionCommand behavior.
-            }
-        }
-
-        cancellationToken.ThrowIfCancellationRequested();
-
-        var fetchedTrackMap = fetchedTracks.ToDictionary(t => t.TrackId);
-        var cacheMissSet = cacheMiss.ToHashSet();
-        List<IAudioTrack<ulong>> queue = [];
-        List<OnlineTrack> tracksToCache = [];
-
-        foreach (var trackId in trackIds)
-        {
-            if (trackCache.TryGetValue(trackId, out var cachedTrack))
-            {
-                queue.Add(cachedTrack);
-            }
-            else if (fetchedTrackMap.TryGetValue(trackId, out var track))
-            {
-                var local = track.ToBusinessModel();
-                queue.Add(local);
-                tracksToCache.Add(local);
-            }
-            else if (!cacheMissSet.Contains(trackId))
-            {
-                break;
-            }
-        }
-
-        if (queue.Count > 0)
-        {
-            PlaybackController.Current.PlayTracks(queue);
-        }
-
-        if (tracksToCache.Count > 0 && cacheService is not null)
-        {
-            await cacheService.SaveOnlineTracksAsync(tracksToCache, cancellationToken).ConfigureAwait(false);
-        }
-    }
+    public Task PlayPlaylistAsync(ulong playlistId, CancellationToken cancellationToken = default) =>
+        PlaybackActions.PlayPlaylistAsync(playlistId, cancellationToken);
 
     /// <summary>
     /// Loads and starts playing the user's playback record (top chart) if accessible.
     /// </summary>
-    public async Task PlayTopChartAsync(CancellationToken cancellationToken = default)
+    public Task PlayTopChartAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
         if (Snapshot.TopChart is not { IsAccessible: true })
         {
-            return;
+            return Task.CompletedTask;
         }
 
-        var weeklyResponse = await Client.User.GetPlaybackRecordAsync(UserId, recentWeek: true).ConfigureAwait(false);
-        cancellationToken.ThrowIfCancellationRequested();
-
-        var tracks = weeklyResponse.WeeklyTracks
-            .Select(r => r.Track?.ToBusinessModel())
-            .OfType<IAudioTrack<ulong>>()
-            .ToArray();
-
-        if (tracks.Length == 0)
-        {
-            var allTimeResponse = await Client.User.GetPlaybackRecordAsync(UserId, recentWeek: false).ConfigureAwait(false);
-            cancellationToken.ThrowIfCancellationRequested();
-            tracks = allTimeResponse.AllTimeTracks
-                .Select(r => r.Track?.ToBusinessModel())
-                .OfType<IAudioTrack<ulong>>()
-                .ToArray();
-        }
-
-        if (tracks.Length == 0)
-        {
-            return;
-        }
-
-        PlaybackController.Current.PlayTracks(tracks);
+        return PlaybackActions.PlayUserTopChartAsync(UserId, fallbackToAllTime: true, cancellationToken);
     }
 
     /// <summary>
