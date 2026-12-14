@@ -1246,6 +1246,10 @@
     <value>无法加载听歌排行。</value>
     <comment>通知 - 听歌排行加载失败</comment>
   </data>
+  <data name="Notifications.BannerTrackPlayFailed" xml:space="preserve">
+    <value>无法播放这首歌曲。</value>
+    <comment>通知 - 浏览页横幅歌曲播放失败</comment>
+  </data>
   <data name="Notifications.SearchLoadFailed" xml:space="preserve">
     <value>无法加载搜索结果。</value>
     <comment>通知 - 搜索结果加载失败</comment>

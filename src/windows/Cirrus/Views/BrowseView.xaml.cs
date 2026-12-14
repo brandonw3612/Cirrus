@@ -1,4 +1,6 @@
-﻿using Cirrus.Behaviors;
+﻿using Cirrus.Application.Models;
+using Cirrus.Behaviors;
+using Cirrus.Commanding;
 using Cirrus.Commanding.Primitives;
 using Cirrus.Composition;
 using Cirrus.Extensions;
@@ -76,6 +78,30 @@ public sealed partial class BrowseView
                                               args.NewSize.Width - 32d;
     }
     
+    protected override Task LoadVisualContentAsync()
+    {
+        (Resources["ShowTrackContextFlyoutCommand"] as ShowTrackContextFlyoutCommand)!.TrackList = ViewModel.TrackList;
+        (Resources["PlayFromTrackListCommand"] as PlayFromTrackListCommand)!.TrackList = ViewModel.TrackList;
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// Whether a banner links to something the page can open.
+    /// </summary>
+    public static bool IsBannerInteractive(BrowseBannerTargetKind kind) => kind != BrowseBannerTargetKind.Unknown;
+
+    public static Visibility VisibleIfNotEmpty(string? text) =>
+        string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
+
+    private void OnBannerClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: BrowseBanner banner }) return;
+        if (ViewModel.OpenBannerCommand.CanExecute(banner))
+        {
+            ViewModel.OpenBannerCommand.Execute(banner);
+        }
+    }
+
     private void UpdateHeaders(double offset)
     {
         var collapseHeader = offset >= 76;

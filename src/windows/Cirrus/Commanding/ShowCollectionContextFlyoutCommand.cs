@@ -39,6 +39,7 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
                     OnlinePlaylist playlist => BuildPlaylistMenuFlyout(playlist),
                     PlaylistDetail playlist => BuildPlaylistMenuFlyout(playlist.ToBusinessModel()),
                     PlaylistReference playlist => BuildPlaylistMenuFlyout(playlist),
+                    ChartReference chart => BuildChartReferenceMenuFlyout(chart),
                     ITopChart playbackRecord => BuildChartMenuFlyout(playbackRecord),
                     OnlineAlbum album => BuildAlbumMenuFlyout(album),
                     AlbumReference album => BuildAlbumMenuFlyout(album),
@@ -296,6 +297,27 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
                 IsEnabled = false
             },
             .. BuildLinkItems(artist)
+        ]);
+
+    /// <summary>
+    /// Menu of an official chart playlist on the Browse page, which carries no creator or subscription state.
+    /// </summary>
+    private static MenuFlyout BuildChartReferenceMenuFlyout(ChartReference chart) =>
+        BuildBaseMenuFlyout().AddItems([
+            new MenuFlyoutItem
+            {
+                Text = chart.Title,
+                IsEnabled = false
+            },
+            new MenuFlyoutItem
+            {
+                Text = "MenuFlyoutItems/Play/Text".GetLocalized() ?? "{InvalidResource}",
+                Icon = new FontIcon { Glyph = "\uE768" },
+                Command = PlayCollectionCommand.Instance,
+                CommandParameter = chart
+            },
+            new MenuFlyoutSeparator(),
+            .. BuildLinkItems(chart)
         ]);
 
     private static MenuFlyout BuildUserMenuFlyout(UserReference user) =>

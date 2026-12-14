@@ -1280,6 +1280,10 @@
     <value>Unable to load the chart.</value>
     <comment>通知 - 听歌排行加载失败</comment>
   </data>
+  <data name="Notifications.BannerTrackPlayFailed" xml:space="preserve">
+    <value>Unable to play this track.</value>
+    <comment>通知 - 浏览页横幅歌曲播放失败</comment>
+  </data>
   <data name="Notifications.SearchLoadFailed" xml:space="preserve">
     <value>Unable to load search results.</value>
     <comment>通知 - 搜索结果加载失败</comment>

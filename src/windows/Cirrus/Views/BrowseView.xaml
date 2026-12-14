@@ -5,20 +5,16 @@
     xmlns:local="using:Cirrus.Views"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:albumModel="using:Cirrus.Models.Business.Album"
-    xmlns:artistModel="using:Cirrus.Models.Network.Artist"
+    xmlns:appModels="using:Cirrus.Application.Models"
     xmlns:behaviors="using:Cirrus.Behaviors"
     xmlns:commanding="using:Cirrus.Commanding"
-    xmlns:community="using:CommunityToolkit.WinUI"
     xmlns:controls="using:Cirrus.Controls"
     xmlns:interactivity="using:Microsoft.Xaml.Interactivity"
     xmlns:liveModels="using:Cirrus.LiveModels"
-    xmlns:playlistModel="using:Cirrus.Models.Business.Playlist"
-    xmlns:publicModel="using:Cirrus.Models.Network.Public"
     xmlns:animations="using:CommunityToolkit.WinUI.Animations"
     mc:Ignorable="d">
     <Page.Resources>
-        <commanding:PlayFromListCommand x:Key="PlayFromListCommand" />
+        <commanding:PlayFromTrackListCommand x:Key="PlayFromTrackListCommand" />
         <commanding:ShowTrackContextFlyoutCommand x:Key="ShowTrackContextFlyoutCommand" />
         <animations:ImplicitAnimationSet x:Key="LayoutImplicitAnimations">
             <animations:OffsetAnimation Duration="0:0:0.400" />
@@ -36,72 +32,6 @@
     </interactivity:Interaction.Behaviors>
     <Grid>
         <VisualStateManager.VisualStateGroups>
-            <VisualStateGroup x:Name="BannersVisibilityGroup">
-                <VisualState x:Name="BannersVisible" />
-                <VisualState x:Name="BannersCollapsed">
-                    <VisualState.StateTriggers>
-                        <community:IsNullOrEmptyStateTrigger Value="{x:Bind ViewModel.Banners, Mode=OneWay}" />
-                    </VisualState.StateTriggers>
-                    <VisualState.Setters>
-                        <Setter Target="BannersFlipView.Visibility" Value="Collapsed" />
-                    </VisualState.Setters>
-                </VisualState>
-            </VisualStateGroup>
-            <VisualStateGroup x:Name="FeaturedPlaylistsVisibilityGroup">
-                <VisualState x:Name="FeaturedPlaylistsVisible" />
-                <VisualState x:Name="FeaturedPlaylistsCollapsed">
-                    <VisualState.StateTriggers>
-                        <community:IsNullOrEmptyStateTrigger Value="{x:Bind ViewModel.TrendingPlaylists}" />
-                    </VisualState.StateTriggers>
-                    <VisualState.Setters>
-                        <Setter Target="FeaturedPlaylistsPanel.Visibility" Value="Collapsed" />
-                    </VisualState.Setters>
-                </VisualState>
-            </VisualStateGroup>
-            <VisualStateGroup x:Name="NewTracksVisibilityGroup">
-                <VisualState x:Name="NewTracksVisible" />
-                <VisualState x:Name="NewTracksCollapsed">
-                    <VisualState.StateTriggers>
-                        <community:IsNullOrEmptyStateTrigger Value="{x:Bind ViewModel.NewTracks}" />
-                    </VisualState.StateTriggers>
-                    <VisualState.Setters>
-                        <Setter Target="NewTracksPanel.Visibility" Value="Collapsed" />
-                    </VisualState.Setters>
-                </VisualState>
-            </VisualStateGroup>
-            <VisualStateGroup x:Name="NewAlbumsVisibilityGroup">
-                <VisualState x:Name="NewAlbumsVisible" />
-                <VisualState x:Name="NewAlbumsCollapsed">
-                    <VisualState.StateTriggers>
-                        <community:IsNullOrEmptyStateTrigger Value="{x:Bind ViewModel.NewAlbums}" />
-                    </VisualState.StateTriggers>
-                    <VisualState.Setters>
-                        <Setter Target="NewAlbumsPanel.Visibility" Value="Collapsed" />
-                    </VisualState.Setters>
-                </VisualState>
-            </VisualStateGroup>
-            <VisualStateGroup x:Name="ChartsVisibilityGroup">
-                <VisualState x:Name="ChartsVisible" />
-                <VisualState x:Name="ChartsCollapsed">
-                    <VisualState.StateTriggers>
-                        <community:IsNullOrEmptyStateTrigger Value="{x:Bind ViewModel.Charts}" />
-                    </VisualState.StateTriggers>
-                    <VisualState.Setters>
-                        <Setter Target="ChartsPanel.Visibility" Value="Collapsed" />
-                    </VisualState.Setters>
-                </VisualState>
-            </VisualStateGroup>
-            <VisualStateGroup x:Name="TopArtistsVisibilityGroup">
-                <VisualState x:Name="TopArtistsVisible" />
-                <VisualState x:Name="TopArtistsCollapsed">
-                    <VisualState.StateTriggers>
-                        <community:IsNullOrEmptyStateTrigger Value="{x:Bind ViewModel.TopArtists}" />
-                    </VisualState.StateTriggers>
-                    <VisualState.Setters>
-                        <Setter Target="TopArtistsPanel.Visibility" Value="Collapsed" />
-                    </VisualState.Setters>
-                </VisualState>
-            </VisualStateGroup>
             <VisualStateGroup x:Name="HeaderLayoutStates">
                 <VisualState x:Name="Expanded">
                     <VisualState.Setters>
@@ -133,35 +63,43 @@
             <StackPanel Canvas.ZIndex="0" Padding="16 104 16 84" Spacing="16">
                 <controls:CirculatedFlipView x:Name="BannersFlipView" ItemSpacing="8" MinimumEndPadding="60"
                                              MaxHeight="250"
+                                             Visibility="{x:Bind ViewModel.HasBanners, Mode=OneWay}"
                                              Background="Transparent"
                                              ItemsSource="{x:Bind ViewModel.Banners, Mode=OneWay}">
                     <controls:CirculatedFlipView.ItemTemplate>
-                        <DataTemplate x:DataType="publicModel:Banner">
-                            <Grid BorderBrush="{ThemeResource CardStrokeColorDefault}" BorderThickness="1"
-                                  CornerRadius="8">
-                                <Viewbox StretchDirection="DownOnly">
-                                    <Image Source="{x:Bind BannerImageUrl}" Stretch="Uniform" />
-                                </Viewbox>
-                                <Border HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                                        BorderBrush="{ThemeResource CardStrokeColorDefault}" BorderThickness="1"
-                                        CornerRadius="8" Margin="8">
-                                    <Border.Background>
-                                        <AcrylicBrush TintColor="{ThemeResource SystemAccentColor}"
-                                                      FallbackColor="{ThemeResource SystemAccentColor}"
-                                                      TintOpacity="0.8" />
-                                    </Border.Background>
-                                    <TextBlock Text="{x:Bind TypeTitle}" FontWeight="SemiLight" FontSize="12"
-                                               Margin="12 6" Foreground="{ThemeResource TextOnAccentFillColorDefault}" />
-                                </Border>
-                            </Grid>
+                        <DataTemplate x:DataType="appModels:BrowseBanner">
+                            <Button Style="{StaticResource TransparentButtonStyle}" Padding="0"
+                                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                    IsEnabled="{x:Bind local:BrowseView.IsBannerInteractive(TargetKind)}"
+                                    Click="OnBannerClick">
+                                <Grid BorderBrush="{ThemeResource CardStrokeColorDefault}" BorderThickness="1"
+                                      CornerRadius="8">
+                                    <Viewbox StretchDirection="DownOnly">
+                                        <Image Source="{x:Bind ImageUrl}" Stretch="Uniform" />
+                                    </Viewbox>
+                                    <Border HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                            BorderBrush="{ThemeResource CardStrokeColorDefault}" BorderThickness="1"
+                                            CornerRadius="8" Margin="8"
+                                            Visibility="{x:Bind local:BrowseView.VisibleIfNotEmpty(TypeTitle)}">
+                                        <Border.Background>
+                                            <AcrylicBrush TintColor="{ThemeResource SystemAccentColor}"
+                                                          FallbackColor="{ThemeResource SystemAccentColor}"
+                                                          TintOpacity="0.8" />
+                                        </Border.Background>
+                                        <TextBlock Text="{x:Bind TypeTitle}" FontWeight="SemiLight" FontSize="12"
+                                                   Margin="12 6" Foreground="{ThemeResource TextOnAccentFillColorDefault}" />
+                                    </Border>
+                                </Grid>
+                            </Button>
                         </DataTemplate>
                     </controls:CirculatedFlipView.ItemTemplate>
                 </controls:CirculatedFlipView>
-                <StackPanel x:Name="FeaturedPlaylistsPanel" Spacing="16">
+                <StackPanel x:Name="FeaturedPlaylistsPanel" Spacing="16"
+                            Visibility="{x:Bind ViewModel.HasFeaturedPlaylists, Mode=OneWay}">
                     <TextBlock x:Uid="Views/BrowseView/FeaturedPlaylists/Header"
                                FontSize="20" FontWeight="Medium" Foreground="{ThemeResource SystemBaseMediumLowColor}"
                                VerticalAlignment="Center" />
-                    <ListView ItemsSource="{x:Bind ViewModel.TrendingPlaylists}"
+                    <ListView ItemsSource="{x:Bind ViewModel.FeaturedPlaylists}"
                               SelectionMode="None" IsItemClickEnabled="False">
                         <interactivity:Interaction.Behaviors>
                             <behaviors:WheelEventRelayBehavior />
@@ -183,7 +121,7 @@
                             </Style>
                         </ListView.ItemContainerStyle>
                         <ListView.ItemTemplate>
-                            <DataTemplate x:DataType="playlistModel:OnlinePlaylist">
+                            <DataTemplate x:DataType="appModels:PlaylistReference">
                                 <controls:NavigatiableDisplayCard
                                     Image="{x:Bind CoverImageUrl, Converter={StaticResource NeteaseImageResizeConverter}, ConverterParameter=400}"
                                     Title="{x:Bind Title}"
@@ -207,10 +145,24 @@
                         </ListView.ItemTemplate>
                     </ListView>
                 </StackPanel>
-                <StackPanel x:Name="NewTracksPanel" Spacing="16">
-                    <TextBlock x:Uid="Views/BrowseView/NewTracks/Header"
-                               FontSize="20" FontWeight="Medium" Foreground="{ThemeResource SystemBaseMediumLowColor}"
-                               VerticalAlignment="Center" />
+                <StackPanel x:Name="NewTracksPanel" Spacing="16"
+                            Visibility="{x:Bind ViewModel.HasNewTracks, Mode=OneWay}">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Uid="Views/BrowseView/NewTracks/Header"
+                                   FontSize="20" FontWeight="Medium" Foreground="{ThemeResource SystemBaseMediumLowColor}"
+                                   VerticalAlignment="Center" />
+                        <HyperlinkButton Grid.Column="1" VerticalAlignment="Center"
+                                         Command="{StaticResource PlayFromTrackListCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xF5B0;" FontSize="12" />
+                                <TextBlock x:Uid="Views/PlaylistDetailView/PlayAllButtonContent" />
+                            </StackPanel>
+                        </HyperlinkButton>
+                    </Grid>
                     <ListView Style="{StaticResource TrackListViewHorizontalStyle}"
                               ItemsSource="{x:Bind ViewModel.NewTracks}"
                               SelectionMode="None" Padding="-4 0">
@@ -223,16 +175,17 @@
                             </ItemsPanelTemplate>
                         </ListView.ItemsPanel>
                         <ListView.ItemTemplate>
-                            <DataTemplate x:DataType="liveModels:IndexedOnlineTrack">
+                            <DataTemplate x:DataType="liveModels:TrackRow">
                                 <controls:TrackListItem Style="{StaticResource LatestTrackListItemStyle}"
                                                         DataContext="{x:Bind Track}" Width="400" Margin="4"
-                                                        PlayFromListCommand="{StaticResource PlayFromListCommand}"
+                                                        PlayFromListCommand="{StaticResource PlayFromTrackListCommand}"
                                                         ShowContextFlyoutCommand="{StaticResource ShowTrackContextFlyoutCommand}" />
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>
                 </StackPanel>
-                <StackPanel x:Name="NewAlbumsPanel" Spacing="16">
+                <StackPanel x:Name="NewAlbumsPanel" Spacing="16"
+                            Visibility="{x:Bind ViewModel.HasNewAlbums, Mode=OneWay}">
                     <TextBlock x:Uid="Views/BrowseView/NewAlbums/Header"
                                FontSize="20" FontWeight="Medium" Foreground="{ThemeResource SystemBaseMediumLowColor}"
                                VerticalAlignment="Center" />
@@ -258,9 +211,9 @@
                             </Style>
                         </ListView.ItemContainerStyle>
                         <ListView.ItemTemplate>
-                            <DataTemplate x:DataType="albumModel:OnlineAlbum">
+                            <DataTemplate x:DataType="appModels:AlbumReference">
                                 <controls:NavigatiableDisplayCard Title="{x:Bind Title}"
-                                                                  Subtitle="{x:Bind Artists, Converter={StaticResource MultipleEntityNamesConverter}}"
+                                                                  Subtitle="{x:Bind DisplayArtist}"
                                                                   Image="{x:Bind ArtworkImageUrl, Converter={StaticResource NeteaseImageResizeConverter}, ConverterParameter=400}"
                                                                   DataContext="{Binding Mode=OneWay}"
                                                                   Width="200" Margin="8" />
@@ -268,7 +221,8 @@
                         </ListView.ItemTemplate>
                     </ListView>
                 </StackPanel>
-                <StackPanel x:Name="ChartsPanel" Spacing="16">
+                <StackPanel x:Name="ChartsPanel" Spacing="16"
+                            Visibility="{x:Bind ViewModel.HasCharts, Mode=OneWay}">
                     <TextBlock x:Uid="Views/BrowseView/Charts/Header"
                                FontSize="20" FontWeight="Medium" Foreground="{ThemeResource SystemBaseMediumLowColor}"
                                VerticalAlignment="Center" />
@@ -294,7 +248,7 @@
                             </Style>
                         </ListView.ItemContainerStyle>
                         <ListView.ItemTemplate>
-                            <DataTemplate x:DataType="playlistModel:OnlinePlaylist">
+                            <DataTemplate x:DataType="appModels:ChartReference">
                                 <controls:NavigatiableDisplayCard
                                     Style="{StaticResource ChartNavigationDisplayCardStyle}" Margin="4" Height="60"
                                     Width="240" CornerRadius="4"
@@ -306,7 +260,8 @@
                         </ListView.ItemTemplate>
                     </ListView>
                 </StackPanel>
-                <StackPanel x:Name="TopArtistsPanel" Spacing="16">
+                <StackPanel x:Name="TopArtistsPanel" Spacing="16"
+                            Visibility="{x:Bind ViewModel.HasTopArtists, Mode=OneWay}">
                     <TextBlock x:Uid="Views/BrowseView/TopArtists/Header"
                                FontSize="20" FontWeight="Medium" Foreground="{ThemeResource SystemBaseMediumLowColor}"
                                VerticalAlignment="Center" />
@@ -333,7 +288,7 @@
                             </Style>
                         </ListView.ItemContainerStyle>
                         <ListView.ItemTemplate>
-                            <DataTemplate x:DataType="artistModel:ArtistDetail">
+                            <DataTemplate x:DataType="appModels:ArtistReference">
                                 <controls:NavigatiableDisplayCard
                                     Style="{StaticResource CircleNavigationDisplayCardStyle}" Width="128"
                                     CornerRadius="60"
