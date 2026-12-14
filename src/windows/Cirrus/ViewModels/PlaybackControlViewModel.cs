@@ -1,42 +1,55 @@
 ﻿using Cirrus.Application.Models;
+using Cirrus.Application.Sessions;
 using Cirrus.Application.Snapshots;
 using Cirrus.Base.Services;
-using Cirrus.Base.Services.Abstract;
-using Cirrus.Extensions;
-using Cirrus.Models.Business.Lyrics;
 using Cirrus.Models.Business.Playback;
 using Cirrus.Primitives;
 using CommunityToolkit.Mvvm.Input;
-using System.Diagnostics;
+using Microsoft.UI.Dispatching;
 using WinRT;
 
 namespace Cirrus.ViewModels;
 
+/// <summary>
+/// Full-screen playback drawer view model combining playback state/queue (<see cref="PlaybackViewModel"/>)
+/// with on-demand lyrics (<see cref="LyricsSession"/>).
+/// </summary>
 [GeneratedBindableCustomProperty([
     nameof(IsLyricsTranslationEnabled),
     nameof(LyricsBaseFontSize)
 ], [])]
-public partial class PlaybackControlViewModel : ViewModel
+public sealed partial class PlaybackControlViewModel : ViewModel
 {
     public override string ViewIdentifier => string.Empty;
-    
+
     private readonly UserPreferenceService _preference = UserPreferenceService.GetService()!;
-    private readonly ICacheService? _cacheService = ICacheService.GetService();
+    private readonly LyricsSession _lyricsSession = LyricsSession.Create();
+    private DispatcherQueue? _dispatcherQueue;
+    private LyricLineItem[]? _renderedLines;
+    private bool _isAllocated;
+    private bool _isLyricsActive;
+    private int _isLyricsUpdatePending;
+
     public PlaybackViewModel Playback { get; } = (WinApp.Current as App)!.Playback;
 
-    public TrackLyrics? CurrentTrackLyrics { get; private set; }
+    public LyricLineItem[] CurrentLyricLines { get; private set; } = [];
     public bool LyricsScrollerOccupied { get; private set; }
-    
+
     public PlaybackControlViewMode ViewMode
     {
         get => _preference.Appearance.PlaybackControlViewMode;
-        set => _preference.Appearance.PlaybackControlViewMode = value;
+        set
+        {
+            if (_preference.Appearance.PlaybackControlViewMode == value) return;
+            _preference.Appearance.PlaybackControlViewMode = value;
+            UpdateLyricsActivation();
+        }
     }
 
     public int ViewModeIndex
     {
         get => (int)ViewMode;
-        set 
+        set
         {
             if ((int)ViewMode == value) return;
             ViewMode = (PlaybackControlViewMode)value;
@@ -74,78 +87,111 @@ public partial class PlaybackControlViewModel : ViewModel
         OnPropertyChanged(nameof(LyricsBaseFontSize));
     }
 
-    public override async Task LoadDataAsync()
+    public override Task LoadDataAsync()
     {
-        await RefreshLyrics(Playback.CurrentTrack);
         OnPropertyChanged(nameof(Playback));
+        return Task.CompletedTask;
     }
 
     protected override void AllocateDisposable()
     {
-        Playback.CurrentTrackChanged += OnCurrentTrackChanged;
+        _isAllocated = true;
         Playback.PositionChanged += OnPositionChanged;
+        UpdateLyricsActivation();
     }
+
     protected override void RecycleDisposable()
     {
-        Playback.CurrentTrackChanged -= OnCurrentTrackChanged;
+        _isAllocated = false;
         Playback.PositionChanged -= OnPositionChanged;
-        RenderLyrics = null;
-        SyncLyrics = null;
-        ToggleLyricsPreview = null;
+        UpdateLyricsActivation();
+    }
+
+    private void UpdateLyricsActivation()
+    {
+        var shouldBeActive = _isAllocated && ViewMode == PlaybackControlViewMode.Lyrics;
+        if (shouldBeActive == _isLyricsActive) return;
+        _isLyricsActive = shouldBeActive;
+
+        if (shouldBeActive)
+        {
+            _dispatcherQueue ??= DispatcherQueue ?? DispatcherQueue.GetForCurrentThread();
+            // Subscribe before reading so no snapshot change between the two is missed.
+            _lyricsSession.SnapshotChanged += OnLyricsSnapshotChanged;
+            _lyricsSession.StartTracking();
+
+            var snapshot = _lyricsSession.Snapshot;
+            ApplyLyricsSnapshot(snapshot);
+
+            var currentTrackId = Playback.CurrentTrack?.TrackId;
+            if (currentTrackId is not null && (snapshot.TrackId != currentTrackId || (!snapshot.HasLyrics && !snapshot.IsLoading)))
+            {
+                _ = LoadLyricsAsync();
+            }
+        }
+        else
+        {
+            _lyricsSession.SnapshotChanged -= OnLyricsSnapshotChanged;
+            _lyricsSession.StopTracking();
+        }
+    }
+
+    private void OnLyricsSnapshotChanged(object? sender, LyricsSnapshot _)
+    {
+        if (Interlocked.Exchange(ref _isLyricsUpdatePending, 1) == 1) return;
+        var enqueued = _dispatcherQueue?.TryEnqueue(() =>
+        {
+            Volatile.Write(ref _isLyricsUpdatePending, 0);
+            if (_isLyricsActive)
+            {
+                ApplyLyricsSnapshot(_lyricsSession.Snapshot);
+            }
+        }) ?? false;
+
+        if (!enqueued)
+        {
+            Volatile.Write(ref _isLyricsUpdatePending, 0);
+        }
+    }
+
+    private void ApplyLyricsSnapshot(LyricsSnapshot snapshot)
+    {
+        var lines = snapshot.Lines;
+        if (_renderedLines is not null
+            && (ReferenceEquals(_renderedLines, lines) || (_renderedLines.Length == 0 && lines.Length == 0)))
+        {
+            return;
+        }
+
+        _renderedLines = lines;
+        CurrentLyricLines = lines;
+        RenderLyrics?.Invoke(lines);
+    }
+
+    private async Task LoadLyricsAsync()
+    {
+        try
+        {
+            await _lyricsSession.LoadAsync();
+        }
+        catch
+        {
+            // Lyrics failure is non-fatal for the playback drawer and is retained on LyricsSession.Snapshot.
+        }
     }
 
     // Raised on the UI thread.
     private void OnPositionChanged(object? sender, PlaybackTimelineSnapshot timeline)
     {
+        if (!_isLyricsActive) return;
         SyncLyrics?.Invoke(
             TimeSpan.FromMilliseconds(timeline.PositionMilliseconds),
             TimeSpan.FromMilliseconds(timeline.DurationMilliseconds)
         );
     }
 
-    private async void OnCurrentTrackChanged(object? sender, TrackItem? track)
-    {
-        await RefreshLyrics(track);
-    }
+    public Action<LyricLineItem[]>? RenderLyrics { get; set; }
 
-    private async Task RefreshLyrics(TrackItem? track)
-    {
-        if (track is null)
-        {
-            DispatcherQueue!.TryEnqueue(() =>
-            {
-                RenderLyrics?.Invoke(null);
-                CurrentTrackLyrics = null;
-            });
-            return;
-        }
-        if (_cacheService is not null && await _cacheService.GetLyricsAsync(track.TrackId) is { } cachedLyrics)
-        {
-            Debug.WriteLine($"Cache Hit! Lyrics: {track.Title} ({track.TrackId})");
-            DispatcherQueue!.TryEnqueue(() =>
-            {
-                RenderLyrics?.Invoke(cachedLyrics);
-                CurrentTrackLyrics = cachedLyrics;
-            });
-            return;
-        }
-        Debug.WriteLine($"Cache Miss... Lyrics: {track.Title} ({track.TrackId})");
-        var resp = await Network.Client.Track.GetLyricsAsync(track.TrackId);
-        var lyrics = resp.ToLocal(TimeSpan.FromMilliseconds(track.DurationMilliseconds));
-        DispatcherQueue!.TryEnqueue(() =>
-        {
-            RenderLyrics?.Invoke(lyrics);
-            CurrentTrackLyrics = lyrics;
-        });
-        Debug.WriteLine($"Caching... Lyrics: {track.Title} ({track.TrackId})");
-        if (_cacheService is not null)
-        {
-            await _cacheService.SaveLyricsAsync(track.TrackId, lyrics);
-        }
-    }
-    
-    public Action<TrackLyrics?>? RenderLyrics { get; set; }
-    
     public Action<TimeSpan, TimeSpan>? SyncLyrics { get; set; }
 
     public Action<bool>? ToggleLyricsPreview { get; set; }

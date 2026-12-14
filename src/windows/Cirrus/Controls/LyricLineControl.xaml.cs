@@ -1,8 +1,8 @@
 using System.Text;
+using Cirrus.Application.Models;
 using Cirrus.Base.Services;
 using Cirrus.Behaviors;
 using Cirrus.ViewModels;
-using Cirrus.Models.Business.Lyrics;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Graphics.Canvas;
 using Microsoft.Graphics.Canvas.Text;
@@ -22,10 +22,10 @@ public sealed partial class LyricLineControl
 {
     private record LyricFragmentRegion(int Line, double InlineLeft, double Width);
 
-    private class LyricFragmentMapping(LyricFragment fragment, int textLength)
+    private class LyricFragmentMapping(LyricFragmentItem fragment, int textLength)
     {
         public List<LyricFragmentRegion> Regions { get; } = [];
-        public LyricFragment Fragment { get; } = fragment;
+        public LyricFragmentItem Fragment { get; } = fragment;
         public int TextLength { get; } = textLength;
 
         public (int Line, double LeftWith) ComputeFraction(double frac)
@@ -99,7 +99,7 @@ public sealed partial class LyricLineControl
 
     public string FallbackLine { get; }
     
-    private readonly TimeSpan _start, _duration;
+    private readonly double _startMilliseconds, _durationMilliseconds;
     private readonly string _translatedLine;
     private string _lineFullString;
     private readonly List<LyricFragmentMapping> _fragmentMappings;
@@ -112,13 +112,13 @@ public sealed partial class LyricLineControl
 
     private readonly SemaphoreSlim _viewSemaphore;
     
-    public LyricLineControl(LyricLine data, PlaybackViewModel playback)
+    public LyricLineControl(LyricLineItem data, PlaybackViewModel playback)
     {
         _playback = playback;
         
-        _start = data.Start;
-        _duration = data.Duration;
-        FallbackLine = data.FallbackText;
+        _startMilliseconds = data.StartMilliseconds;
+        _durationMilliseconds = data.DurationMilliseconds;
+        FallbackLine = data.Text;
         _translatedLine = data.Translation;
         _fragmentMappings = [];
         _lineFullString = string.Empty;
@@ -130,8 +130,8 @@ public sealed partial class LyricLineControl
 
         _viewSemaphore = new(1);
 
-        B2BGrid.Visibility = data.B2BLyrics is { Count: 0 } ? Visibility.Collapsed : Visibility.Visible;
-        FallbackLineTextBlock.Visibility = data.B2BLyrics is { Count: 0 } ? Visibility.Visible : Visibility.Collapsed;
+        B2BGrid.Visibility = data.Fragments.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        FallbackLineTextBlock.Visibility = data.Fragments.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         TranslationTextBlock.Visibility = (IsTranslationEnabled && data.Translation.Length > 0) ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -143,7 +143,7 @@ public sealed partial class LyricLineControl
         prog += 200;
         try
         {
-            if (prog < control._start.TotalMilliseconds)
+            if (prog < control._startMilliseconds)
             {
                 foreach (var lm in control._lineMappings)
                 {
@@ -158,7 +158,7 @@ public sealed partial class LyricLineControl
                 }
                 return;
             }
-            if (prog >= (control._start + control._duration).TotalMilliseconds)
+            if (prog >= control._startMilliseconds + control._durationMilliseconds)
             {
                 foreach (var lm in control._lineMappings)
                 {
@@ -173,12 +173,13 @@ public sealed partial class LyricLineControl
                 }
                 return;
             }
-            var currentIndex = control._fragmentMappings.FindLastIndex(m => m.Fragment.Start.TotalMilliseconds <= prog);
+            var currentIndex = control._fragmentMappings.FindLastIndex(m => m.Fragment.StartMilliseconds <= prog);
             if (currentIndex >= 0)
             {
                 var mapping = control._fragmentMappings[currentIndex];
-                var fraction = (prog - mapping.Fragment.Start.TotalMilliseconds) /
-                               mapping.Fragment.Duration.TotalMilliseconds;
+                var fraction = mapping.Fragment.DurationMilliseconds > 0
+                    ? (prog - mapping.Fragment.StartMilliseconds) / mapping.Fragment.DurationMilliseconds
+                    : 1d;
                 fraction = Math.Clamp(fraction, 0d, 1d);
                 var (line, inlineLeft) = mapping.ComputeFraction(fraction);
                 for (var i = 0; i < control._lineMappings.Count; i++)
@@ -219,17 +220,17 @@ public sealed partial class LyricLineControl
         }
     }
 
-    private void BuildFragmentMappings(LyricLine data)
+    private void BuildFragmentMappings(LyricLineItem data)
     {
-        if (data.B2BLyrics is not { Count: > 0 }) return;
+        if (data.Fragments.Length == 0) return;
         StringBuilder sb = new();
-        foreach (var fragment in data.B2BLyrics)
+        foreach (var fragment in data.Fragments)
         {
             var content = fragment.Text + "\uFEFF";
             _fragmentMappings.Add(new(fragment, content.Length));
             sb.Append(content);
         }
-        _lineFullString =  sb.ToString();
+        _lineFullString = sb.ToString();
     }
 
     private static void OnFontSizeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -315,7 +316,7 @@ public sealed partial class LyricLineControl
 
     protected override void OnTapped(TappedRoutedEventArgs e)
     {
-        _ = _playback.SeekAsync(_start.TotalMilliseconds);
+        _ = _playback.SeekAsync(_startMilliseconds);
         e.Handled = true;
         base.OnTapped(e);
     }

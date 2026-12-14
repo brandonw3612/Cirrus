@@ -1,7 +1,7 @@
+using Cirrus.Application.Extensions;
+using Cirrus.Application.Models;
 using Cirrus.Commanding.Primitives;
 using Cirrus.Controls;
-using Cirrus.Extensions;
-using Cirrus.Models.Business.Lyrics;
 using Cirrus.Primitives;
 using Cirrus.ViewModels;
 using CommunityToolkit.Mvvm.Input;
@@ -23,11 +23,11 @@ public sealed partial class PlaybackControlView
         ViewModel.ToggleLyricsPreview = ToggleLyricsPreview;
     }
 
-    private void RenderLyrics(TrackLyrics? lyrics)
+    private void RenderLyrics(LyricLineItem[] lines)
     {
         LyricsScroller.ClearItems();
-        if (lyrics is null) return;
-        foreach (var line in lyrics.Lines)
+        if (lines.Length == 0) return;
+        foreach (var line in lines)
         {
             var control = new LyricLineControl(line, ViewModel.Playback);
             GlidyScroller.SetScaleFactor(control, 1.03d);
@@ -49,16 +49,17 @@ public sealed partial class PlaybackControlView
     
     private void SyncLyrics(TimeSpan current, TimeSpan total)
     {
-        if (ViewModel.CurrentTrackLyrics is not { } lyrics ||
+        var lines = ViewModel.CurrentLyricLines;
+        if (lines.Length == 0 ||
             LyricsScroller.ContentLength <= 0f ||
-            LyricsScroller.Items.Count != lyrics.Lines.Count) return;
-        var matched = lyrics.Lines.MatchPosition(current, out var highlightedLines);
+            LyricsScroller.Items.Count != lines.Length) return;
+        var matched = lines.MatchPosition(current.TotalMilliseconds, out var highlightedLines);
         var newOffset = LyricsScroller.GetElementOffset(highlightedLines[0]);
         var below = Math.Min(LyricsScroller.ContentLength - newOffset, LyricsScroller.ActualHeight * 0.618);
         var above = LyricsScroller.ActualHeight - below;
 
         float min = highlightedLines.Min(), max = highlightedLines.Max();
-        for (var i = 0; i < lyrics.Lines.Count; i++)
+        for (var i = 0; i < lines.Length; i++)
         {
             double opacity;
             if (i >= min && i <= max) opacity = 1d;

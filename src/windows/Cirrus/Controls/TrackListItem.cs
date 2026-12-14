@@ -3,8 +3,6 @@ using Cirrus.Application.Models;
 using Cirrus.Behaviors;
 using Cirrus.Extensions;
 using Cirrus.Models.Abstract;
-using Cirrus.Models.Business.Track;
-using Cirrus.Models.Network.Track;
 using Cirrus.ViewModels;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Xaml;
@@ -74,36 +72,16 @@ public partial class TrackListItem : Control
     [RelayCommand]
     private void OnTrackChanged(DataContextChangedEventArgs args)
     {
-        if (args.NewValue is TrackItem item)
-        {
-            ViewModel.Title = item.Title;
-            ViewModel.IsExplicit = item.IsExplicit;
-            ViewModel.Subtitle = item.Subtitle;
-            ViewModel.AlbumArtworkUrl = item.AlbumArtworkUrl;
-            ViewModel.Artists = item.Artists.OfType<IArtist>().ToArray();
-            ViewModel.AlbumTitle = item.AlbumTitle;
-            ViewModel.Album = item.ToTrackAlbum();
-            ViewModel.Duration = item.FormatDuration();
-            return;
-        }
+        if (args.NewValue is not TrackItem item) return;
 
-        // LEGACY(session-migration): rows of pages not yet backed by a session. Delete once every track list binds TrackItem.
-        var track = args.NewValue switch
-        {
-            OnlineTrack t => t,
-            TrackDetail t => t.ToBusinessModel(),
-            TrackDetail2 t => t.ToBusinessModel(),
-            _ => null
-        };
-        if (track is null) return;
-        ViewModel.Title = track.Title;
-        ViewModel.IsExplicit = track.IsExplicit;
-        ViewModel.Subtitle = string.Join("; ", ((string[])[.. track.TitleTranslations, .. track.Alias]).Distinct());
-        ViewModel.AlbumArtworkUrl = track.Album?.ArtworkImageUrl;
-        ViewModel.Artists = track.Artists.OfType<IArtist>().ToArray();
-        ViewModel.AlbumTitle = track.DisplayAlbum;
-        ViewModel.Album = track.Album;
-        ViewModel.Duration = $"{Math.Floor(track.Duration.TotalMinutes):0}:{track.Duration.Seconds:00}";
+        ViewModel.Title = item.Title;
+        ViewModel.IsExplicit = item.IsExplicit;
+        ViewModel.Subtitle = item.Subtitle;
+        ViewModel.AlbumArtworkUrl = item.AlbumArtworkUrl;
+        ViewModel.Artists = item.Artists.OfType<IArtist>().ToArray();
+        ViewModel.AlbumTitle = item.AlbumTitle;
+        ViewModel.Album = item.ToTrackAlbum();
+        ViewModel.Duration = item.FormatDuration();
     }
 
     public TrackListItem()
