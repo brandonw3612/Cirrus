@@ -13,9 +13,6 @@ namespace Cirrus.Commanding;
 /// Adds a <see cref="TrackItem"/> of a session-backed page's track list to the playback queue,
 /// to play next or, with <see cref="PlayNext"/> set to <see langword="false"/>, last.
 /// </summary>
-/// <remarks>
-/// Session-backed counterpart of <see cref="PrependTrackCommand"/> and <see cref="AppendTrackCommand"/>.
-/// </remarks>
 public sealed partial class EnqueueFromTrackListCommand : CommandWrapper
 {
     /// <summary>

@@ -11,8 +11,7 @@ namespace Cirrus.Commanding;
 /// or <see langword="null"/> to play the whole list from its first track.
 /// </summary>
 /// <remarks>
-/// Session-backed counterpart of <see cref="PlayFromListCommand"/>: declare one in the page's resources
-/// and set <see cref="TrackList"/> to the page's session.
+/// Declare one in the page's resources and set <see cref="TrackList"/> to the page's session.
 /// </remarks>
 public sealed partial class PlayFromTrackListCommand : CommandWrapper
 {

@@ -68,7 +68,7 @@ public abstract class View<TViewModel> : Page where TViewModel : ViewModel, new(
             return;
         }
 
-        // LEGACY(session-migration): navigation for view models that load themselves.
+        // Navigation for non-session pages (such as Settings, SoftwareUpdate, and PlaybackControlView).
         var window = MainWindow.Current!;
         try
         {
@@ -163,7 +163,7 @@ public abstract class View<TViewModel> : Page where TViewModel : ViewModel, new(
             return;
         }
 
-        // LEGACY(session-migration): delete with the legacy navigation path.
+        // Non-session pages rebuild their view model on refresh.
         ViewModel = new();
         await ViewModel.LoadDataAsync();
         await LoadVisualContentAsync();

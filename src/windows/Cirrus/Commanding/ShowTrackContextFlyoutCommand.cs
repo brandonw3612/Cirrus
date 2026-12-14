@@ -6,8 +6,6 @@ using Cirrus.Commanding.Primitives;
 using Cirrus.Extensions;
 using Cirrus.Generated.Attributes;
 using Cirrus.Models.Abstract;
-using Cirrus.Models.Business.Playback;
-using Cirrus.Models.Business.Track;
 using Cirrus.Models.Shared.Album;
 using Cirrus.Utilities;
 using Cirrus.Views;
@@ -15,7 +13,6 @@ using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Cirrus.Constants;
 
 namespace Cirrus.Commanding;
 
@@ -24,23 +21,9 @@ public sealed partial class ShowTrackContextFlyoutCommand : CommandWrapper
     private static ShowTrackContextFlyoutCommand? _instance;
     public static ShowTrackContextFlyoutCommand Instance => _instance ??= new();
 
-    // LEGACY(session-migration): the OnlineTrack play actions. Delete with ContextList.
-#pragma warning disable CIRRUS0001
-    private readonly PlayFromListCommand _playFromListCommand = new();
-#pragma warning restore CIRRUS0001
     private readonly PlayFromTrackListCommand _playFromTrackListCommand = new();
     private readonly EnqueueFromTrackListCommand _playNextFromTrackListCommand = new();
     private readonly EnqueueFromTrackListCommand _playLastFromTrackListCommand = new() { PlayNext = false };
-
-    /// <summary>
-    /// The tracks an <see cref="OnlineTrack"/> menu plays from, or <see langword="null"/> to leave its play actions out.
-    /// </summary>
-    [Obsolete("Set TrackList to the page's ITrackListSession instead.", DiagnosticId = LegacyApi.DiagnosticId)]
-    public IList<IAudioTrack<ulong>>? ContextList
-    {
-        get => _playFromListCommand.Tracks;
-        set => _playFromListCommand.Tracks = value;
-    }
 
     /// <summary>
     /// The session a <see cref="TrackItem"/> menu plays from, or <see langword="null"/> to leave its play actions out.
@@ -69,16 +52,13 @@ public sealed partial class ShowTrackContextFlyoutCommand : CommandWrapper
             {
                 position = new(0, 0);
             }
-            (sender.DataContext switch
+            // Session-backed pages set TrackList; playback state and queue items do not, so they get no play actions.
+            if (sender.DataContext is TrackItem item)
             {
-                // LEGACY(session-migration): delete once no page lists OnlineTrack rows.
-                OnlineTrack track => BuildTrackMenuFlyout(
-                    new(track.Title, GetPlayActions(track), track.Artists.OfType<IArtist>().ToArray(), track.Album, track)),
-                // Session-backed pages set TrackList; playback state and queue items do not, so they get no play actions.
-                TrackItem item => BuildTrackMenuFlyout(
-                    new(item.Title, GetPlayActions(item), item.Artists.OfType<IArtist>().ToArray(), item.ToTrackAlbum(), item)),
-                _ => null
-            })?.ShowAt(sender, position);
+                BuildTrackMenuFlyout(
+                    new(item.Title, GetPlayActions(item), item.Artists.OfType<IArtist>().ToArray(), item.ToTrackAlbum(), item)
+                )?.ShowAt(sender, position);
+            }
         });
     }
 
@@ -93,13 +73,6 @@ public sealed partial class ShowTrackContextFlyoutCommand : CommandWrapper
         }
     };
     
-    // LEGACY(session-migration): delete with ContextList, along with the OnlineTrack arm that calls it.
-#pragma warning disable CIRRUS0001
-    private TrackPlayActions? GetPlayActions(OnlineTrack track) => ContextList is null
-        ? null
-        : new(_playFromListCommand, PrependTrackCommand.Instance, AppendTrackCommand.Instance, track);
-#pragma warning restore CIRRUS0001
-
     private TrackPlayActions? GetPlayActions(TrackItem item) => TrackList is null
         ? null
         : new(_playFromTrackListCommand, _playNextFromTrackListCommand, _playLastFromTrackListCommand, item);
