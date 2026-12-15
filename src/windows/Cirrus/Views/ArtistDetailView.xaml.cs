@@ -36,9 +36,9 @@ public sealed partial class ArtistDetailView
     }
 
     /// <summary>
-    /// The avatar's size in the expanded header. It leaves room for the subtitle line under the artist's name.
+    /// The avatar's size in the expanded header.
     /// </summary>
-    private const float ExpandedAvatarSize = 176f;
+    private const float ExpandedAvatarSize = 200f;
 
     /// <summary>
     /// Formats an album card's subtitle: the release year, or nothing when it is unknown.

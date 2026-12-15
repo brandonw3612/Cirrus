@@ -134,8 +134,8 @@
                         <Setter Target="HeaderContentPanel.Margin" Value="0" />
                         <Setter Target="HeaderContentPanel.Orientation" Value="Vertical" />
 
-                        <Setter Target="HeaderAvatarImage.Width" Value="176" />
-                        <Setter Target="HeaderAvatarImage.Height" Value="176" />
+                        <Setter Target="HeaderAvatarImage.Width" Value="200" />
+                        <Setter Target="HeaderAvatarImage.Height" Value="200" />
 
                         <Setter Target="HeaderNameTextBlock.FontSize" Value="32" />
                         <Setter Target="HeaderSubtitleTextBlock.Visibility" Value="Visible" />
@@ -176,7 +176,7 @@
                         VerticalAlignment="Center" Margin="0"
                         animations:Implicit.Animations="{StaticResource LayoutImplicitAnimations}">
                 <controls:GlidyImage x:Name="HeaderAvatarImage"
-                                     Width="176" Height="176"
+                                     Width="200" Height="200"
                                      VerticalAlignment="Center"
                                      ImageUriSource="{x:Bind ViewModel.Artist.SquaredAvatarImageUrl, Mode=OneWay, Converter={StaticResource NeteaseImageResizeConverter}, ConverterParameter=400}"
                                      animations:Implicit.Animations="{StaticResource LayoutImplicitAnimations}" />
