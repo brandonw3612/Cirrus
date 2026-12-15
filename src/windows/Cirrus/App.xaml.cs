@@ -107,21 +107,32 @@ public sealed partial class App
         Account = new AccountViewModel(dispatcherQueue);
         QuickAccess = new QuickAccessViewModel(dispatcherQueue);
         Playback = new PlaybackViewModel(dispatcherQueue);
-        // Restore the session before creating the window: its first navigation depends on the login state.
-        try
-        {
-            await AccountController.Current.ReloadAsync();
-        }
-        catch
-        {
-            // Offline or transient failure: start signed out, the user can retry from the account button.
-        }
-        MainWindow = new MainWindow();
-        MainWindow.Activate();
+        // The cache must be ready before the account is touched: restoring reads it, and reloading writes to it.
         if (ICacheService.GetService() is { } cacheService)
         {
             await cacheService.InitializeAsync();
-        } 
+        }
+        // Settle the login state before creating the window: its first navigation depends on it.
+        var account = AccountController.Current;
+        try
+        {
+            await account.RestoreCachedSessionAsync();
+        }
+        catch
+        {
+            // A broken cache only costs the shortcut: the reload below still settles the account.
+        }
+        if (account.IsLoggedIn)
+        {
+            // Signed in from the cache: show the window now and refresh the account in the background.
+            _ = ReloadAccountAsync(account);
+        }
+        else
+        {
+            await ReloadAccountAsync(account);
+        }
+        MainWindow = new MainWindow();
+        MainWindow.Activate();
         if (ServicesProvider.GetService<ISystemMediaControlsService<ulong>>() is WindowsSystemMediaControlsService smtc)
         {
             smtc.Initialize(MainWindow);
@@ -132,6 +143,22 @@ public sealed partial class App
         }
     }
     
+    /// <summary>
+    /// Refreshes the account online. Offline or transient failures keep the current state
+    /// (the cached account, or signed out); the user can retry from the account button.
+    /// </summary>
+    private static async Task ReloadAccountAsync(AccountController account)
+    {
+        try
+        {
+            await account.ReloadAsync();
+        }
+        catch
+        {
+            // Keep the current state.
+        }
+    }
+
     private void OnActivated(object? sender, AppActivationArguments e)
     {
         // Temporarily ignored.
