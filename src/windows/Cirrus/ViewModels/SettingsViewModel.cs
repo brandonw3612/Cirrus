@@ -1,4 +1,5 @@
-﻿using Windows.ApplicationModel;
+﻿using System.Collections.ObjectModel;
+using Windows.ApplicationModel;
 using Windows.System;
 using Cirrus.Application.Controllers;
 using Cirrus.Application.Snapshots;
@@ -8,8 +9,6 @@ using Cirrus.Dialogs;
 using Cirrus.LiveModels;
 using Cirrus.Models.Business.Appearance;
 using Cirrus.Models.Shared.Track;
-using Cirrus.Models.Shared.User;
-using Cirrus.Playback.Primitives;
 using Cirrus.Primitives;
 using Cirrus.Views;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -29,7 +28,7 @@ public partial class SettingsViewModel : ViewModel
     public override string ViewIdentifier => "Settings";
 
     private UserPreferenceService? _userPreferenceService;
-    private IPlaybackService<ulong>? _playbackService;
+    private readonly SettingsController _settingsController = SettingsController.Current;
     private readonly LastFmController _lastFmController = LastFmController.Current;
 
     [ObservableProperty] public partial bool IsLastFmConfigured { get; set; }
@@ -151,65 +150,59 @@ public partial class SettingsViewModel : ViewModel
         }
     }
 
-    public List<LocalizedText> AvailableAudioQualities { get; } =
+    public ObservableCollection<LocalizedText> AvailableAudioQualities { get; } =
     [
-        new("Views/SettingsView/AudioQuality/Standard")
-            { Attachment = AudioQuality.Standard },
-
-        new("Views/SettingsView/AudioQuality/Higher")
-            { Attachment = AudioQuality.Higher }
+        CreateAudioQualityOption(AudioQuality.Standard),
+        CreateAudioQualityOption(AudioQuality.Higher)
     ];
 
     private AudioQuality PreferredAudioQuality
     {
-        get => _userPreferenceService!.Playback.AudioQuality;
-        set => _userPreferenceService!.Playback.AudioQuality = value;
+        get => _settingsController.State.AudioQuality;
+        set => _settingsController.SetAudioQuality(value);
     }
 
     public LocalizedText PreferredAudioQualityBound
     {
-        get => AvailableAudioQualities.Find(q => PreferredAudioQuality.Equals(q.Attachment)) ??
-               AvailableAudioQualities[1];
+        get => AvailableAudioQualities.FirstOrDefault(q => PreferredAudioQuality.Equals(q.Attachment)) ??
+               AvailableAudioQualities.ElementAtOrDefault(1) ??
+               AvailableAudioQualities[0];
         set => PreferredAudioQuality = value.Attachment as AudioQuality? ?? AudioQuality.Higher;
     }
 
     public bool IsDirectSwitchEnabled
     {
-        get => _playbackService!.IsDirectSwitchEnabled;
-        set => _playbackService!.IsDirectSwitchEnabled = value;
+        get => _settingsController.State.IsDirectSwitchEnabled;
+        set => _settingsController.SetDirectSwitchEnabled(value);
     }
 
     public bool IsAudioCrossfadeEnabled
     {
-        get => _playbackService!.IsAudioCrossfadeEnabled;
+        get => _settingsController.State.IsAudioCrossfadeEnabled;
         set
         {
-            if (_playbackService!.IsAudioCrossfadeEnabled == value) return;
-            _playbackService!.IsAudioCrossfadeEnabled = value;
+            if (_settingsController.State.IsAudioCrossfadeEnabled == value) return;
+            _settingsController.SetAudioCrossfadeEnabled(value);
             OnPropertyChanged();
         }
     }
 
     public double AudioCrossfadeDuration
     {
-        get => _playbackService!.AudioCrossfadeDuration;
-        set => _playbackService!.AudioCrossfadeDuration = value;
+        get => _settingsController.State.AudioCrossfadeDuration;
+        set => _settingsController.SetAudioCrossfadeDuration(value);
     }
 
     public bool IsIpFixOn
     {
-        get => Network.Client.IpFix is not null;
-        set => Network.Client.IpFix = value ? "36.36.12.12" : null;
+        get => _settingsController.State.IsIpFixEnabled;
+        set => _settingsController.SetIpFixEnabled(value);
     }
 
     public bool IsHttpFallbackEnabled
     {
-        get => _userPreferenceService!.Network.IsHttpFallbackEnabled;
-        set
-        {
-            _userPreferenceService!.Network.IsHttpFallbackEnabled = value;
-            Network.Api.Constants.Protocol = value ? "http" : "https";
-        }
+        get => _settingsController.State.IsHttpFallbackEnabled;
+        set => _settingsController.SetHttpFallbackEnabled(value);
     }
 
     public string ApplicationName => Package.Current.DisplayName;
@@ -225,12 +218,7 @@ public partial class SettingsViewModel : ViewModel
         }
 
         _userPreferenceService = service;
-        if (ServicesProvider.GetService<IPlaybackService<ulong>>() is not { } playbackService)
-        {
-            throw new Exception("Internal fatal error: Could not load playback service.");
-        }
-
-        _playbackService = playbackService;
+        ApplySettingsState(_settingsController.State);
         ApplyLastFmState(_lastFmController.State);
 
         var systemFonts = Microsoft.Graphics.Canvas.Text.CanvasTextFormat.GetSystemFontFamilies()
@@ -244,42 +232,60 @@ public partial class SettingsViewModel : ViewModel
         IsHotLyricInstalled =
             await Launcher.QueryUriSupportAsync(new Uri("hot-lyric://"), LaunchQuerySupportType.Uri) is
                 LaunchQuerySupportStatus.Available;
-
-        if (AvailableAudioQualities.Count > 2)
-            AvailableAudioQualities.RemoveRange(2, AvailableAudioQualities.Count - 2);
-        if (AccountController.Current.Snapshot is { User: not null } account)
-        {
-            if (account.CanUseLosslessAudio)
-            {
-                AvailableAudioQualities.Add(new("Views/SettingsView/AudioQuality/Lossless")
-                    { Attachment = AudioQuality.Lossless });
-                AvailableAudioQualities.Add(new("Views/SettingsView/AudioQuality/HiRes")
-                    { Attachment = AudioQuality.HiRes });
-                AvailableAudioQualities.Add(new("Views/SettingsView/AudioQuality/Spatial")
-                    { Attachment = AudioQuality.Spatial });
-            }
-
-            if (account.CanUseMasterAudio)
-            {
-                AvailableAudioQualities.Add(new("Views/SettingsView/AudioQuality/Surround")
-                    { Attachment = AudioQuality.Surround });
-                AvailableAudioQualities.Add(new("Views/SettingsView/AudioQuality/Master")
-                    { Attachment = AudioQuality.Master });
-            }
-        }
     }
 
     protected override void AllocateDisposable()
     {
+        _settingsController.StateChanged += OnSettingsStateChanged;
         _lastFmController.StateChanged += OnLastFmStateChanged;
         // Catch up with any change that happened while the view model was recycled.
+        ApplySettingsState(_settingsController.State);
         ApplyLastFmState(_lastFmController.State);
     }
 
     protected override void RecycleDisposable()
     {
+        _settingsController.StateChanged -= OnSettingsStateChanged;
         _lastFmController.StateChanged -= OnLastFmStateChanged;
     }
+
+    private void OnSettingsStateChanged(object? sender, SettingsSnapshot state) =>
+        DispatcherQueue?.TryEnqueue(() => ApplySettingsState(state));
+
+    private void ApplySettingsState(SettingsSnapshot state)
+    {
+        var currentQualities = AvailableAudioQualities
+            .Select(static item => item.Attachment)
+            .OfType<AudioQuality>()
+            .ToArray();
+        if (!currentQualities.SequenceEqual(state.AvailableAudioQualities))
+        {
+            AvailableAudioQualities.Clear();
+            foreach (var quality in state.AvailableAudioQualities)
+            {
+                AvailableAudioQualities.Add(CreateAudioQualityOption(quality));
+            }
+        }
+
+        OnPropertyChanged(nameof(PreferredAudioQualityBound));
+        OnPropertyChanged(nameof(IsDirectSwitchEnabled));
+        OnPropertyChanged(nameof(IsAudioCrossfadeEnabled));
+        OnPropertyChanged(nameof(AudioCrossfadeDuration));
+        OnPropertyChanged(nameof(IsIpFixOn));
+        OnPropertyChanged(nameof(IsHttpFallbackEnabled));
+    }
+
+    private static LocalizedText CreateAudioQualityOption(AudioQuality quality) => new(quality switch
+    {
+        AudioQuality.Standard => "Views/SettingsView/AudioQuality/Standard",
+        AudioQuality.Higher => "Views/SettingsView/AudioQuality/Higher",
+        AudioQuality.Lossless => "Views/SettingsView/AudioQuality/Lossless",
+        AudioQuality.HiRes => "Views/SettingsView/AudioQuality/HiRes",
+        AudioQuality.Spatial => "Views/SettingsView/AudioQuality/Spatial",
+        AudioQuality.Surround => "Views/SettingsView/AudioQuality/Surround",
+        AudioQuality.Master => "Views/SettingsView/AudioQuality/Master",
+        _ => "Views/SettingsView/AudioQuality/Higher"
+    }) { Attachment = quality };
 
     // StateChanged may be raised from a thread-pool thread; marshal back to the UI thread.
     private void OnLastFmStateChanged(object? sender, LastFmStateSnapshot state) =>
