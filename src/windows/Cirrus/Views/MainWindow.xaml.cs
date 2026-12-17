@@ -120,7 +120,7 @@ public sealed partial class MainWindow
             RootGrid.Children.Add(new SystemTrayIcon());
             return;
         }
-        var icons = RootGrid.Children.OfType<SystemTrayIcon>();
+        var icons = RootGrid.Children.OfType<SystemTrayIcon>().ToArray();
         foreach (var icon in icons)
         {
             icon.Dispose();
