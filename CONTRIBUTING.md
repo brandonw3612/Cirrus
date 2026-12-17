@@ -6,10 +6,26 @@ Thank you for your interest in contributing to Cirrus! We welcome issues, bug re
 - Search existing issues and pull requests before opening a new one to avoid duplicates.
 - When opening an issue, include:
   - A concise title
-  - Environment information (Windows version, .NET SDK version, branch/commit)
+  - Environment information (platform & OS version such as Windows 11 or macOS 26+, architecture `x64`/`arm64`, Cirrus version/commit, and toolchain versions such as .NET SDK / Xcode if building from source)
   - Steps to reproduce (minimal reproduction preferred)
   - Expected vs actual behavior
-  - Relevant logs, stack traces, and screenshots
+  - Relevant logs, stack traces, and screenshots (on macOS, you can export recent logs via `log show --predicate 'subsystem == "com.brandonw3612.Cirrus"' --last 30m`)
+
+## Repository layout & local build/test
+- `src/shared/` — Cross-platform .NET core libraries (models, network, data, playback, application logic).
+- `src/windows/` — Windows 11 WinUI application (`Cirrus.Windows.slnx`).
+- `src/darwin/` — macOS SwiftUI application (`src/darwin/Cirrus/Cirrus.xcodeproj`) and .NET NativeAOT bridge (`Cirrus.Darwin.slnx`).
+
+Common local commands:
+- **macOS bridge** (must be built at least once to generate `lib/swift/CirrusCore` before opening Xcode):
+  ```bash
+  dotnet publish src/darwin/Cirrus.DarwinBridge/Cirrus.DarwinBridge.csproj -c Debug -r osx-arm64 --self-contained -p:_DotSwiftInAutoPublish=true
+  ```
+- **macOS unit tests**:
+  ```bash
+  xcodebuild test -project src/darwin/Cirrus/Cirrus.xcodeproj -scheme Cirrus -destination "platform=macOS"
+  ```
+- **Windows build**: Open `Cirrus.Windows.slnx` in Visual Studio 2026 or build with `dotnet build Cirrus.Windows.slnx`.
 
 ## How to contribute code
 - Fork the repository and create a topic branch from the default branch. Suggested branch names: `feat/<short>`, `fix/<short>`, `docs/<short>`, `chore/<short>`.
@@ -22,14 +38,15 @@ Thank you for your interest in contributing to Cirrus! We welcome issues, bug re
   - How to build and test your change locally
   - Any backwards-incompatible changes
   - Screenshots or recordings for UI changes
-- Use conventional commit-style messages where possible (e.g., `feat(playback): add gapless playback`).
+- Use conventional commit-style messages where possible (e.g., `feat(playback): add gapless playback`, `fix(darwin-app): resolve window reopen focus`).
 - Link related issues in the PR description (e.g., `Fixes #123`).
 
 ## Code style & quality
-- Follow existing C# and project conventions. Match surrounding code style.
-- Run static analysis and formatting before submitting. We recommend using `dotnet format`.
+- Follow existing C# and Swift project conventions. Match surrounding code style.
+- **C#**: Run static analysis and formatting with `dotnet format` before submitting.
+- **Swift (Darwin)**: Follow the configuration in `src/darwin/Cirrus/.swift-format` (e.g., `swift format --configuration src/darwin/Cirrus/.swift-format --in-place --recursive src/darwin/Cirrus/Cirrus`).
 - Add unit or integration tests for bug fixes and new features when appropriate.
-- Ensure all tests pass locally before submitting a PR.
+- Ensure all relevant builds and tests pass locally before submitting a PR.
 
 ## Branching & commit conventions
 - Branch naming suggestions:

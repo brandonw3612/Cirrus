@@ -24,9 +24,10 @@ assignees: brandonw3612
 <!-- If applicable, add screenshots to help explain your problem. -->
 
 **Environment**
-<!-- - Windows Version: [e.g. Windows 11 25H2, 19041, etc] -->
-<!-- - .NET Version: [e.g. 10, 8.0.28, etc] -->
-<!-- - Cirrus Version: [e.g. 0.1.0, c61c625, etc] -->
+<!-- - Platform & OS Version: [e.g. Windows 11 25H2, macOS 26.0, etc.] -->
+<!-- - Architecture: [e.g. x64, Apple Silicon (arm64)] -->
+<!-- - Cirrus Version: [e.g. 0.5.6 (261218), commit hash] -->
+<!-- - Build Toolchain (if built from source): [e.g. .NET 10.0, Xcode 26, etc.] -->
 
 **Additional context**
 <!-- Add any other context about the problem here. -->

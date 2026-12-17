@@ -1,6 +1,6 @@
 ---
 name: Bug 报告（中文）
-about: Create a report to help us improve
+about: 提交 Bug 报告以帮助我们改进
 title: "[BUG]"
 labels: bug
 assignees: brandonw3612
@@ -24,9 +24,10 @@ assignees: brandonw3612
 <!-- 如果适用，请添加截图以帮助解释你的问题。 -->
 
 **环境**
-<!-- - Windows 版本：[例如：Windows 11 25H2, 19041 等] -->
-<!-- - .NET 版本：[例如：10, 8.0.28 等] -->
-<!-- - Cirrus 版本：[例如：0.1.0, c61c625 等] -->
+<!-- - 平台与系统版本：[例如：Windows 11 25H2、macOS 26.0 等] -->
+<!-- - 芯片架构：[例如：x64、Apple Silicon (arm64)] -->
+<!-- - Cirrus 版本：[例如：0.5.6 (261218)、commit hash] -->
+<!-- - 构建工具链（如自行编译）：[例如：.NET 10.0、Xcode 26 等] -->
 
 **其他上下文**
 <!-- 在此处添加关于该问题的任何其他上下文。 -->
