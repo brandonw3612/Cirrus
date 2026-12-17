@@ -56,7 +56,7 @@
                 <VisualState x:Name="Wide">
                     <VisualState.StateTriggers>
                         <communityUi:CompareStateTrigger
-                            Value="{x:Bind SuggestGrid.(communityUi:FrameworkElementExtensions.ActualWidth)}"
+                            Value="{x:Bind SuggestGrid.(communityUi:FrameworkElementExtensions.ActualWidth), Mode=OneWay}"
                             To="640" Comparison="GreaterThanOrEqual" />
                     </VisualState.StateTriggers>
                     <VisualState.Setters>
