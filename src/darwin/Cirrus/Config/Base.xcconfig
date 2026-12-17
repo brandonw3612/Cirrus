@@ -1,0 +1,7 @@
+// Shared build settings for Cirrus (macOS).
+// Personal signing overrides belong in Config/Local.xcconfig (gitignored).
+
+MARKETING_VERSION = 0.5.6
+CURRENT_PROJECT_VERSION = 261218
+
+#include? "Local.xcconfig"

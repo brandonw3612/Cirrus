@@ -1,0 +1,15 @@
+{
+  "originHash" : "9afa657108907454ed7f68f1ae318dc0a5752c3d5c86200446b9df482e966240",
+  "pins" : [
+    {
+      "identity" : "copycat",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/brandonw3612/Copycat",
+      "state" : {
+        "revision" : "74f85aa522a1c5b27f808288cf55004ae2f92e80",
+        "version" : "1.0.0"
+      }
+    }
+  ],
+  "version" : 3
+}

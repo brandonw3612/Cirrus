@@ -1,0 +1,33 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <PublishAot>true</PublishAot>
+        <OutputPath>../../../build/darwin/Cirrus.DarwinBridge/$(Configuration)</OutputPath>
+    </PropertyGroup>
+    
+    <PropertyGroup>
+        <DotSwiftModuleName>CirrusCore</DotSwiftModuleName>
+        <DotSwiftOutputDir>../../../lib/swift/CirrusCore</DotSwiftOutputDir>
+    </PropertyGroup>
+    
+    <ItemGroup>
+      <ProjectReference Include="..\..\shared\Cirrus.Application\Cirrus.Application.csproj" />
+      <ProjectReference Include="..\..\shared\Cirrus.Data\Cirrus.Data.csproj" />
+      <ProjectReference Include="..\..\shared\Cirrus.Models\Cirrus.Models.csproj" />
+      <ProjectReference Include="..\..\shared\Cirrus.Network\Cirrus.Network.csproj" />
+      <ProjectReference Include="..\..\shared\Cirrus.Playback\Cirrus.Playback.csproj" />
+      <ProjectReference Include="..\Cirrus.Playback.Darwin\Cirrus.Playback.Darwin.csproj" />
+    </ItemGroup>
+    
+    <ItemGroup>
+      <PackageReference Include="DotSwift" Version="0.3.1" />
+      <PackageReference Include="System.Text.Json" Version="11.0.1" />
+    </ItemGroup>
+
+</Project>

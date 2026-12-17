@@ -1,7 +1,10 @@
 .idea/
-build/
-packages/
-publish/
+.vscode/
+
+/build/
+/packages/
+/publish/
+/lib/
 
 # Application configuration files containing secrets
 **/app.config.json
@@ -436,3 +439,33 @@ FodyWeavers.xsd
 *.msix
 *.msm
 *.msp
+
+.DS_Store
+
+# Xcode / Swift
+xcuserdata/
+*.xcuserstate
+*.xcscmblueprint
+*.xccheckout
+*.moved-aside
+DerivedData/
+.swiftpm/
+.build/
+*.hmap
+*.ipa
+*.dSYM.zip
+*.dSYM
+*.xcarchive
+*.xcresult
+*.dmg
+*.dmg.sha256
+*.pkg
+
+# Apple signing & notarization credentials
+*.p12
+*.p8
+*.cer
+*.provisionprofile
+*.mobileprovision
+
+src/darwin/Cirrus/Config/Local.xcconfig

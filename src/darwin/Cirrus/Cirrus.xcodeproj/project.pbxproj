@@ -1,0 +1,608 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 110;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		CA30706630BF660200186948 /* CirrusCore in Frameworks */ = {isa = PBXBuildFile; productRef = CA30706530BF660200186948 /* CirrusCore */; };
+		CAB808A630C8D7CD00D9EB95 /* Copycat in Frameworks */ = {isa = PBXBuildFile; productRef = CAB808A530C8D7CD00D9EB95 /* Copycat */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		CA30704930BF65BA00186948 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CA30703330BF65B900186948 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CA30703A30BF65B900186948;
+			remoteInfo = Cirrus;
+		};
+		CA30705330BF65BA00186948 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CA30703330BF65B900186948 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CA30703A30BF65B900186948;
+			remoteInfo = Cirrus;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		CA30703B30BF65B900186948 /* Cirrus.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Cirrus.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		CA30704830BF65BA00186948 /* CirrusTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CirrusTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		CA30705230BF65BA00186948 /* CirrusUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CirrusUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		CA30709030BF670000186948 /* Config/Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config/Base.xcconfig; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		CA30703D30BF65B900186948 /* Cirrus */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Cirrus;
+			sourceTree = "<group>";
+		};
+		CA30704B30BF65BA00186948 /* CirrusTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CirrusTests;
+			sourceTree = "<group>";
+		};
+		CA30705530BF65BA00186948 /* CirrusUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = CirrusUITests;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		CA30703830BF65B900186948 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+				CAB808A630C8D7CD00D9EB95 /* Copycat in Frameworks */,
+				CA30706630BF660200186948 /* CirrusCore in Frameworks */,
+			);
+		};
+		CA30704530BF65BA00186948 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
+		CA30704F30BF65BA00186948 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		CA30703230BF65B900186948 = {
+			isa = PBXGroup;
+			children = (
+				CA30709030BF670000186948 /* Config/Base.xcconfig */,
+				CA30703D30BF65B900186948 /* Cirrus */,
+				CA30704B30BF65BA00186948 /* CirrusTests */,
+				CA30705530BF65BA00186948 /* CirrusUITests */,
+				CA30703C30BF65B900186948 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		CA30703C30BF65B900186948 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				CA30703B30BF65B900186948 /* Cirrus.app */,
+				CA30704830BF65BA00186948 /* CirrusTests.xctest */,
+				CA30705230BF65BA00186948 /* CirrusUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		CA30703A30BF65B900186948 /* Cirrus */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CA30705A30BF65BA00186948 /* Build configuration list for PBXNativeTarget "Cirrus" */;
+			buildPhases = (
+				CA30703730BF65B900186948 /* Sources */,
+				CA30703830BF65B900186948 /* Frameworks */,
+				CA30703930BF65B900186948 /* Resources */,
+				CA30706730BF661000186948 /* Link libminiaudio.dylib for SoundFlow */,
+			);
+			buildRules = (
+			);
+			fileSystemSynchronizedGroups = (
+				CA30703D30BF65B900186948 /* Cirrus */,
+			);
+			name = Cirrus;
+			packageProductDependencies = (
+				CA30706530BF660200186948 /* CirrusCore */,
+				CAB808A530C8D7CD00D9EB95 /* Copycat */,
+			);
+			productName = Cirrus;
+			productReference = CA30703B30BF65B900186948 /* Cirrus.app */;
+			productType = "com.apple.product-type.application";
+		};
+		CA30704730BF65BA00186948 /* CirrusTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CA30705D30BF65BA00186948 /* Build configuration list for PBXNativeTarget "CirrusTests" */;
+			buildPhases = (
+				CA30704430BF65BA00186948 /* Sources */,
+				CA30704530BF65BA00186948 /* Frameworks */,
+				CA30704630BF65BA00186948 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				CA30704A30BF65BA00186948 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				CA30704B30BF65BA00186948 /* CirrusTests */,
+			);
+			name = CirrusTests;
+			productName = CirrusTests;
+			productReference = CA30704830BF65BA00186948 /* CirrusTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		CA30705130BF65BA00186948 /* CirrusUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CA30706030BF65BA00186948 /* Build configuration list for PBXNativeTarget "CirrusUITests" */;
+			buildPhases = (
+				CA30704E30BF65BA00186948 /* Sources */,
+				CA30704F30BF65BA00186948 /* Frameworks */,
+				CA30705030BF65BA00186948 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				CA30705430BF65BA00186948 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				CA30705530BF65BA00186948 /* CirrusUITests */,
+			);
+			name = CirrusUITests;
+			productName = CirrusUITests;
+			productReference = CA30705230BF65BA00186948 /* CirrusUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		CA30703330BF65B900186948 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2700;
+				LastUpgradeCheck = 2700;
+				TargetAttributes = {
+					CA30703A30BF65B900186948 = {
+						CreatedOnToolsVersion = 27.0;
+					};
+					CA30704730BF65BA00186948 = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = CA30703A30BF65B900186948;
+					};
+					CA30705130BF65BA00186948 = {
+						CreatedOnToolsVersion = 27.0;
+						TestTargetID = CA30703A30BF65B900186948;
+					};
+				};
+			};
+			buildConfigurationList = CA30703630BF65B900186948 /* Build configuration list for PBXProject "Cirrus" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = CA30703230BF65B900186948;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				CA30706330BF65CF00186948 /* XCLocalSwiftPackageReference "../../../lib/swift/CirrusCore" */,
+				CAB808A430C8D7CD00D9EB95 /* XCRemoteSwiftPackageReference "Copycat" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = CA30703C30BF65B900186948 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				CA30703A30BF65B900186948 /* Cirrus */,
+				CA30704730BF65BA00186948 /* CirrusTests */,
+				CA30705130BF65BA00186948 /* CirrusUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		CA30703930BF65B900186948 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		CA30704630BF65BA00186948 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+		CA30705030BF65BA00186948 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		CA30706730BF661000186948 /* Link libminiaudio.dylib for SoundFlow */ = {
+			isa = PBXShellScriptBuildPhase;
+			name = "Link libminiaudio.dylib for SoundFlow";
+			outputPaths = (
+				"$(TARGET_BUILD_DIR)/$(FRAMEWORKS_FOLDER_PATH)/libminiaudio.dylib",
+			);
+			shellPath = /bin/sh;
+			shellScript = (
+				"[ -d \"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}\" ] || mkdir -p \"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}\"",
+				"ln -sfn libminiaudio.framework/Versions/A/libminiaudio \"${TARGET_BUILD_DIR}/${FRAMEWORKS_FOLDER_PATH}/libminiaudio.dylib\"",
+				"",
+			);
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		CA30703730BF65B900186948 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		CA30704430BF65BA00186948 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		CA30704E30BF65BA00186948 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		CA30704A30BF65BA00186948 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CA30703A30BF65B900186948 /* Cirrus */;
+			targetProxy = CA30704930BF65BA00186948 /* PBXContainerItemProxy */;
+		};
+		CA30705430BF65BA00186948 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CA30703A30BF65B900186948 /* Cirrus */;
+			targetProxy = CA30705330BF65BA00186948 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		CA30705830BF65BA00186948 /* Debug configuration for PBXProject "Cirrus" */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CA30709030BF670000186948 /* Config/Base.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		CA30705930BF65BA00186948 /* Release configuration for PBXProject "Cirrus" */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = CA30709030BF670000186948 /* Config/Base.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+			};
+			name = Release;
+		};
+		CA30705B30BF65BA00186948 /* Debug configuration for PBXNativeTarget "Cirrus" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = Cirrus;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Cirrus;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 brandonw3612. Licensed under the Apache License 2.0.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.brandonw3612.Cirrus;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		CA30705C30BF65BA00186948 /* Release configuration for PBXNativeTarget "Cirrus" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = Cirrus;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				ENABLE_APP_SANDBOX = YES;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_INCOMING_NETWORK_CONNECTIONS = YES;
+				ENABLE_OUTGOING_NETWORK_CONNECTIONS = YES;
+				ENABLE_PREVIEWS = YES;
+				ENABLE_USER_SELECTED_FILES = readonly;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Cirrus;
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				INFOPLIST_KEY_NSHumanReadableCopyright = "Copyright © 2026 brandonw3612. Licensed under the Apache License 2.0.";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.brandonw3612.Cirrus;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				REGISTER_APP_GROUPS = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		CA30705E30BF65BA00186948 /* Debug configuration for PBXNativeTarget "CirrusTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.brandonw3612.CirrusTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Cirrus.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Cirrus";
+			};
+			name = Debug;
+		};
+		CA30705F30BF65BA00186948 /* Release configuration for PBXNativeTarget "CirrusTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 26.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.brandonw3612.CirrusTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Cirrus.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Cirrus";
+			};
+			name = Release;
+		};
+		CA30706130BF65BA00186948 /* Debug configuration for PBXNativeTarget "CirrusUITests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.brandonw3612.CirrusUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = Cirrus;
+			};
+			name = Debug;
+		};
+		CA30706230BF65BA00186948 /* Release configuration for PBXNativeTarget "CirrusUITests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.brandonw3612.CirrusUITests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				STRING_CATALOG_GENERATE_SYMBOLS = NO;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TEST_TARGET_NAME = Cirrus;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		CA30703630BF65B900186948 /* Build configuration list for PBXProject "Cirrus" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CA30705830BF65BA00186948 /* Debug configuration for PBXProject "Cirrus" */,
+				CA30705930BF65BA00186948 /* Release configuration for PBXProject "Cirrus" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		CA30705A30BF65BA00186948 /* Build configuration list for PBXNativeTarget "Cirrus" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CA30705B30BF65BA00186948 /* Debug configuration for PBXNativeTarget "Cirrus" */,
+				CA30705C30BF65BA00186948 /* Release configuration for PBXNativeTarget "Cirrus" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		CA30705D30BF65BA00186948 /* Build configuration list for PBXNativeTarget "CirrusTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CA30705E30BF65BA00186948 /* Debug configuration for PBXNativeTarget "CirrusTests" */,
+				CA30705F30BF65BA00186948 /* Release configuration for PBXNativeTarget "CirrusTests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		CA30706030BF65BA00186948 /* Build configuration list for PBXNativeTarget "CirrusUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CA30706130BF65BA00186948 /* Debug configuration for PBXNativeTarget "CirrusUITests" */,
+				CA30706230BF65BA00186948 /* Release configuration for PBXNativeTarget "CirrusUITests" */,
+			);
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		CA30706330BF65CF00186948 /* XCLocalSwiftPackageReference "../../../lib/swift/CirrusCore" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../../lib/swift/CirrusCore;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		CAB808A430C8D7CD00D9EB95 /* XCRemoteSwiftPackageReference "Copycat" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/brandonw3612/Copycat";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		CA30706530BF660200186948 /* CirrusCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CA30706330BF65CF00186948 /* XCLocalSwiftPackageReference "../../../lib/swift/CirrusCore" */;
+			productName = CirrusCore;
+		};
+		CAB808A530C8D7CD00D9EB95 /* Copycat */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CAB808A430C8D7CD00D9EB95 /* XCRemoteSwiftPackageReference "Copycat" */;
+			productName = Copycat;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = CA30703330BF65B900186948 /* Project object */;
+	validationLevel = 1;
+}

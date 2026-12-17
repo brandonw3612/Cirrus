@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/darwin/">
+    <Project Path="src/darwin/Cirrus.DarwinBridge/Cirrus.DarwinBridge.csproj" />
+    <Project Path="src/darwin/Cirrus.Playback.Darwin/Cirrus.Playback.Darwin.csproj" />
+  </Folder>
+  <Folder Name="/shared/">
+    <Project Path="src/shared/Cirrus.Application/Cirrus.Application.csproj" />
+    <Project Path="src/shared/Cirrus.SourceGenerators/Cirrus.SourceGenerators.csproj" />
+    <Project Path="src/shared/Cirrus.Base/Cirrus.Base.csproj" />
+    <Project Path="src/shared/Cirrus.Data/Cirrus.Data.csproj" />
+    <Project Path="src/shared/Cirrus.Models/Cirrus.Models.csproj" />
+    <Project Path="src/shared/Cirrus.Network/Cirrus.Network.csproj" />
+    <Project Path="src/shared/Cirrus.Playback/Cirrus.Playback.csproj" />
+  </Folder>
+</Solution>
