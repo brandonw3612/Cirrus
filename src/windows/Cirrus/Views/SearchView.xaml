@@ -8,7 +8,6 @@
     xmlns:behaviors="using:Cirrus.Behaviors"
     xmlns:commandingPrimitives="using:Cirrus.Commanding.Primitives"
     xmlns:communityControls="using:CommunityToolkit.WinUI.Controls"
-    xmlns:communityUi="using:CommunityToolkit.WinUI"
     xmlns:interactivity="using:Microsoft.Xaml.Interactivity"
     xmlns:appModels="using:Cirrus.Application.Models"
     mc:Ignorable="d">
@@ -49,108 +48,80 @@
             </Grid>
         </DataTemplate>
     </Page.Resources>
-    <ScrollViewer VerticalScrollMode="Enabled" VerticalScrollBarVisibility="Visible">
-        <VisualStateManager.VisualStateGroups>
-            <VisualStateGroup x:Name="WidthStates">
-                <VisualState x:Name="Compact" />
-                <VisualState x:Name="Wide">
-                    <VisualState.StateTriggers>
-                        <communityUi:CompareStateTrigger
-                            Value="{x:Bind SuggestGrid.(communityUi:FrameworkElementExtensions.ActualWidth), Mode=OneWay}"
-                            To="640" Comparison="GreaterThanOrEqual" />
-                    </VisualState.StateTriggers>
-                    <VisualState.Setters>
-                        <Setter Target="TrendingTipItemsRepeater.(Grid.ColumnSpan)" Value="1" />
-                        <Setter Target="HistoryTipItemsRepeater.(Grid.Row)" Value="0" />
-                        <Setter Target="HistoryTipItemsRepeater.(Grid.Column)" Value="1" />
-                        <Setter Target="HistoryTipItemsRepeater.(Grid.ColumnSpan)" Value="1" />
-                    </VisualState.Setters>
-                </VisualState>
-            </VisualStateGroup>
-        </VisualStateManager.VisualStateGroups>
-        <StackPanel VerticalAlignment="Center" MaxWidth="800" Margin="32 0 32 90" Spacing="20">
-            <StackPanel.ChildrenTransitions>
-                <TransitionCollection>
-                    <AddDeleteThemeTransition />
-                    <RepositionThemeTransition />
-                </TransitionCollection>
-            </StackPanel.ChildrenTransitions>
-            <TextBlock Text="Cirrus" FontSize="40" HorizontalAlignment="Center" FontWeight="Bold"
-                       CharacterSpacing="-20" />
-            <AutoSuggestBox Text="{x:Bind ViewModel.SearchKeyword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            FontSize="16" HorizontalAlignment="Stretch"
-                            ItemsSource="{x:Bind ViewModel.SearchSuggestions, Mode=OneWay}">
-                <interactivity:Interaction.Behaviors>
-                    <behaviors:TextChangedEventTriggerBehavior>
-                        <interactivity:InvokeCommandAction Command="{x:Bind ViewModel.InputKeywordChangedCommand}" />
-                    </behaviors:TextChangedEventTriggerBehavior>
-                    <behaviors:SuggestionChosenEventTriggerBehavior>
-                        <interactivity:InvokeCommandAction Command="{x:Bind ViewModel.SearchSuggestionChosenCommand}" />
-                    </behaviors:SuggestionChosenEventTriggerBehavior>
-                    <behaviors:QuerySubmittedEventTriggerBehavior>
-                        <interactivity:InvokeCommandAction Command="{x:Bind ViewModel.SearchQuerySubmittedCommand}" />
-                    </behaviors:QuerySubmittedEventTriggerBehavior>
-                </interactivity:Interaction.Behaviors>
-                <AutoSuggestBox.QueryIcon>
-                    <FontIcon Glyph="{StaticResource FontIconGlyphSearch}"
-                              FontFamily="{StaticResource CirrusIconSetFontFamily}" />
-                </AutoSuggestBox.QueryIcon>
-            </AutoSuggestBox>
-            <Grid x:Name="SuggestGrid" Margin="-8 0"
-                  HorizontalAlignment="Stretch" VerticalAlignment="Center" ColumnSpacing="10" RowSpacing="10"
-                  communityUi:FrameworkElementExtensions.EnableActualSizeBinding="True">
-                <Grid.ChildrenTransitions>
+    <ScrollViewer HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollMode="Enabled" VerticalScrollBarVisibility="Visible">
+        <Grid HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Stretch"
+                        MaxWidth="800" Margin="32 0 32 90" Spacing="20">
+                <StackPanel.ChildrenTransitions>
                     <TransitionCollection>
                         <AddDeleteThemeTransition />
                         <RepositionThemeTransition />
                     </TransitionCollection>
-                </Grid.ChildrenTransitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <communityControls:HeaderedContentControl x:Name="TrendingTipItemsRepeater"
-                                                          Grid.ColumnSpan="2"
-                                                          Visibility="{x:Bind ViewModel.HasTrendingKeywords, Mode=OneWay}">
-                    <communityControls:HeaderedContentControl.Header>
-                        <TextBlock x:Uid="Views/SearchView/TrendingKeywordsHeader" FontSize="20" CharacterSpacing="-20"
-                                   Foreground="{ThemeResource SystemBaseMediumColor}" FontWeight="SemiBold"
-                                   Margin="8 0 0 10" />
-                    </communityControls:HeaderedContentControl.Header>
-                    <ItemsRepeater ItemsSource="{x:Bind ViewModel.TrendingKeywords}"
-                                   ItemTemplate="{StaticResource TrendingSearchKeywordItemTemplate}">
-                        <ItemsRepeater.Layout>
-                            <communityControls:WrapLayout HorizontalSpacing="5" VerticalSpacing="5" />
-                        </ItemsRepeater.Layout>
-                    </ItemsRepeater>
-                </communityControls:HeaderedContentControl>
-                <communityControls:HeaderedContentControl x:Name="HistoryTipItemsRepeater"
-                                                          Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2"
-                                                          Visibility="{x:Bind ViewModel.HasSearchHistory, Mode=OneWay}">
-                    <communityControls:HeaderedContentControl.Header>
-                        <Grid Margin="8 0 8 10">
-                            <TextBlock x:Uid="Views/SearchView/HistoryKeywordsHeader" FontSize="20"
-                                       CharacterSpacing="-20"
-                                       Foreground="{ThemeResource SystemBaseMediumColor}" FontWeight="SemiBold" />
-                            <Button x:Uid="Views/SearchView/ClearHistoryButton"
-                                    Style="{ThemeResource TextBlockButtonStyle}"
-                                    Command="{x:Bind ViewModel.ClearSearchHistoryCommand}" Padding="12 6"
-                                    CornerRadius="8"
-                                    HorizontalAlignment="Right" />
-                        </Grid>
-                    </communityControls:HeaderedContentControl.Header>
-                    <ItemsRepeater ItemsSource="{x:Bind ViewModel.SearchHistoryKeywords}"
-                                   ItemTemplate="{StaticResource SearchHistoryKeywordItemTemplate}">
-                        <ItemsRepeater.Layout>
-                            <communityControls:WrapLayout HorizontalSpacing="5" VerticalSpacing="5" />
-                        </ItemsRepeater.Layout>
-                    </ItemsRepeater>
-                </communityControls:HeaderedContentControl>
-            </Grid>
-        </StackPanel>
+                </StackPanel.ChildrenTransitions>
+                <TextBlock Text="Cirrus" FontSize="40" HorizontalAlignment="Center" FontWeight="Bold"
+                           CharacterSpacing="-20" />
+                <AutoSuggestBox Text="{x:Bind ViewModel.SearchKeyword, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                FontSize="16" HorizontalAlignment="Stretch"
+                                ItemsSource="{x:Bind ViewModel.SearchSuggestions, Mode=OneWay}">
+                    <interactivity:Interaction.Behaviors>
+                        <behaviors:TextChangedEventTriggerBehavior>
+                            <interactivity:InvokeCommandAction Command="{x:Bind ViewModel.InputKeywordChangedCommand}" />
+                        </behaviors:TextChangedEventTriggerBehavior>
+                        <behaviors:SuggestionChosenEventTriggerBehavior>
+                            <interactivity:InvokeCommandAction Command="{x:Bind ViewModel.SearchSuggestionChosenCommand}" />
+                        </behaviors:SuggestionChosenEventTriggerBehavior>
+                        <behaviors:QuerySubmittedEventTriggerBehavior>
+                            <interactivity:InvokeCommandAction Command="{x:Bind ViewModel.SearchQuerySubmittedCommand}" />
+                        </behaviors:QuerySubmittedEventTriggerBehavior>
+                    </interactivity:Interaction.Behaviors>
+                    <AutoSuggestBox.QueryIcon>
+                        <FontIcon Glyph="{StaticResource FontIconGlyphSearch}"
+                                  FontFamily="{StaticResource CirrusIconSetFontFamily}" />
+                    </AutoSuggestBox.QueryIcon>
+                </AutoSuggestBox>
+                <StackPanel Margin="-8 0" Spacing="10">
+                    <StackPanel.ChildrenTransitions>
+                        <TransitionCollection>
+                            <AddDeleteThemeTransition />
+                            <RepositionThemeTransition />
+                        </TransitionCollection>
+                    </StackPanel.ChildrenTransitions>
+                    <communityControls:HeaderedContentControl Visibility="{x:Bind ViewModel.HasTrendingKeywords, Mode=OneWay}">
+                        <communityControls:HeaderedContentControl.Header>
+                            <TextBlock x:Uid="Views/SearchView/TrendingKeywordsHeader" FontSize="20" CharacterSpacing="-20"
+                                       Foreground="{ThemeResource SystemBaseMediumColor}" FontWeight="SemiBold"
+                                       Margin="8 0 0 10" />
+                        </communityControls:HeaderedContentControl.Header>
+                        <ItemsRepeater ItemsSource="{x:Bind ViewModel.TrendingKeywords}"
+                                       ItemTemplate="{StaticResource TrendingSearchKeywordItemTemplate}">
+                            <ItemsRepeater.Layout>
+                                <communityControls:WrapLayout HorizontalSpacing="5" VerticalSpacing="5" />
+                            </ItemsRepeater.Layout>
+                        </ItemsRepeater>
+                    </communityControls:HeaderedContentControl>
+                    <communityControls:HeaderedContentControl Visibility="{x:Bind ViewModel.HasSearchHistory, Mode=OneWay}">
+                        <communityControls:HeaderedContentControl.Header>
+                            <Grid Margin="8 0 8 10">
+                                <TextBlock x:Uid="Views/SearchView/HistoryKeywordsHeader" FontSize="20"
+                                           CharacterSpacing="-20"
+                                           Foreground="{ThemeResource SystemBaseMediumColor}" FontWeight="SemiBold" />
+                                <Button x:Uid="Views/SearchView/ClearHistoryButton"
+                                        Style="{ThemeResource TextBlockButtonStyle}"
+                                        Command="{x:Bind ViewModel.ClearSearchHistoryCommand}" Padding="12 6"
+                                        CornerRadius="8"
+                                        HorizontalAlignment="Right" />
+                            </Grid>
+                        </communityControls:HeaderedContentControl.Header>
+                        <ItemsRepeater ItemsSource="{x:Bind ViewModel.SearchHistoryKeywords}"
+                                       ItemTemplate="{StaticResource SearchHistoryKeywordItemTemplate}">
+                            <ItemsRepeater.Layout>
+                                <communityControls:WrapLayout HorizontalSpacing="5" VerticalSpacing="5" />
+                            </ItemsRepeater.Layout>
+                        </ItemsRepeater>
+                    </communityControls:HeaderedContentControl>
+                </StackPanel>
+            </StackPanel>
+        </Grid>
     </ScrollViewer>
 </local:SearchViewBase>
