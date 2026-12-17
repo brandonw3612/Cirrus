@@ -19,7 +19,7 @@ public abstract class View<TViewModel> : Page where TViewModel : ViewModel, new(
     }
     public static readonly DependencyProperty ViewModelProperty = DependencyProperty.Register(
         nameof(ViewModel), typeof(TViewModel), typeof(View<TViewModel>),
-        new PropertyMetadata(new TViewModel()));
+        new PropertyMetadata(null));
 
     /// <summary>
     /// Whether <typeparamref name="TViewModel"/> is backed by an application-layer session,
@@ -163,10 +163,18 @@ public abstract class View<TViewModel> : Page where TViewModel : ViewModel, new(
             return;
         }
 
-        // Non-session pages rebuild their view model on refresh.
-        ViewModel = new();
-        await ViewModel.LoadDataAsync();
-        await LoadVisualContentAsync();
+        // Reload in place so OneTime x:Bind targets, disposable subscriptions, and the navigation stack stay valid.
+        ViewModel.IsLoading = true;
+        try
+        {
+            await ViewModel.LoadDataAsync();
+            ViewModel.TryAllocateDisposable();
+            await LoadVisualContentAsync();
+        }
+        finally
+        {
+            ViewModel.IsLoading = false;
+        }
     }
 
     /// <summary>

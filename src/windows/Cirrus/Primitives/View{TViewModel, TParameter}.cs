@@ -18,7 +18,7 @@ public abstract class View<TViewModel, TParameter> : Page
     }
     public static readonly DependencyProperty ViewModelProperty =
         DependencyProperty.Register(nameof(ViewModel), typeof(TViewModel), typeof(View<TViewModel, TParameter>),
-            new PropertyMetadata(new TViewModel()));
+            new PropertyMetadata(null));
 
     /// <summary>
     /// Whether this page is the frame's current page, between <see cref="OnNavigatedTo"/> and
