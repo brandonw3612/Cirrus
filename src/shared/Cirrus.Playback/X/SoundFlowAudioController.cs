@@ -4,6 +4,7 @@ using SoundFlow.Abstracts;
 using SoundFlow.Abstracts.Devices;
 using SoundFlow.Backends.MiniAudio;
 using SoundFlow.Components;
+using SoundFlow.Enums;
 using SoundFlow.Interfaces;
 using SoundFlow.Structs;
 
@@ -15,9 +16,14 @@ namespace Cirrus.Playback.X;
 /// </summary>
 internal sealed class SoundFlowAudioController : IDisposable
 {
+    private static readonly TimeSpan ShutdownFadeDuration = TimeSpan.FromMilliseconds(60);
+    private static readonly TimeSpan ShutdownSilenceDrainDuration = TimeSpan.FromMilliseconds(150);
+    private static readonly TimeSpan ShutdownFadeTimeout = TimeSpan.FromMilliseconds(400);
+
     private readonly Lock _deviceLock = new();
     private readonly Lock _monitorLock = new();
     private readonly TenBandEqualizerModifier _equalizer;
+    private readonly MasterFadeOutModifier _fadeOutModifier;
     private readonly Timer _monitorTimer;
 
     private AudioPlaybackDevice _playbackDevice;
@@ -65,7 +71,9 @@ internal sealed class SoundFlowAudioController : IDisposable
         _lastDefaultDeviceName = lastDefaultDeviceName;
 
         _equalizer = new TenBandEqualizerModifier(audioFormat.SampleRate, audioFormat.Channels);
+        _fadeOutModifier = new MasterFadeOutModifier(audioFormat.SampleRate);
         _playbackDevice.MasterMixer.AddModifier(_equalizer);
+        _playbackDevice.MasterMixer.AddModifier(_fadeOutModifier);
 
         DualNodeFlow = new SoundFlowDualNodeFlow<ulong>(AttachNode, DetachNode);
 
@@ -198,6 +206,7 @@ internal sealed class SoundFlowAudioController : IDisposable
         {
             var oldMixer = oldDevice.MasterMixer;
             oldMixer.RemoveModifier(_equalizer);
+            oldMixer.RemoveModifier(_fadeOutModifier);
             preservedComponents = oldMixer.Components.ToArray();
             foreach (var component in preservedComponents)
             {
@@ -215,6 +224,11 @@ internal sealed class SoundFlowAudioController : IDisposable
             if (!newDevice.MasterMixer.Modifiers.Contains(_equalizer))
             {
                 newDevice.MasterMixer.AddModifier(_equalizer);
+            }
+
+            if (!newDevice.MasterMixer.Modifiers.Contains(_fadeOutModifier))
+            {
+                newDevice.MasterMixer.AddModifier(_fadeOutModifier);
             }
 
             foreach (var component in preservedComponents)
@@ -237,6 +251,11 @@ internal sealed class SoundFlowAudioController : IDisposable
                     if (!fallbackDevice.MasterMixer.Modifiers.Contains(_equalizer))
                     {
                         fallbackDevice.MasterMixer.AddModifier(_equalizer);
+                    }
+
+                    if (!fallbackDevice.MasterMixer.Modifiers.Contains(_fadeOutModifier))
+                    {
+                        fallbackDevice.MasterMixer.AddModifier(_fadeOutModifier);
                     }
 
                     foreach (var component in preservedComponents)
@@ -471,6 +490,10 @@ internal sealed class SoundFlowAudioController : IDisposable
             _monitorTimer.Dispose();
         }
 
+        // Smoothly ramp output to silence and drain hardware buffers before detaching nodes
+        // and stopping CoreAudio/WASAPI, preventing an audible DC-step pop on exit.
+        FadeOutActivePlaybackBeforeStop();
+
         // Detach all active nodes before disposing the device's MasterMixer so node cache owns disposal cleanly.
         DualNodeFlow.Dispose();
 
@@ -478,7 +501,7 @@ internal sealed class SoundFlowAudioController : IDisposable
         {
             try
             {
-                _playbackDevice.MasterMixer.RemoveModifier(_equalizer);
+                _playbackDevice.Stop();
             }
             catch
             {
@@ -487,7 +510,8 @@ internal sealed class SoundFlowAudioController : IDisposable
 
             try
             {
-                _playbackDevice.Stop();
+                _playbackDevice.MasterMixer.RemoveModifier(_equalizer);
+                _playbackDevice.MasterMixer.RemoveModifier(_fadeOutModifier);
             }
             catch
             {
@@ -511,6 +535,35 @@ internal sealed class SoundFlowAudioController : IDisposable
             {
                 // Ignored.
             }
+        }
+    }
+
+    private void FadeOutActivePlaybackBeforeStop()
+    {
+        try
+        {
+            var (current, next) = DualNodeFlow.Nodes;
+            var isAudiblyPlaying =
+                current is { IsDisposed: false, Player.State: PlaybackState.Playing } ||
+                next is { IsDisposed: false, Player.State: PlaybackState.Playing };
+
+            if (!isAudiblyPlaying) return;
+
+            bool deviceRunning;
+            lock (_deviceLock)
+            {
+                deviceRunning = !_playbackDevice.IsDisposed && _playbackDevice.IsRunning;
+            }
+
+            if (!deviceRunning) return;
+
+            _fadeOutModifier.BeginFadeOut(ShutdownFadeDuration);
+            var drained = _fadeOutModifier.WaitForSilenceDrain(ShutdownSilenceDrainDuration, ShutdownFadeTimeout);
+            Console.WriteLine($"[Playback] Shutdown fade-out completed (drained={drained}).");
+        }
+        catch
+        {
+            // Ignored during disposal.
         }
     }
 }

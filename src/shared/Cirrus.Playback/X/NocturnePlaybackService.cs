@@ -245,7 +245,7 @@ public class NocturnePlaybackService
         await _initializeSemaphore.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (_isInitialized) return;
+            if (_isInitialized || Volatile.Read(ref _disposed) != 0) return;
 
             TimeSpan? crossfadeLength = IsAudioCrossfadeEnabled
                 ? TimeSpan.FromSeconds(AudioCrossfadeDuration)
@@ -255,6 +255,12 @@ public class NocturnePlaybackService
             var controller = await Task.Run(() =>
                 SoundFlowAudioController.Create(crossfadeLength, preferredDeviceId, _options, _codecFactories))
                 .ConfigureAwait(false);
+
+            if (Volatile.Read(ref _disposed) != 0)
+            {
+                controller.Dispose();
+                return;
+            }
 
             controller.SetVolume(Volume);
             controller.ApplyEqualizerEffects(EqualizerEffectKey, CustomEqualizerEffect);
@@ -277,8 +283,11 @@ public class NocturnePlaybackService
             _initializeSemaphore.Release();
         }
 
+        if (Volatile.Read(ref _disposed) != 0) return;
+
         if (_cacheService is not null &&
-            await _cacheService.GetPlaybackQueueAsync().ConfigureAwait(false) is { } cachedQueue)
+            await _cacheService.GetPlaybackQueueAsync().ConfigureAwait(false) is { } cachedQueue &&
+            Volatile.Read(ref _disposed) == 0)
         {
             _queueCacheSuppressed = true;
             QueueProvider = new NormalQueueProvider<ulong>(cachedQueue.Queue, cachedQueue.Index);
@@ -951,6 +960,41 @@ public class NocturnePlaybackService
             _audioDeviceMonitor.DefaultOutputDeviceChanged -= OnSystemDefaultOutputDeviceChanged;
         }
 
+        // Fade out and stop audio first before touching system media controls or tearing down
+        // queues so XPC / metadata updates cannot stall the audio thread during shutdown.
+        var enteredInitLock = false;
+        try
+        {
+            enteredInitLock = _initializeSemaphore.Wait(TimeSpan.FromSeconds(2));
+        }
+        catch (ObjectDisposedException)
+        {
+            // Ignored.
+        }
+
+        try
+        {
+            if (Interlocked.Exchange(ref _audioController, null) is { } controller)
+            {
+                controller.PlaybackPositionChanged -= OnControllerPositionChanged;
+                controller.TrackEnded -= OnTrackEnded;
+                controller.Dispose();
+            }
+
+            if (Interlocked.Exchange(ref _audioNodeContainer, null) is { } nodeContainer)
+            {
+                nodeContainer.Dispose();
+            }
+        }
+        finally
+        {
+            if (enteredInitLock)
+            {
+                _initializeSemaphore.Release();
+                _initializeSemaphore.Dispose();
+            }
+        }
+
         if (_systemMediaControls is not null)
         {
             _systemMediaControls.CommandReceived -= OnSystemMediaCommandReceived;
@@ -960,17 +1004,8 @@ public class NocturnePlaybackService
         if (QueueProvider is { } queueProvider)
         {
             queueProvider.CurrentTrackChanged -= OnCurrentTrackChanged;
+            try { queueProvider.Dispose(); } catch { /* Ignored. */ }
         }
-
-        if (_audioController is { } controller)
-        {
-            controller.PlaybackPositionChanged -= OnControllerPositionChanged;
-            controller.TrackEnded -= OnTrackEnded;
-            controller.Dispose();
-        }
-
-        _audioNodeContainer?.Dispose();
-        _initializeSemaphore.Dispose();
     }
 
     #endregion
