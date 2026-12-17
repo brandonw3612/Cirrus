@@ -9,7 +9,7 @@ namespace Cirrus.Commanding;
 /// <summary>
 /// Jumps playback to a track in the active queue. Takes a <see cref="TrackItem"/> or an <see cref="IAudioTrack{T}"/>.
 /// </summary>
-public class SkipToTrackCommand : CommandWrapper
+public sealed partial class SkipToTrackCommand : CommandWrapper
 {
     private static SkipToTrackCommand? _instance;
     public static SkipToTrackCommand Instance => _instance ??= new();

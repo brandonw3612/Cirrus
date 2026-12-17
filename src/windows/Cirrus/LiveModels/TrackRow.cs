@@ -45,7 +45,7 @@ public sealed record TrackRow(TrackItem Track, bool AreArtistsShown = true)
 /// A single-disc album is one group with its header hidden, so the list never switches between a flat
 /// and a grouped source (which would make its item templates meet items of the other kind).
 /// </remarks>
-public sealed class AlbumDiscRows(string discTitle, string displayTitle, bool isHeaderVisible, IEnumerable<TrackRow> rows)
+public sealed partial class AlbumDiscRows(string discTitle, string displayTitle, bool isHeaderVisible, IEnumerable<TrackRow> rows)
     : ObservableCollection<TrackRow>(rows)
 {
     /// <summary>
