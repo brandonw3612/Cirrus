@@ -101,6 +101,23 @@ public interface ICacheService
         int fullAlbumCount,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>
+    /// Returns the complete cloud drive track list cached, or <see langword="null"/>
+    /// when none is cached, it has expired, or any of its tracks is no longer cached.
+    /// </summary>
+    Task<PersonalCloudTrackList?> GetPersonalCloudTracksAsync(
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    /// Replaces the cached cloud drive track list with the complete list.
+    /// </summary>
+    Task SavePersonalCloudTracksAsync(
+        IReadOnlyList<PersonalCloudTrack> tracks,
+        int fullTrackCount,
+        CancellationToken cancellationToken = default
+    );
     
     Task<(IAudioTrack<ulong>[] Queue, int Index)?> GetPlaybackQueueAsync(
         CancellationToken cancellationToken = default

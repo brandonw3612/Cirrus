@@ -13,6 +13,7 @@ public static class Version
         public const int MembershipCache = 1;
         public const int PlaylistsCache = 1;
         public const int AlbumsCache = 2;
+        public const int CloudTracksCache = 1;
         public const int DailyMixCache = 1;
     }
 }

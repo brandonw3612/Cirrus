@@ -412,6 +412,12 @@ public class SqliteCacheService : ICacheService
             albumsCmd.Parameters.AddWithValue("$id", PersonalAlbumKey);
             await albumsCmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
 
+            await using var cloudTracksCmd = connection.CreateCommand();
+            cloudTracksCmd.Transaction = (SqliteTransaction)transaction;
+            cloudTracksCmd.CommandText = SQL.Personal.Delete;
+            cloudTracksCmd.Parameters.AddWithValue("$id", PersonalCloudTrackKey);
+            await cloudTracksCmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         finally
@@ -627,6 +633,128 @@ public class SqliteCacheService : ICacheService
                 await alCmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
             
+            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
+    }
+
+    private const string PersonalCloudTrackKey = "CloudTracks";
+
+    public async Task<PersonalCloudTrackList?> GetPersonalCloudTracksAsync(CancellationToken cancellationToken = default)
+    {
+        await using var connection = new SqliteConnection(_conStr);
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+        var now = DateTimeOffset.UtcNow;
+
+        PersonalCloudTrackListIndex? index;
+        long updatedAt;
+        await using (var idCmd = connection.CreateCommand())
+        {
+            idCmd.CommandText = SQL.Personal.Get;
+            idCmd.Parameters.AddWithValue("$id", PersonalCloudTrackKey);
+            var idMvt = now.Subtract(TTL.Personal.CloudTracks).ToUnixTimeSeconds();
+            idCmd.Parameters.AddWithValue("$minTime", idMvt);
+            idCmd.Parameters.AddWithValue("$version", Version.Personal.CloudTracksCache);
+
+            await using var idReader = await idCmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            if (!await idReader.ReadAsync(cancellationToken).ConfigureAwait(false)) return null;
+            var payloadBytes = (byte[])idReader["Payload"];
+            index = JsonSerializer.Deserialize(payloadBytes, NativeModelSerializationContext.Default.PersonalCloudTrackListIndex);
+            updatedAt = idReader.GetInt64(idReader.GetOrdinal("UpdatedAt"));
+        }
+
+        if (index is null) return null;
+
+        var updatedTime = DateTimeOffset.FromUnixTimeSeconds(updatedAt);
+        var infos = index.Tracks;
+        if (infos.Length == 0) return new PersonalCloudTrackList([], index.FullTrackCount, updatedTime);
+
+        await using var trCmd = connection.CreateCommand();
+        trCmd.CommandText = SQL.Track.Get;
+        var ids = infos.Select(static i => i.TrackId).ToArray();
+        var idsJson = JsonSerializer.Serialize(ids, NativeModelSerializationContext.Default.UInt64Array);
+        trCmd.Parameters.AddWithValue("$idsJson", idsJson);
+        var trMvt = now.Subtract(TTL.Track).ToUnixTimeSeconds();
+        trCmd.Parameters.AddWithValue("$minTime", trMvt);
+        trCmd.Parameters.AddWithValue("$version", Version.TrackCache);
+
+        var map = new Dictionary<ulong, OnlineTrack>(ids.Length);
+        await using var trReader = await trCmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await trReader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            var id = unchecked((ulong)trReader.GetInt64(0));
+            var trPayloadBytes = (byte[])trReader["Payload"];
+            var track = JsonSerializer.Deserialize(trPayloadBytes, NativeModelSerializationContext.Default.OnlineTrack);
+            if (track is not null) map[id] = track;
+        }
+
+        // A list with a hole is not the complete list: report no cache rather than a silently shortened one.
+        var tracks = new PersonalCloudTrack[infos.Length];
+        for (var i = 0; i < infos.Length; i++)
+        {
+            if (!map.TryGetValue(infos[i].TrackId, out var track)) return null;
+            tracks[i] = new PersonalCloudTrack(track, infos[i]);
+        }
+        return new PersonalCloudTrackList(tracks, index.FullTrackCount, updatedTime);
+    }
+
+    public async Task SavePersonalCloudTracksAsync(
+        IReadOnlyList<PersonalCloudTrack> tracks,
+        int fullTrackCount,
+        CancellationToken cancellationToken = default
+    )
+    {
+        await _writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await using var connection = new SqliteConnection(_conStr);
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+            var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+
+            await using var transaction = await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+            await using var idCmd = connection.CreateCommand();
+            idCmd.Transaction = (SqliteTransaction)transaction;
+            idCmd.CommandText = SQL.Personal.Upsert;
+
+            var index = new PersonalCloudTrackListIndex
+            {
+                Tracks = tracks
+                    .Select(static t => t.Info)
+                    .DistinctBy(static i => i.TrackId)
+                    .ToArray(),
+                FullTrackCount = fullTrackCount
+            };
+            idCmd.Parameters.AddWithValue("$id", PersonalCloudTrackKey);
+            var indexJson = JsonSerializer.SerializeToUtf8Bytes(index, NativeModelSerializationContext.Default.PersonalCloudTrackListIndex);
+            idCmd.Parameters.AddWithValue("$payload", indexJson);
+            idCmd.Parameters.AddWithValue("$updatedAt", now);
+            idCmd.Parameters.AddWithValue("$version", Version.Personal.CloudTracksCache);
+
+            await idCmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+
+            await using var trCmd = connection.CreateCommand();
+            trCmd.Transaction = (SqliteTransaction)transaction;
+            trCmd.CommandText = SQL.Track.Upsert;
+            var tId = trCmd.Parameters.Add("$id", SqliteType.Integer);
+            var tPayload = trCmd.Parameters.Add("$payload", SqliteType.Blob);
+            var tUpdatedAt = trCmd.Parameters.Add("$updatedAt", SqliteType.Integer);
+            var tVersion = trCmd.Parameters.Add("$version", SqliteType.Integer);
+
+            foreach (var entry in tracks)
+            {
+                tId.Value = unchecked((long)entry.Track.TrackId);
+                tPayload.Value = JsonSerializer.SerializeToUtf8Bytes(entry.Track, NativeModelSerializationContext.Default.OnlineTrack);
+                tUpdatedAt.Value = now;
+                tVersion.Value = Version.TrackCache;
+
+                await trCmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
+
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         finally
