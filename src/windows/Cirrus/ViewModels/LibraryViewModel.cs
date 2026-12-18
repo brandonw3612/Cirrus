@@ -19,7 +19,8 @@ namespace Cirrus.ViewModels;
 /// Library page (subscribed albums and followed artists), backed by <see cref="LibrarySession"/>.
 /// </summary>
 /// <remarks>
-/// The session loads the first page of albums with the page; artists load the first time their category is shown.
+/// The session synchronizes the complete album list with the page, showing the cached list first;
+/// artists load a page at a time, the first time their category is shown.
 /// While the page is shown, a change of signed-in user reloads it.
 /// </remarks>
 [GeneratedBindableCustomProperty([
@@ -78,7 +79,7 @@ public sealed partial class LibraryViewModel : SessionViewModel<LibrarySession, 
     [ObservableProperty] public partial bool IsSignedIn { get; private set; }
 
     /// <summary>
-    /// Whether the category shown has another page to load.
+    /// Whether the category shown has another page to load. Only artists are paginated.
     /// </summary>
     [ObservableProperty] public partial bool CanLoadMore { get; private set; }
 
@@ -126,21 +127,15 @@ public sealed partial class LibraryViewModel : SessionViewModel<LibrarySession, 
     private void OnSizeChanged(SizeChangedEventArgs args) => ViewWidth = args.NewSize.Width;
 
     /// <summary>
-    /// Loads the next page of the category shown.
+    /// Loads the next page of artists.
     /// </summary>
     [RelayCommand]
     private async Task LoadMoreAsync()
     {
+        if (SelectedCategory != ArtistsCategory) return;
         try
         {
-            if (SelectedCategory == ArtistsCategory)
-            {
-                await Session.LoadMoreArtistsAsync();
-            }
-            else
-            {
-                await Session.LoadMoreAlbumsAsync();
-            }
+            await Session.LoadMoreArtistsAsync();
         }
         catch (Exception)
         {
@@ -149,20 +144,15 @@ public sealed partial class LibraryViewModel : SessionViewModel<LibrarySession, 
     }
 
     /// <summary>
-    /// Loads the first page of <paramref name="category"/> unless it is already loaded or loading.
+    /// Loads the first page of artists unless it is already loaded or loading.
+    /// Albums need nothing: they load with the page.
     /// </summary>
     private async Task EnsureCategoryLoadedAsync(int category)
     {
+        if (category != ArtistsCategory) return;
         try
         {
-            if (category == ArtistsCategory)
-            {
-                await Session.EnsureArtistsLoadedAsync();
-            }
-            else
-            {
-                await Session.EnsureAlbumsLoadedAsync();
-            }
+            await Session.EnsureArtistsLoadedAsync();
         }
         catch (Exception)
         {
@@ -176,17 +166,18 @@ public sealed partial class LibraryViewModel : SessionViewModel<LibrarySession, 
 
         var isArtists = SelectedCategory == ArtistsCategory;
         var hasItems = isArtists ? snapshot.Artists.Length > 0 : snapshot.Albums.Length > 0;
-        var hasMore = isArtists ? snapshot.HasMoreArtists : snapshot.HasMoreAlbums;
+        var hasMore = isArtists && snapshot.HasMoreArtists;
+        var isComplete = isArtists ? !snapshot.HasMoreArtists : snapshot.HasLoadedAlbums;
         var isLoadingCategory = isArtists ? snapshot.IsLoadingArtists : snapshot.IsLoadingAlbums;
 
-        // Before a category's first page arrives it reports more to load: the page's progress bar covers that.
+        // Before a category's first content arrives it is not complete: the page's progress bar covers that.
         CanLoadMore = hasItems && hasMore;
 
         if (!snapshot.IsSignedIn)
         {
             SetState("", "Views/LibraryView/States/SignedOut");
         }
-        else if (!hasItems && !hasMore && !isLoadingCategory && !snapshot.IsLoading)
+        else if (!hasItems && isComplete && !isLoadingCategory && !snapshot.IsLoading)
         {
             if (isArtists)
             {
