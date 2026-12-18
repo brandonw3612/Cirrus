@@ -406,6 +406,12 @@ public class SqliteCacheService : ICacheService
             membershipCmd.Parameters.AddWithValue("$id", PersonalMembershipKey);
             await membershipCmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
 
+            await using var albumsCmd = connection.CreateCommand();
+            albumsCmd.Transaction = (SqliteTransaction)transaction;
+            albumsCmd.CommandText = SQL.Personal.Delete;
+            albumsCmd.Parameters.AddWithValue("$id", PersonalAlbumKey);
+            await albumsCmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
         finally
@@ -513,26 +519,36 @@ public class SqliteCacheService : ICacheService
 
     private const string PersonalAlbumKey = "Albums";
     
-    public async IAsyncEnumerable<OnlineAlbumBrief> GetPersonalAlbumsAsync([EnumeratorCancellation] CancellationToken cancellationToken = default)
+    public async Task<PersonalAlbumList?> GetPersonalAlbumsAsync(CancellationToken cancellationToken = default)
     {
         await using var connection = new SqliteConnection(_conStr);
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
 
         var now = DateTimeOffset.UtcNow;
-        
-        await using var idCmd = connection.CreateCommand();
-        idCmd.CommandText = SQL.Personal.Get;
-        idCmd.Parameters.AddWithValue("$id", PersonalAlbumKey);
-        var idMvt = now.Subtract(TTL.Personal.Albums).ToUnixTimeSeconds();
-        idCmd.Parameters.AddWithValue("$minTime", idMvt);
-        idCmd.Parameters.AddWithValue("$version", Version.Personal.AlbumsCache);
-        
-        await using var idReader = await idCmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-        if (!await idReader.ReadAsync(cancellationToken).ConfigureAwait(false)) yield break;
-        var payloadBytes = (byte[])idReader["Payload"];
-        var ids = JsonSerializer.Deserialize(payloadBytes, NativeModelSerializationContext.Default.UInt64Array);
-        if (ids is null || ids.Length == 0) yield break;
-        
+
+        PersonalAlbumListIndex? index;
+        long updatedAt;
+        await using (var idCmd = connection.CreateCommand())
+        {
+            idCmd.CommandText = SQL.Personal.Get;
+            idCmd.Parameters.AddWithValue("$id", PersonalAlbumKey);
+            var idMvt = now.Subtract(TTL.Personal.Albums).ToUnixTimeSeconds();
+            idCmd.Parameters.AddWithValue("$minTime", idMvt);
+            idCmd.Parameters.AddWithValue("$version", Version.Personal.AlbumsCache);
+
+            await using var idReader = await idCmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            if (!await idReader.ReadAsync(cancellationToken).ConfigureAwait(false)) return null;
+            var payloadBytes = (byte[])idReader["Payload"];
+            index = JsonSerializer.Deserialize(payloadBytes, NativeModelSerializationContext.Default.PersonalAlbumListIndex);
+            updatedAt = idReader.GetInt64(idReader.GetOrdinal("UpdatedAt"));
+        }
+
+        if (index is null) return null;
+
+        var updatedTime = DateTimeOffset.FromUnixTimeSeconds(updatedAt);
+        var ids = index.AlbumIds;
+        if (ids.Length == 0) return new PersonalAlbumList([], index.FullAlbumCount, updatedTime);
+
         await using var alCmd = connection.CreateCommand();
         alCmd.CommandText = SQL.Album.GetBrief;
         var idsJson = JsonSerializer.Serialize(ids, NativeModelSerializationContext.Default.UInt64Array);
@@ -540,7 +556,7 @@ public class SqliteCacheService : ICacheService
         var alMvt = now.Subtract(TTL.Album).ToUnixTimeSeconds();
         alCmd.Parameters.AddWithValue("$minTime", alMvt);
         alCmd.Parameters.AddWithValue("$version", Version.AlbumCache);
-        
+
         var map = new Dictionary<ulong, OnlineAlbumBrief>(ids.Length);
         await using var alReader = await alCmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
         while (await alReader.ReadAsync(cancellationToken).ConfigureAwait(false))
@@ -550,15 +566,22 @@ public class SqliteCacheService : ICacheService
             var album = JsonSerializer.Deserialize(alPayloadBytes, NativeModelSerializationContext.Default.OnlineAlbumBrief);
             if (album is not null) map[id] = album;
         }
-        
-        foreach (var id in ids)
+
+        // A list with a hole is not the complete list: report no cache rather than a silently shortened one.
+        var albums = new OnlineAlbumBrief[ids.Length];
+        for (var i = 0; i < ids.Length; i++)
         {
-            if (map.TryGetValue(id, out var album)) yield return album;
-            else yield break;
+            if (!map.TryGetValue(ids[i], out var album)) return null;
+            albums[i] = album;
         }
+        return new PersonalAlbumList(albums, index.FullAlbumCount, updatedTime);
     }
 
-    public async Task SavePersonalAlbumsAsync(IReadOnlyList<OnlineAlbumBrief> albums, CancellationToken cancellationToken = default)
+    public async Task SavePersonalAlbumsAsync(
+        IReadOnlyList<OnlineAlbumBrief> albums,
+        int fullAlbumCount,
+        CancellationToken cancellationToken = default
+    )
     {
         await _writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -573,16 +596,20 @@ public class SqliteCacheService : ICacheService
             idCmd.Transaction = (SqliteTransaction)transaction;
             idCmd.CommandText = SQL.Personal.Upsert;
 
+            var index = new PersonalAlbumListIndex
+            {
+                AlbumIds = albums.Select(a => a.AlbumId).Distinct().ToArray(),
+                FullAlbumCount = fullAlbumCount
+            };
             idCmd.Parameters.AddWithValue("$id", PersonalAlbumKey);
-            var ids = albums.Select(a => a.AlbumId).ToArray();
-            var idsJson = JsonSerializer.SerializeToUtf8Bytes(ids, NativeModelSerializationContext.Default.UInt64Array);
-            idCmd.Parameters.AddWithValue("$payload", idsJson);
+            var indexJson = JsonSerializer.SerializeToUtf8Bytes(index, NativeModelSerializationContext.Default.PersonalAlbumListIndex);
+            idCmd.Parameters.AddWithValue("$payload", indexJson);
             idCmd.Parameters.AddWithValue("$updatedAt", now);
             idCmd.Parameters.AddWithValue("$version", Version.Personal.AlbumsCache);
             
             await idCmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             
-            var alCmd = connection.CreateCommand();
+            await using var alCmd = connection.CreateCommand();
             alCmd.Transaction = (SqliteTransaction)transaction;
             alCmd.CommandText = SQL.Album.UpsertBrief;
             var aId = alCmd.Parameters.Add("$id", SqliteType.Integer);

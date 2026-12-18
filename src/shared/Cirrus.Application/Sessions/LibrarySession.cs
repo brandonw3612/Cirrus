@@ -4,32 +4,47 @@ using Cirrus.Application.Controllers;
 using Cirrus.Application.Models;
 using Cirrus.Application.Primitives;
 using Cirrus.Application.Snapshots;
-using Cirrus.Models.Network.Album;
+using Cirrus.Base.Services.Abstract;
+using Cirrus.Models.Business.Album;
 using Cirrus.Models.Network.Artist;
 using Cirrus.Network;
 
 namespace Cirrus.Application.Sessions;
 
 /// <summary>
-/// Manages loading, lazy per-category pagination, album playback, and share links
-/// for the signed-in user's library page (subscribed albums and followed artists).
+/// Manages loading, album playback, and share links for the signed-in user's library page:
+/// the complete list of subscribed albums, cached locally, and lazily paginated followed artists.
 /// </summary>
 public sealed class LibrarySession : PageSession<LibraryPageSnapshot>
 {
     /// <summary>
-    /// Default number of items requested per page for subscribed albums and followed artists.
+    /// Default number of items requested per page for followed artists.
     /// </summary>
     public const int DefaultPageSize = 25;
 
+    /// <summary>
+    /// Number of subscribed albums requested per page while synchronizing the complete album list.
+    /// </summary>
+    public const int AlbumSyncPageSize = 50;
+
+    /// <summary>
+    /// How long a complete album list may be trusted when the first page shows no change.
+    /// Past this, the whole list is synchronized again even if the first page matches.
+    /// </summary>
+    private static readonly TimeSpan AlbumFullSyncInterval = TimeSpan.FromDays(1);
+
     private readonly List<AlbumReference> _albums = [];
-    private readonly HashSet<ulong> _albumIds = [];
-    private int _albumOffset;
     private int _totalAlbumCount;
-    private bool _hasMoreAlbums = true;
     private bool _hasLoadedAlbums;
     private bool _isLoadingAlbums;
-    private int _albumsGeneration;
-    private CancellationTokenSource? _albumsLoadCts;
+
+    // Number of leading albums the running synchronization has confirmed; the rest are from the previous list.
+    private int _albumsReadyCount;
+
+    // The service's total count and the time of the last complete synchronization the album list reflects,
+    // or null when the list is not known to be complete (none yet, or a synchronization was interrupted).
+    private int _albumsFullCount;
+    private DateTimeOffset? _albumsSyncedAt;
 
     private readonly List<ArtistReference> _artists = [];
     private readonly HashSet<ulong> _artistIds = [];
@@ -54,11 +69,6 @@ public sealed class LibrarySession : PageSession<LibraryPageSnapshot>
     protected override void OnLoadStartingLocked()
     {
         _sessionGeneration++;
-        if (_albumsLoadCts is not null)
-        {
-            _detachedPaginationCts.Add(_albumsLoadCts);
-            _albumsLoadCts = null;
-        }
         if (_artistsLoadCts is not null)
         {
             _detachedPaginationCts.Add(_artistsLoadCts);
@@ -75,20 +85,17 @@ public sealed class LibrarySession : PageSession<LibraryPageSnapshot>
 
     protected override void OnCancelLoad()
     {
-        CancellationTokenSource? albumsCts;
         CancellationTokenSource? artistsCts;
         lock (StateLock)
         {
-            albumsCts = _albumsLoadCts;
             artistsCts = _artistsLoadCts;
         }
-        CancelSafely(albumsCts);
         CancelSafely(artistsCts);
     }
 
     /// <summary>
-    /// Loads or refreshes the library page. Fetches the first page of subscribed albums,
-    /// and also refreshes the first page of followed artists if that category was already loaded.
+    /// Loads or refreshes the library page. Synchronizes the complete list of subscribed albums, showing the
+    /// locally cached list first, and refreshes the first page of followed artists if that category was already loaded.
     /// </summary>
     protected override async Task LoadCoreAsync(CancellationToken cancellationToken)
     {
@@ -119,9 +126,8 @@ public sealed class LibrarySession : PageSession<LibraryPageSnapshot>
                 {
                     return;
                 }
-                ResetAlbumsLocked(hasMore: false);
+                ResetAlbumsLocked();
                 ResetArtistsLocked(hasMore: false);
-                _albumsGeneration = generation;
                 _artistsGeneration = generation;
             }
             PublishSnapshot();
@@ -139,13 +145,109 @@ public sealed class LibrarySession : PageSession<LibraryPageSnapshot>
             {
                 _isLoadingArtists = true;
             }
+            else if (_artistsGeneration != generation && _artistsLoadCts is null)
+            {
+                ResetArtistsLocked(hasMore: true);
+            }
         }
         PublishSnapshot();
 
-        var albumsResponse = await Client.Account
-            .GetSubscribedAlbumsAsync(offset: 0, limit: DefaultPageSize)
-            .ConfigureAwait(false);
-        cancellationToken.ThrowIfCancellationRequested();
+        var albumsTask = SyncAlbumsAsync(generation, cancellationToken);
+        var artistsTask = reloadArtists
+            ? ReloadArtistsFirstPageAsync(generation, cancellationToken)
+            : Task.CompletedTask;
+        await Task.WhenAll(albumsTask, artistsTask).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Synchronizes the complete list of subscribed albums.
+    /// </summary>
+    /// <remarks>
+    /// When nothing is shown yet, the locally cached list is shown first. Pages are then fetched until the
+    /// service reports no more, each one moved into place ahead of the albums not yet confirmed, so the list
+    /// never shrinks and regrows; albums left unconfirmed at the end were unsubscribed and are dropped.
+    /// The complete result replaces the cached list. If the first page matches a list synchronized in full
+    /// within <see cref="AlbumFullSyncInterval"/> and the total count is unchanged, synchronization stops there.
+    /// </remarks>
+    private async Task SyncAlbumsAsync(int generation, CancellationToken cancellationToken)
+    {
+        var cacheService = ICacheService.GetService();
+        if (cacheService is not null)
+        {
+            await TrySeedAlbumsFromCacheAsync(cacheService, generation, cancellationToken).ConfigureAwait(false);
+        }
+
+        lock (StateLock)
+        {
+            if (_sessionGeneration != generation)
+            {
+                return;
+            }
+            _albumsReadyCount = 0;
+        }
+
+        List<OnlineAlbumBrief> fetched = [];
+        HashSet<ulong> fetchedIds = [];
+        var offset = 0;
+        var fullAlbumCount = 0;
+
+        while (true)
+        {
+            var response = await Client.Account
+                .GetSubscribedAlbumsAsync(offset: offset, limit: AlbumSyncPageSize)
+                .ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var rawAlbums = response.Albums;
+            // Albums shift between pages when the list changes during synchronization; keep the first sighting.
+            var page = rawAlbums
+                .Select(static a => a.ToBusinessModel())
+                .Where(a => fetchedIds.Add(a.AlbumId))
+                .ToList();
+            fullAlbumCount = response.FullAlbumCount;
+
+            var unchanged = false;
+            lock (StateLock)
+            {
+                if (_sessionGeneration != generation)
+                {
+                    return;
+                }
+
+                if (offset == 0)
+                {
+                    unchanged = IsAlbumListUnchangedLocked(page, response.FullAlbumCount, response.HasMore);
+                    if (!unchanged)
+                    {
+                        // Until this synchronization completes, the list is a mix of old and new albums.
+                        _albumsSyncedAt = null;
+                    }
+                }
+
+                ApplyAlbumPageLocked(page);
+                _totalAlbumCount = Math.Max(_albumsReadyCount, fullAlbumCount);
+
+                if (unchanged)
+                {
+                    _totalAlbumCount = Math.Max(_albums.Count, fullAlbumCount);
+                    _hasLoadedAlbums = true;
+                    _isLoadingAlbums = false;
+                }
+            }
+            PublishSnapshot();
+
+            if (unchanged)
+            {
+                return;
+            }
+
+            fetched.AddRange(page);
+            offset += rawAlbums.Count;
+            if (!response.HasMore || rawAlbums.Count == 0)
+            {
+                break;
+            }
+        }
 
         lock (StateLock)
         {
@@ -154,24 +256,146 @@ public sealed class LibrarySession : PageSession<LibraryPageSnapshot>
                 return;
             }
 
-            ResetAlbumsLocked(hasMore: true);
-            AppendAlbumsLocked(albumsResponse.Albums, albumsResponse.FullAlbumCount, albumsResponse.HasMore);
-            _hasLoadedAlbums = true;
-            _albumsGeneration = generation;
-            _isLoadingAlbums = false;
-
-            if (!reloadArtists && _artistsGeneration != generation && _artistsLoadCts is null)
+            if (_albumsReadyCount < _albums.Count)
             {
-                ResetArtistsLocked(hasMore: true);
+                _albums.RemoveRange(_albumsReadyCount, _albums.Count - _albumsReadyCount);
             }
+            _albumsFullCount = fullAlbumCount;
+            _albumsSyncedAt = DateTimeOffset.UtcNow;
+            _totalAlbumCount = Math.Max(_albums.Count, fullAlbumCount);
+            _hasLoadedAlbums = true;
+            _isLoadingAlbums = false;
         }
         PublishSnapshot();
 
-        if (!reloadArtists)
+        if (cacheService is null)
+        {
+            return;
+        }
+        try
+        {
+            await cacheService.SavePersonalAlbumsAsync(fetched, fullAlbumCount, cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            // Ignore local cache write errors.
+        }
+    }
+
+    /// <summary>
+    /// Shows the cached album list when no albums are shown yet.
+    /// </summary>
+    private async Task TrySeedAlbumsFromCacheAsync(
+        ICacheService cacheService,
+        int generation,
+        CancellationToken cancellationToken
+    )
+    {
+        lock (StateLock)
+        {
+            if (_albums.Count > 0 || _albumsSyncedAt is not null)
+            {
+                return;
+            }
+        }
+
+        PersonalAlbumList? cached;
+        try
+        {
+            cached = await cacheService.GetPersonalAlbumsAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch
+        {
+            // A broken cache should not prevent the network synchronization.
+            return;
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+
+        if (cached is null)
         {
             return;
         }
 
+        lock (StateLock)
+        {
+            if (_sessionGeneration != generation || _albums.Count > 0 || _albumsSyncedAt is not null)
+            {
+                return;
+            }
+
+            _albums.AddRange(cached.Albums.Select(AlbumReference.FromOnlineAlbumBrief));
+            _albumsFullCount = cached.FullAlbumCount;
+            _albumsSyncedAt = cached.UpdatedAt;
+            _totalAlbumCount = Math.Max(_albums.Count, cached.FullAlbumCount);
+            _hasLoadedAlbums = true;
+        }
+        PublishSnapshot();
+    }
+
+    /// <summary>
+    /// Whether the first page shows that the complete list from the last full synchronization is still current.
+    /// </summary>
+    /// <remarks>
+    /// Subscribed albums are listed newest first, so a new or re-subscribed album changes the first page and an
+    /// unsubscribed one lowers the total count.
+    /// </remarks>
+    private bool IsAlbumListUnchangedLocked(List<OnlineAlbumBrief> firstPage, int fullAlbumCount, bool hasMore)
+    {
+        if (_albumsSyncedAt is not { } syncedAt ||
+            DateTimeOffset.UtcNow - syncedAt > AlbumFullSyncInterval ||
+            fullAlbumCount != _albumsFullCount ||
+            firstPage.Count > _albums.Count ||
+            (!hasMore && firstPage.Count != _albums.Count))
+        {
+            return false;
+        }
+
+        for (var i = 0; i < firstPage.Count; i++)
+        {
+            if (_albums[i].AlbumId != firstPage[i].AlbumId)
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// Moves each album of <paramref name="page"/> to the end of the confirmed part of the list,
+    /// taking the place of its previous entry if it had one.
+    /// </summary>
+    private void ApplyAlbumPageLocked(List<OnlineAlbumBrief> page)
+    {
+        foreach (var album in page)
+        {
+            var reference = AlbumReference.FromOnlineAlbumBrief(album);
+            var existingIndex = _albums.FindIndex(_albumsReadyCount, a => a.AlbumId == album.AlbumId);
+            if (existingIndex == _albumsReadyCount)
+            {
+                _albums[existingIndex] = reference;
+            }
+            else
+            {
+                if (existingIndex > _albumsReadyCount)
+                {
+                    _albums.RemoveAt(existingIndex);
+                }
+                _albums.Insert(_albumsReadyCount, reference);
+            }
+            _albumsReadyCount++;
+        }
+    }
+
+    private async Task ReloadArtistsFirstPageAsync(int generation, CancellationToken cancellationToken)
+    {
         var artistsResponse = await Client.Account
             .GetSubscribedArtistsAsync(offset: 0, limit: DefaultPageSize)
             .ConfigureAwait(false);
@@ -194,20 +418,6 @@ public sealed class LibrarySession : PageSession<LibraryPageSnapshot>
     }
 
     /// <summary>
-    /// Ensures the first page of subscribed albums has been loaded, returning immediately if already loaded.
-    /// </summary>
-    public Task<LibraryPageSnapshot> EnsureAlbumsLoadedAsync(CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        bool shouldSkip;
-        lock (StateLock)
-        {
-            shouldSkip = _hasLoadedAlbums || _isLoadingAlbums || !_hasMoreAlbums;
-        }
-        return shouldSkip ? Task.FromResult(Snapshot) : LoadMoreAlbumsAsync(cancellationToken);
-    }
-
-    /// <summary>
     /// Ensures the first page of followed artists has been loaded, returning immediately if already loaded.
     /// </summary>
     public Task<LibraryPageSnapshot> EnsureArtistsLoadedAsync(CancellationToken cancellationToken = default)
@@ -222,115 +432,12 @@ public sealed class LibrarySession : PageSession<LibraryPageSnapshot>
     }
 
     /// <summary>
-    /// Fetches the next page of subscribed albums and appends deduplicated entries to the snapshot.
-    /// </summary>
-    /// <remarks>
-    /// Concurrent calls while an album page request is already in flight return the current snapshot immediately.
-    /// </remarks>
-    public async Task<LibraryPageSnapshot> LoadMoreAlbumsAsync(CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        if (AccountController.Current.CurrentUser is null)
-        {
-            return Snapshot;
-        }
-
-        int generation;
-        int offset;
-        CancellationTokenSource? loadCts = null;
-
-        lock (StateLock)
-        {
-            if (!_isLoadingAlbums && _hasMoreAlbums)
-            {
-                generation = _sessionGeneration;
-                offset = _albumOffset;
-                loadCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-                _albumsLoadCts = loadCts;
-                _isLoadingAlbums = true;
-                ErrorMessage = null;
-            }
-            else
-            {
-                generation = 0;
-                offset = 0;
-            }
-        }
-        if (loadCts is null)
-        {
-            return Snapshot;
-        }
-        PublishSnapshot();
-
-        var token = loadCts.Token;
-        ExceptionDispatchInfo? failure = null;
-        try
-        {
-            var response = await Client.Account
-                .GetSubscribedAlbumsAsync(offset: offset, limit: DefaultPageSize)
-                .ConfigureAwait(false);
-            token.ThrowIfCancellationRequested();
-
-            lock (StateLock)
-            {
-                if (_sessionGeneration == generation && ReferenceEquals(_albumsLoadCts, loadCts))
-                {
-                    AppendAlbumsLocked(response.Albums, response.FullAlbumCount, response.HasMore);
-                    _hasLoadedAlbums = true;
-                    _albumsGeneration = generation;
-                }
-            }
-        }
-        catch (OperationCanceledException) when (token.IsCancellationRequested)
-        {
-            if (cancellationToken.IsCancellationRequested)
-            {
-                throw;
-            }
-        }
-        catch (Exception ex)
-        {
-            lock (StateLock)
-            {
-                if (_sessionGeneration == generation && ReferenceEquals(_albumsLoadCts, loadCts))
-                {
-                    ErrorMessage = ex.Message;
-                    failure = ExceptionDispatchInfo.Capture(ex);
-                }
-            }
-        }
-        finally
-        {
-            var shouldPublish = false;
-            lock (StateLock)
-            {
-                if (ReferenceEquals(_albumsLoadCts, loadCts))
-                {
-                    _isLoadingAlbums = false;
-                    _albumsLoadCts = null;
-                    shouldPublish = true;
-                }
-            }
-
-            loadCts.Dispose();
-
-            if (shouldPublish)
-            {
-                PublishSnapshot();
-            }
-        }
-
-        failure?.Throw();
-        return Snapshot;
-    }
-
-    /// <summary>
     /// Fetches the next page of followed artists and appends deduplicated entries to the snapshot.
     /// </summary>
     /// <remarks>
     /// Concurrent calls while an artist page request is already in flight return the current snapshot immediately.
     /// </remarks>
-      public async Task<LibraryPageSnapshot> LoadMoreArtistsAsync(CancellationToken cancellationToken = default)
+    public async Task<LibraryPageSnapshot> LoadMoreArtistsAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (AccountController.Current.CurrentUser is null)
@@ -441,11 +548,12 @@ public sealed class LibrarySession : PageSession<LibraryPageSnapshot>
         bool removed;
         lock (StateLock)
         {
-            removed = _albumIds.Remove(albumId);
+            var index = _albums.FindIndex(a => a.AlbumId == albumId);
+            removed = index >= 0;
             if (removed)
             {
-                _albums.RemoveAll(a => a.AlbumId == albumId);
-                if (_albumOffset > 0) _albumOffset--;
+                _albums.RemoveAt(index);
+                if (index < _albumsReadyCount) _albumsReadyCount--;
                 if (_totalAlbumCount > 0) _totalAlbumCount--;
             }
         }
@@ -493,23 +601,20 @@ public sealed class LibrarySession : PageSession<LibraryPageSnapshot>
 
     private void ClearFullLoadFlagsLocked()
     {
-        if (_albumsLoadCts is null)
-        {
-            _isLoadingAlbums = false;
-        }
+        _isLoadingAlbums = false;
         if (_artistsLoadCts is null)
         {
             _isLoadingArtists = false;
         }
     }
 
-    private void ResetAlbumsLocked(bool hasMore)
+    private void ResetAlbumsLocked()
     {
         _albums.Clear();
-        _albumIds.Clear();
-        _albumOffset = 0;
+        _albumsReadyCount = 0;
         _totalAlbumCount = 0;
-        _hasMoreAlbums = hasMore;
+        _albumsFullCount = 0;
+        _albumsSyncedAt = null;
         _hasLoadedAlbums = false;
     }
 
@@ -521,32 +626,6 @@ public sealed class LibrarySession : PageSession<LibraryPageSnapshot>
         _totalArtistCount = 0;
         _hasMoreArtists = hasMore;
         _hasLoadedArtists = false;
-    }
-
-    private void AppendAlbumsLocked(
-        List<AlbumDetail2>? albums,
-        int fullAlbumCount,
-        bool hasMore
-    )
-    {
-        if (albums is null || albums.Count == 0)
-        {
-            _totalAlbumCount = Math.Max(_totalAlbumCount, fullAlbumCount);
-            _hasMoreAlbums = false;
-            return;
-        }
-
-        foreach (var rawAlbum in albums)
-        {
-            if (_albumIds.Add(rawAlbum.AlbumId))
-            {
-                _albums.Add(AlbumReference.FromAlbumDetail2(rawAlbum));
-            }
-        }
-
-        _albumOffset += albums.Count;
-        _totalAlbumCount = Math.Max(_albums.Count, fullAlbumCount);
-        _hasMoreAlbums = hasMore;
     }
 
     private void AppendArtistsLocked(
@@ -586,7 +665,7 @@ public sealed class LibrarySession : PageSession<LibraryPageSnapshot>
             IsLoadingArtists: _isLoadingArtists,
             Albums: _albums.ToArray(),
             TotalAlbumCount: _totalAlbumCount,
-            HasMoreAlbums: isSignedIn && _hasMoreAlbums,
+            HasLoadedAlbums: isSignedIn && _hasLoadedAlbums,
             Artists: _artists.ToArray(),
             TotalArtistCount: _totalArtistCount,
             HasMoreArtists: isSignedIn && _hasMoreArtists,

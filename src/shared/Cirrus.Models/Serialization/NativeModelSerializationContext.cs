@@ -20,5 +20,6 @@ namespace Cirrus.Models.Serialization;
 [JsonSerializable(typeof(OnlinePlaylist))]
 [JsonSerializable(typeof(OnlineAlbum))]
 [JsonSerializable(typeof(OnlineAlbumBrief))]
+[JsonSerializable(typeof(PersonalAlbumListIndex))]
 [JsonSerializable(typeof(UserProfile))]
 public partial class NativeModelSerializationContext : JsonSerializerContext;

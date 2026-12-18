@@ -85,12 +85,20 @@ public interface ICacheService
         CancellationToken cancellationToken = default
     );
     
-    IAsyncEnumerable<OnlineAlbumBrief> GetPersonalAlbumsAsync(
+    /// <summary>
+    /// Returns the complete subscribed album list cached, or <see langword="null"/>
+    /// when none is cached, it has expired, or any of its albums is no longer cached.
+    /// </summary>
+    Task<PersonalAlbumList?> GetPersonalAlbumsAsync(
         CancellationToken cancellationToken = default
     );
-    
+
+    /// <summary>
+    /// Replaces the cached subscribed album list with the complete list.
+    /// </summary>
     Task SavePersonalAlbumsAsync(
         IReadOnlyList<OnlineAlbumBrief> albums,
+        int fullAlbumCount,
         CancellationToken cancellationToken = default
     );
     

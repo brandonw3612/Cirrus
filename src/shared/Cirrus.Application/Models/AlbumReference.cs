@@ -1,6 +1,5 @@
 using Cirrus.Models.Abstract;
 using Cirrus.Models.Business.Album;
-using Cirrus.Models.Network.Album;
 
 namespace Cirrus.Application.Models;
 
@@ -36,7 +35,7 @@ public sealed record AlbumReference(
                TrackCount == other.TrackCount &&
                DisplayArtist == other.DisplayArtist &&
                (ReferenceEquals(Artists, other.Artists) ||
-                (Artists is not null && other.Artists is not null && Artists.SequenceEqual(other.Artists)));
+                Artists.SequenceEqual(other.Artists));
     }
 
     public override int GetHashCode()
@@ -52,12 +51,9 @@ public sealed record AlbumReference(
         hash.Add(AlbumSubtype);
         hash.Add(TrackCount);
         hash.Add(DisplayArtist);
-        if (Artists is not null)
+        foreach (var artist in Artists)
         {
-            foreach (var artist in Artists)
-            {
-                hash.Add(artist);
-            }
+            hash.Add(artist);
         }
         return hash.ToHashCode();
     }
@@ -85,7 +81,11 @@ public sealed record AlbumReference(
         );
     }
 
-    internal static AlbumReference FromAlbumDetail2(AlbumDetail2 album)
+    /// <remarks>
+    /// Subscribed albums take this path whether they come from the service or from the local cache,
+    /// so both produce equal references for the same album.
+    /// </remarks>
+    internal static AlbumReference FromOnlineAlbumBrief(OnlineAlbumBrief album)
     {
         var artists = album.Artists
             .Select(ArtistReference.FromArtistDetail)
