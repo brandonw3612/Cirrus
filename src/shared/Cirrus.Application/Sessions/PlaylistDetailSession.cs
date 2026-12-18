@@ -393,9 +393,15 @@ public sealed class PlaylistDetailSession : PageSession<PlaylistDetailSnapshot>,
             : await cacheService.GetOnlineTracksAsync(playlist.TrackIds, cancellationToken).ConfigureAwait(false);
 
         cancellationToken.ThrowIfCancellationRequested();
-        ApplyVisibleTracks(playlist.TrackIds, loadedTracks);
 
-        var cacheMiss = playlist.TrackIds.Where(id => !loadedTracks.ContainsKey(id)).ToList();
+        // IDs this load requested but the service did not resolve; they are skipped instead of ending the list.
+        HashSet<ulong> unresolvedTrackIds = [];
+        ApplyVisibleTracks(playlist.TrackIds, loadedTracks, unresolvedTrackIds);
+
+        var cacheMiss = playlist.TrackIds
+            .Where(id => !loadedTracks.ContainsKey(id))
+            .Distinct()
+            .ToList();
         List<OnlineTrack> tracksToCache = [];
 
         foreach (var chunk in cacheMiss.Chunk(TrackFetchChunkSize))
@@ -409,6 +415,7 @@ public sealed class PlaylistDetailSession : PageSession<PlaylistDetailSnapshot>,
             }
             catch (UnsuccessfulResponseException ex) when (ex.StatusCode is 404)
             {
+                // Treated as none of the requested IDs resolving.
                 fetchedTracks = [];
             }
 
@@ -421,7 +428,16 @@ public sealed class PlaylistDetailSession : PageSession<PlaylistDetailSnapshot>,
                 tracksToCache.Add(track);
             }
 
-            ApplyVisibleTracks(playlist.TrackIds, loadedTracks);
+            // Anything the service did not return in a successful answer has no track entity.
+            foreach (var trackId in chunk)
+            {
+                if (!loadedTracks.ContainsKey(trackId))
+                {
+                    unresolvedTrackIds.Add(trackId);
+                }
+            }
+
+            ApplyVisibleTracks(playlist.TrackIds, loadedTracks, unresolvedTrackIds);
         }
 
         if (tracksToCache.Count > 0 &&
@@ -432,19 +448,27 @@ public sealed class PlaylistDetailSession : PageSession<PlaylistDetailSnapshot>,
         }
     }
 
+    /// <summary>
+    /// Publishes the tracks that can be shown in playlist order: unresolved IDs are skipped,
+    /// and the list stops at the first ID still being resolved so that order never shifts while loading.
+    /// </summary>
     private void ApplyVisibleTracks(
         IReadOnlyList<ulong> trackIds,
-        IReadOnlyDictionary<ulong, OnlineTrack> loadedTracks
+        IReadOnlyDictionary<ulong, OnlineTrack> loadedTracks,
+        IReadOnlySet<ulong> unresolvedTrackIds
     )
     {
         List<OnlineTrack> visible = new(trackIds.Count);
         foreach (var trackId in trackIds)
         {
-            if (!loadedTracks.TryGetValue(trackId, out var track))
+            if (loadedTracks.TryGetValue(trackId, out var track))
+            {
+                visible.Add(track);
+            }
+            else if (!unresolvedTrackIds.Contains(trackId))
             {
                 break;
             }
-            visible.Add(track);
         }
 
         lock (StateLock)
