@@ -43,7 +43,7 @@ extension LibraryPageSnapshot {
             isLoadingArtists: false,
             albums: albums,
             totalAlbumCount: 42,
-            hasMoreAlbums: true,
+            hasLoadedAlbums: true,
             artists: [
                 ArtistReference(artistId: 10, name: "Noah Kahan"),
                 ArtistReference(artistId: 11, name: "Bon Iver"),
@@ -81,7 +81,7 @@ extension LibraryPageSnapshot {
         isLoadingArtists: false,
         albums: [],
         totalAlbumCount: 0,
-        hasMoreAlbums: false,
+        hasLoadedAlbums: false,
         artists: [],
         totalArtistCount: 0,
         hasMoreArtists: false,

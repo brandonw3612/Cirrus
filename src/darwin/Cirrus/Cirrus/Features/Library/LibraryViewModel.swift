@@ -70,9 +70,19 @@ final class LibraryViewModel {
         }
     }
 
+    /// Whether the current category's content is known in full, so having no items means it is really empty.
+    /// Before the first load starts (or finishes), it is not.
+    var isCurrentCategoryComplete: Bool {
+        switch selectedCategory {
+        case .albums: return snapshot.hasLoadedAlbums
+        case .artists: return !snapshot.hasMoreArtists
+        }
+    }
+
+    /// Only artists are paginated: the session loads the complete album list with the page.
     var canLoadMoreCurrentCategory: Bool {
         switch selectedCategory {
-        case .albums: return snapshot.hasMoreAlbums
+        case .albums: return false
         case .artists: return snapshot.hasMoreArtists
         }
     }
@@ -130,34 +140,23 @@ final class LibraryViewModel {
         guard !isPreview else { return }
         switch selectedCategory {
         case .albums:
-            if snapshot.albums.isEmpty {
-                await refresh()
-            } else {
-                await loadMore()
-            }
+            await refresh()
         case .artists:
             await loadMore()
         }
     }
 
+    /// Loads the next page of artists.
     func loadMore() async {
-        guard !isPreview else { return }
-        let category = selectedCategory
+        guard !isPreview, selectedCategory == .artists else { return }
         do {
             let activeSession = try ensureSession()
-            let updated: LibraryPageSnapshot
-            switch category {
-            case .albums:
-                updated = try await activeSession.loadMoreAlbums()
-            case .artists:
-                updated = try await activeSession.loadMoreArtists()
-            }
-            snapshot = updated
+            snapshot = try await activeSession.loadMoreArtists()
         } catch is CancellationError {
             // Ignored.
         } catch {
             let message = error.userFacingMessage
-            if hasItems(for: category) {
+            if hasItems(for: .artists) {
                 toast.show(message)
             } else {
                 snapshot = Self.snapshotWithError(from: snapshot, message: message)
@@ -218,17 +217,13 @@ final class LibraryViewModel {
         }
     }
 
+    /// Loads the first page of artists unless it is already loaded or loading.
+    /// Albums need nothing: they load with the page.
     private func ensureCategoryLoaded(_ category: LibraryCategory) async {
+        guard category == .artists else { return }
         do {
             let activeSession = try ensureSession()
-            let updated: LibraryPageSnapshot
-            switch category {
-            case .albums:
-                updated = try await activeSession.ensureAlbumsLoaded()
-            case .artists:
-                updated = try await activeSession.ensureArtistsLoaded()
-            }
-            snapshot = updated
+            snapshot = try await activeSession.ensureArtistsLoaded()
         } catch is CancellationError {
             // Ignored.
         } catch {
@@ -281,7 +276,7 @@ final class LibraryViewModel {
             isLoadingArtists: false,
             albums: [],
             totalAlbumCount: 0,
-            hasMoreAlbums: isSignedIn,
+            hasLoadedAlbums: false,
             artists: [],
             totalArtistCount: 0,
             hasMoreArtists: isSignedIn,
@@ -297,7 +292,7 @@ final class LibraryViewModel {
             isLoadingArtists: false,
             albums: current.albums,
             totalAlbumCount: current.totalAlbumCount,
-            hasMoreAlbums: current.hasMoreAlbums,
+            hasLoadedAlbums: current.hasLoadedAlbums,
             artists: current.artists,
             totalArtistCount: current.totalArtistCount,
             hasMoreArtists: current.hasMoreArtists,

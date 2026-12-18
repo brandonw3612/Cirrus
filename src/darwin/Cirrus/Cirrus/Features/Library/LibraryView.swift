@@ -66,8 +66,11 @@ struct LibraryView: View {
                 loadingStateView
             } else if viewModel.snapshot.errorMessage != nil {
                 errorStateView
-            } else {
+            } else if viewModel.isCurrentCategoryComplete {
                 emptyStateView
+            } else {
+                // Not loaded yet, e.g. before the core is ready or the first load has started.
+                loadingStateView
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
