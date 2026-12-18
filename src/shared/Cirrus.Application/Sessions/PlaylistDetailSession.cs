@@ -88,20 +88,41 @@ public sealed class PlaylistDetailSession : PageSession<PlaylistDetailSnapshot>,
                 cachedTracksCts.Token
             );
 
-            var onlinePlaylist = await FetchOnlinePlaylistAsync(cancellationToken).ConfigureAwait(false);
+            OnlinePlaylist? onlinePlaylist;
+            try
+            {
+                onlinePlaylist = await FetchOnlinePlaylistAsync(cancellationToken).ConfigureAwait(false);
+                if (onlinePlaylist is not null)
+                {
+                    lock (StateLock)
+                    {
+                        _playlist = onlinePlaylist;
+                    }
+                    PublishSnapshot();
+
+                    if (ShouldCachePlaylist(onlinePlaylist, currentUserId) && cacheService is not null)
+                    {
+                        await cacheService.SavePlaylistsAsync([onlinePlaylist], cancellationToken).ConfigureAwait(false);
+                    }
+                }
+            }
+            catch
+            {
+                // The refresh failed: the cached tracks still finish loading (or stop, if this load was cancelled)
+                // before the failure is reported, so the task never outlives this load or its token source.
+                try
+                {
+                    await trackLoadingTask.ConfigureAwait(false);
+                }
+                catch
+                {
+                    // Secondary to the refresh failure rethrown below.
+                }
+                throw;
+            }
+
             if (onlinePlaylist is not null)
             {
-                lock (StateLock)
-                {
-                    _playlist = onlinePlaylist;
-                }
-                PublishSnapshot();
-
-                if (ShouldCachePlaylist(onlinePlaylist, currentUserId) && cacheService is not null)
-                {
-                    await cacheService.SavePlaylistsAsync([onlinePlaylist], cancellationToken).ConfigureAwait(false);
-                }
-
                 if (!cachedPlaylist.TrackIds.SequenceEqual(onlinePlaylist.TrackIds))
                 {
                     await cachedTracksCts.CancelAsync().ConfigureAwait(false);
