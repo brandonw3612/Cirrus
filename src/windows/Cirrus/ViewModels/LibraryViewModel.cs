@@ -175,17 +175,17 @@ public sealed partial class LibraryViewModel : SessionViewModel<LibrarySession, 
 
         if (!snapshot.IsSignedIn)
         {
-            SetState("", "Views/LibraryView/States/SignedOut");
+            SetState("\uE77B", "Views/LibraryView/States/SignedOut");
         }
         else if (!hasItems && isComplete && !isLoadingCategory && !snapshot.IsLoading)
         {
             if (isArtists)
             {
-                SetState("", "Views/LibraryView/States/NoArtists");
+                SetState("\uE720", "Views/LibraryView/States/NoArtists");
             }
             else
             {
-                SetState("", "Views/LibraryView/States/NoAlbums");
+                SetState("\uE93C", "Views/LibraryView/States/NoAlbums");
             }
         }
         else

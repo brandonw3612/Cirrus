@@ -17,7 +17,8 @@ namespace Cirrus.ViewModels;
 /// Music cloud drive page of the signed-in user, backed by <see cref="CloudDriveSession"/>.
 /// </summary>
 /// <remarks>
-/// The session loads the whole drive page by page, publishing after each page.
+/// The session synchronizes the complete track list with the page, showing the cached list first;
+/// without one, it shows the drive page by page as it loads.
 /// While the page is shown, a change of signed-in user reloads it.
 /// </remarks>
 public sealed partial class CloudDriveViewModel : SessionViewModel<CloudDriveSession, CloudDriveSnapshot>
@@ -38,11 +39,12 @@ public sealed partial class CloudDriveViewModel : SessionViewModel<CloudDriveSes
 
     /// <summary>
     /// Whether pages of the drive are still to load after the tracks shown.
+    /// Not while a complete list is shown and being synchronized: the page's progress bar covers that.
     /// </summary>
     [ObservableProperty] public partial bool IsLoadingMore { get; private set; }
 
     /// <summary>
-    /// Track count, total duration and total file size, once the whole drive is loaded.
+    /// Track count, total duration and total file size, once a complete track list is shown.
     /// </summary>
     [ObservableProperty] public partial string SummaryText { get; private set; } = string.Empty;
 
@@ -65,19 +67,19 @@ public sealed partial class CloudDriveViewModel : SessionViewModel<CloudDriveSes
             snapshot.Tracks.Select(static t => new TrackRow(t)).ToArray(),
             TrackRow.DisplayComparer
         );
-        IsLoadingMore = snapshot.IsLoadingTracks && snapshot.Tracks.Length > 0;
-        // The duration covers the loaded tracks only, so the summary waits for the last page.
-        SummaryText = snapshot.Tracks.Length > 0 && !snapshot.IsLoadingTracks
+        IsLoadingMore = snapshot.IsLoadingTracks && !snapshot.HasLoadedTracks && snapshot.Tracks.Length > 0;
+        // The duration covers the loaded tracks only, so the summary waits for a complete list.
+        SummaryText = snapshot.Tracks.Length > 0 && snapshot.HasLoadedTracks
             ? FormatSummary(snapshot)
             : string.Empty;
 
         if (!snapshot.IsSignedIn)
         {
-            SetState("", "Views/CloudDriveView/States/SignedOut");
+            SetState("\uE77B", "Views/CloudDriveView/States/SignedOut");
         }
-        else if (snapshot.Tracks.Length == 0 && !snapshot.IsLoading && !snapshot.IsLoadingTracks)
+        else if (snapshot.Tracks.Length == 0 && snapshot.HasLoadedTracks && !snapshot.IsLoadingTracks)
         {
-            SetState("", "Views/CloudDriveView/States/Empty");
+            SetState("\uE753", "Views/CloudDriveView/States/Empty");
         }
         else
         {
