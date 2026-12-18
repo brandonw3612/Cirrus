@@ -54,8 +54,11 @@ struct CloudDriveView: View {
                 loadingStateView
             } else if viewModel.snapshot.errorMessage != nil {
                 errorStateView
-            } else {
+            } else if viewModel.snapshot.hasLoadedTracks {
                 emptyStateView
+            } else {
+                // Not loaded yet, e.g. before the core is ready or the first load has started.
+                loadingStateView
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -173,7 +176,8 @@ struct CloudDriveView: View {
                     )
                 }
 
-                if viewModel.snapshot.isLoadingTracks {
+                // A complete list being synchronized shows the toolbar's progress indicator instead.
+                if viewModel.snapshot.isLoadingTracks && !viewModel.snapshot.hasLoadedTracks {
                     HStack(spacing: 8) {
                         ProgressView()
                             .controlSize(.small)

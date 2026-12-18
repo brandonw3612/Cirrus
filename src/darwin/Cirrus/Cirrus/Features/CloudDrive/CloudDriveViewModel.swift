@@ -200,6 +200,7 @@ final class CloudDriveViewModel {
             isLoadingTracks: false,
             tracks: [],
             totalTrackCount: 0,
+            hasLoadedTracks: false,
             totalDurationMilliseconds: 0,
             totalFileSizeBytes: 0,
             errorMessage: nil
@@ -213,6 +214,7 @@ final class CloudDriveViewModel {
             isLoadingTracks: false,
             tracks: current.tracks,
             totalTrackCount: current.totalTrackCount,
+            hasLoadedTracks: current.hasLoadedTracks,
             totalDurationMilliseconds: current.totalDurationMilliseconds,
             totalFileSizeBytes: current.totalFileSizeBytes,
             errorMessage: message

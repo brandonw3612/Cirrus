@@ -52,6 +52,7 @@ extension CloudDriveSnapshot {
             isLoadingTracks: false,
             tracks: tracks,
             totalTrackCount: 3,
+            hasLoadedTracks: true,
             totalDurationMilliseconds: 785_000,
             totalFileSizeBytes: 148_900_000,
             errorMessage: nil
@@ -75,6 +76,7 @@ extension CloudDriveSnapshot {
         isLoadingTracks: false,
         tracks: [],
         totalTrackCount: 0,
+        hasLoadedTracks: true,
         totalDurationMilliseconds: 0,
         totalFileSizeBytes: 0,
         errorMessage: nil
@@ -95,6 +97,7 @@ extension CloudDriveSnapshot {
         isLoadingTracks: false,
         tracks: [],
         totalTrackCount: 0,
+        hasLoadedTracks: false,
         totalDurationMilliseconds: 0,
         totalFileSizeBytes: 0,
         errorMessage: nil
