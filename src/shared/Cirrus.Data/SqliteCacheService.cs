@@ -231,6 +231,29 @@ public class SqliteCacheService : ICacheService
         }
     }
 
+    public async Task RemovePlaylistsAsync(IReadOnlyList<ulong> playlistIds, CancellationToken cancellationToken = default)
+    {
+        if (playlistIds.Count == 0) return;
+
+        await _writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await using var connection = new SqliteConnection(_conStr);
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+            await using var cmd = connection.CreateCommand();
+            cmd.CommandText = SQL.Playlist.Delete;
+            var idsJson = JsonSerializer.Serialize(playlistIds.ToArray(), NativeModelSerializationContext.Default.UInt64Array);
+            cmd.Parameters.AddWithValue("$idsJson", idsJson);
+
+            await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
+    }
+
     public async Task<Dictionary<ulong, OnlineAlbum>> GetAlbumsAsync(IReadOnlyList<ulong> albumIds, CancellationToken cancellationToken = default)
     {
         var result = new Dictionary<ulong, OnlineAlbum>(albumIds.Count);

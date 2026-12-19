@@ -43,6 +43,14 @@ public interface ICacheService
         IReadOnlyList<OnlinePlaylist> playlists,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>
+    /// Removes the specified playlists from the cache, so that their next read goes to the network.
+    /// </summary>
+    Task RemovePlaylistsAsync(
+        IReadOnlyList<ulong> playlistIds,
+        CancellationToken cancellationToken = default
+    );
     
     Task<Dictionary<ulong, OnlineAlbum>> GetAlbumsAsync(
         IReadOnlyList<ulong> albumIds,
