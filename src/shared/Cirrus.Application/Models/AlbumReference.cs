@@ -106,6 +106,31 @@ public sealed record AlbumReference(
         );
     }
 
+    /// <remarks>
+    /// A release names only its main artist, and carries no album type or explicit mark.
+    /// </remarks>
+    internal static AlbumReference FromNewRelease(NewRelease release)
+    {
+        ArtistReference[] artists = release.ArtistId > 0
+            ? [new ArtistReference(release.ArtistId, release.ArtistName, release.ArtistAvatarImageUrl)]
+            : [];
+        var publishMs = release.PublishTime.ToUnixTimeMilliseconds();
+
+        return new AlbumReference(
+            AlbumId: release.AlbumId,
+            Title: release.Title,
+            ArtworkImageUrl: release.ArtworkImageUrl,
+            IsExplicit: release.Tracks.Any(static t => t.IsExplicit),
+            PublishTimestamp: publishMs,
+            PublishYear: publishMs > 0 ? release.PublishTime.ToLocalTime().Year : 0,
+            AlbumType: null,
+            AlbumSubtype: null,
+            TrackCount: release.TrackCount,
+            Artists: artists,
+            DisplayArtist: FormatDisplayArtist(artists)
+        );
+    }
+
     private static string FormatDisplayArtist(ArtistReference[] artists) => artists.Length switch
     {
         0 => string.Empty,
