@@ -4,6 +4,7 @@ import Observation
 /// Every navigable page that can appear on the app's navigation stack.
 nonisolated enum AppRoute: Hashable, Sendable {
     case search
+    case forYou
     case browse
     case library
     case drive

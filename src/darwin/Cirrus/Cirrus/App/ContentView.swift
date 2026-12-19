@@ -4,6 +4,7 @@ import SwiftUI
 
 enum Destination: String, CaseIterable, Identifiable {
     case search
+    case forYou
     case browse
     case library
     case drive
@@ -13,6 +14,7 @@ enum Destination: String, CaseIterable, Identifiable {
     var label: String {
         switch self {
         case .search: return "Search"
+        case .forYou: return "For You"
         case .browse: return "Browse"
         case .library: return "Library"
         case .drive: return "Cloud Drive"
@@ -22,6 +24,7 @@ enum Destination: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .search: return "magnifyingglass"
+        case .forYou: return "star.hexagon"
         case .browse: return "globe"
         case .library: return "square.stack"
         case .drive: return "cloud"
@@ -31,6 +34,7 @@ enum Destination: String, CaseIterable, Identifiable {
     var route: AppRoute {
         switch self {
         case .search: return .search
+        case .forYou: return .forYou
         case .browse: return .browse
         case .library: return .library
         case .drive: return .drive
@@ -374,6 +378,19 @@ struct ContentView: View {
                 }
             )
 
+        case .forYou:
+            ForYouView(
+                onSelectPlaylist: { playlistId in
+                    navigationStore.push(.playlist(playlistId))
+                },
+                onSelectAlbum: { albumId in
+                    navigationStore.push(.album(albumId))
+                },
+                onSelectArtist: { artistId in
+                    navigationStore.push(.artist(artistId))
+                }
+            )
+
         case .browse:
             BrowseView(
                 onSelectPlaylist: { playlistId in
@@ -505,6 +522,20 @@ struct ContentView: View {
                 previewViewModel: SearchViewModel(previewSnapshot: .previewSample),
                 onSubmitSearch: { keyword in
                     navigationStore.push(.searchResult(keyword))
+                }
+            )
+
+        case .forYou:
+            ForYouView(
+                previewViewModel: ForYouViewModel(previewSnapshot: .previewSample),
+                onSelectPlaylist: { playlistId in
+                    navigationStore.push(.playlist(playlistId))
+                },
+                onSelectAlbum: { albumId in
+                    navigationStore.push(.album(albumId))
+                },
+                onSelectArtist: { artistId in
+                    navigationStore.push(.artist(artistId))
                 }
             )
 

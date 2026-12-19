@@ -7,6 +7,8 @@ struct MediaDisplayCard<Artwork: View, BadgeOverlay: View>: View {
     var isExplicit: Bool = false
     var isPlayable: Bool = true
     var isPlayLoading: Bool = false
+    /// Keeps the subtitle's line even without a subtitle, so cards in a grid stay aligned.
+    var reservesSubtitleLine: Bool = false
     var onTap: (() -> Void)? = nil
     var onPlay: (() -> Void)? = nil
     @ViewBuilder var artwork: () -> Artwork
@@ -118,6 +120,10 @@ struct MediaDisplayCard<Artwork: View, BadgeOverlay: View>: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.tail)
+                } else if reservesSubtitleLine {
+                    Text(verbatim: " ")
+                        .font(.system(size: 12))
+                        .accessibilityHidden(true)
                 }
             }
             .padding(.horizontal, 1)

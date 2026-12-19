@@ -69,6 +69,11 @@ struct AppViewCommands: Commands {
 
             Divider()
 
+            Button("For You") {
+                actions?.navigate(.forYou)
+            }
+            .disabled(actions == nil)
+
             Button("Discover") {
                 actions?.navigate(.browse)
             }

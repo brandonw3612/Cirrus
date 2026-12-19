@@ -29,6 +29,7 @@ using DotSwift.Attributes;
 [assembly: SwiftObject(typeof(ArtistDetailSession))]
 [assembly: SwiftObject(typeof(BrowseSession))]
 [assembly: SwiftObject(typeof(CloudDriveSession))]
+[assembly: SwiftObject(typeof(ForYouSession))]
 [assembly: SwiftObject(typeof(LibrarySession))]
 [assembly: SwiftObject(typeof(LyricsSession))]
 [assembly: SwiftObject(typeof(PlaylistDetailSession))]
