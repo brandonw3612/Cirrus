@@ -3,6 +3,7 @@ using Cirrus.Application.Snapshots;
 using Cirrus.Base.Services.Abstract;
 using Cirrus.Models.Business.Playlist;
 using Cirrus.Network;
+using ManipulateTracksResult = Cirrus.Network.Api.Playlist.ManipulateTracksResult;
 
 namespace Cirrus.Application.Controllers;
 
@@ -55,6 +56,11 @@ public sealed class LibraryController
     /// </summary>
     private int _likedPlaylistTrackCountDelta;
 
+    /// <summary>
+    /// Track count adjustments for the user's own playlists from tracks added since the playlists were last loaded.
+    /// </summary>
+    private readonly Dictionary<ulong, int> _playlistTrackCountDeltas;
+
     private LibraryController()
     {
         _stateLock = new Lock();
@@ -62,6 +68,7 @@ public sealed class LibraryController
         _likedTrackIds = [];
         _likeRequestsInFlight = [];
         _localLikeStates = [];
+        _playlistTrackCountDeltas = [];
         _snapshot = BuildSnapshotLocked();
 
         var accountController = AccountController.Current;
@@ -177,6 +184,141 @@ public sealed class LibraryController
     }
 
     /// <summary>
+    /// Raised after tracks have been added to a playlist through <see cref="AddTracksToPlaylistAsync"/>.
+    /// The argument is the playlist id. May be raised on any thread.
+    /// </summary>
+    /// <remarks>
+    /// The playlist's cached details are dropped before this is raised, so a page showing the playlist can load it
+    /// again to pick up the new tracks.
+    /// </remarks>
+    public event EventHandler<ulong>? PlaylistTracksAdded;
+
+    /// <summary>
+    /// Adds tracks to one of the signed-in user's own playlists and updates its track count in the library.
+    /// </summary>
+    /// <remarks>
+    /// Sends one request (two when the server asks for a retry) and never reloads the library. On success the
+    /// playlist's cached details are dropped, so that the next page visit or playback fetches its new track list,
+    /// and <see cref="PlaylistTracksAdded"/> is raised.
+    /// Callers are responsible for offering only <see cref="LibrarySnapshot.EditablePlaylists"/>: the liked playlist
+    /// changes through <see cref="SetTrackLikedAsync"/>, which keeps the liked tracks in step.
+    /// </remarks>
+    /// <exception cref="ArgumentException"><paramref name="trackIds"/> is empty.</exception>
+    public async Task<PlaylistTracksAddResult> AddTracksToPlaylistAsync(
+        ulong playlistId,
+        IReadOnlyList<ulong> trackIds,
+        CancellationToken cancellationToken = default)
+    {
+        var ids = trackIds.Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            throw new ArgumentException("At least one track is required.", nameof(trackIds));
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        if (CaptureUserGeneration() is not { } generation)
+        {
+            return PlaylistTracksAddResult.SignedOut;
+        }
+
+        switch (await Client.Playlist.AddTracksAsync(playlistId, ids).ConfigureAwait(false))
+        {
+            case ManipulateTracksResult.AlreadyInPlaylist:
+                return PlaylistTracksAddResult.AlreadyInPlaylist;
+            case not ManipulateTracksResult.Succeeded:
+                return PlaylistTracksAddResult.Rejected;
+        }
+
+        // The server decides where the tracks land in the list, so the cached list is dropped rather than patched.
+        if (ICacheService.GetService() is { } cacheService)
+        {
+            try
+            {
+                await cacheService.RemovePlaylistsAsync([playlistId], CancellationToken.None).ConfigureAwait(false);
+            }
+            catch
+            {
+                // The playlist page still refreshes the entry from the network the next time it loads.
+            }
+        }
+
+        LibrarySnapshot? snapshot = null;
+        lock (_stateLock)
+        {
+            // After a user switch the library belongs to someone else, so neither it nor its pages are affected.
+            if (_userGeneration != generation)
+            {
+                return PlaylistTracksAddResult.Added;
+            }
+            if (_playlists.Any(p => p.PlaylistId == playlistId))
+            {
+                _playlistTrackCountDeltas[playlistId] = _playlistTrackCountDeltas.GetValueOrDefault(playlistId) + ids.Count;
+                snapshot = _snapshot = BuildSnapshotLocked();
+            }
+        }
+        if (snapshot is not null)
+        {
+            SnapshotChanged?.Invoke(this, snapshot);
+        }
+        PlaylistTracksAdded?.Invoke(this, playlistId);
+        return PlaylistTracksAddResult.Added;
+    }
+
+    /// <summary>
+    /// Creates a playlist for the signed-in user and adds it to the library.
+    /// </summary>
+    /// <remarks>
+    /// Sends one request and does not reload the library: the new playlist is placed first among the user's
+    /// playlists, after the liked playlist, until the next reload brings the server's order.
+    /// Returns <see langword="null"/> when signed out, or when the server answers without the playlist's details;
+    /// the library is then reloaded so that a playlist created anyway still shows up.
+    /// </remarks>
+    /// <exception cref="ArgumentException"><paramref name="title"/> is empty or white space.</exception>
+    public async Task<PlaylistReference?> CreatePlaylistAsync(
+        string title,
+        bool isPrivate = false,
+        CancellationToken cancellationToken = default)
+    {
+        var trimmedTitle = title.Trim();
+        if (trimmedTitle.Length == 0)
+        {
+            throw new ArgumentException("A playlist title is required.", nameof(title));
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        if (CaptureUserGeneration() is not { } generation)
+        {
+            return null;
+        }
+
+        var response = await Client.Playlist.CreateAsync(trimmedTitle, isPrivate).ConfigureAwait(false);
+        if (response.Playlist is not { } detail)
+        {
+            if (IsCurrentGeneration(generation))
+            {
+                _ = RefreshAsync(CancellationToken.None);
+            }
+            return null;
+        }
+
+        var playlist = detail.ToBusinessModel();
+        LibrarySnapshot? snapshot = null;
+        lock (_stateLock)
+        {
+            if (_userGeneration == generation && _playlists.All(p => p.PlaylistId != playlist.PlaylistId))
+            {
+                var userId = _userId;
+                var index = Array.FindIndex(_playlists, p => p.CreatorId == userId && p.Type == PlaylistType.Likelist) + 1;
+                _playlists = [.. _playlists[..index], playlist, .. _playlists[index..]];
+                snapshot = _snapshot = BuildSnapshotLocked();
+            }
+        }
+        if (snapshot is not null)
+        {
+            SnapshotChanged?.Invoke(this, snapshot);
+        }
+        return PlaylistReference.FromBusinessModel(playlist);
+    }
+
+    /// <summary>
     /// Returns the current user generation, or <see langword="null"/> when signed out.
     /// </summary>
     private int? CaptureUserGeneration()
@@ -246,6 +388,7 @@ public sealed class LibraryController
             _isLoading = false;
             _playlists = playlists.ToArray();
             _likedPlaylistTrackCountDelta = 0;
+            _playlistTrackCountDeltas.Clear();
             snapshot = _snapshot = BuildSnapshotLocked();
         }
         CancelSafely(activeCts);
@@ -450,6 +593,7 @@ public sealed class LibraryController
             _likeRequestsInFlight.Clear();
             _localLikeStates.Clear();
             _likedPlaylistTrackCountDelta = 0;
+            _playlistTrackCountDeltas.Clear();
             _likedTracksRevision++;
             previousLikedTracksCts = _likedTracksCts;
             _likedTracksCts = null;
@@ -500,6 +644,7 @@ public sealed class LibraryController
                 {
                     _playlists = playlists;
                     _likedPlaylistTrackCountDelta = 0;
+                    _playlistTrackCountDeltas.Clear();
                 }
             }
         }
@@ -567,6 +712,7 @@ public sealed class LibraryController
                 }
                 _playlists = cachedPlaylists.ToArray();
                 _likedPlaylistTrackCountDelta = 0;
+                _playlistTrackCountDeltas.Clear();
             }
             Publish(loadCts);
         }
@@ -634,6 +780,7 @@ public sealed class LibraryController
         var userId = _userId;
         OnlinePlaylist? liked = null;
         List<PlaylistReference> quickAccess = [];
+        List<PlaylistReference> editable = [];
         foreach (var playlist in _playlists)
         {
             if (liked is null && playlist.CreatorId == userId && playlist.Type == PlaylistType.Likelist)
@@ -641,9 +788,18 @@ public sealed class LibraryController
                 liked = playlist;
                 continue;
             }
+            var reference = PlaylistReference.FromBusinessModel(playlist);
+            if (_playlistTrackCountDeltas.TryGetValue(playlist.PlaylistId, out var delta))
+            {
+                reference = reference with { TrackCount = Math.Max(0, reference.TrackCount + delta) };
+            }
             if (quickAccess.Count < QuickAccessPlaylistLimit)
             {
-                quickAccess.Add(PlaylistReference.FromBusinessModel(playlist));
+                quickAccess.Add(reference);
+            }
+            if (playlist.CreatorId == userId && playlist.Type == PlaylistType.Normal)
+            {
+                editable.Add(reference);
             }
         }
         var likedReference = liked is null ? null : PlaylistReference.FromBusinessModel(liked);
@@ -657,6 +813,7 @@ public sealed class LibraryController
         return new LibrarySnapshot(
             LikedPlaylist: likedReference,
             QuickAccessPlaylists: quickAccess.ToArray(),
+            EditablePlaylists: editable.ToArray(),
             IsLoading: _isLoading,
             LikedTracksRevision: _likedTracksRevision
         );
