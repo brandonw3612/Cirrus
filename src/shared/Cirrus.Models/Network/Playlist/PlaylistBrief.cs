@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json.Serialization;
+using Cirrus.Models.Business.Playlist;
 
 namespace Cirrus.Models.Network.Playlist;
 
@@ -61,4 +62,14 @@ public class PlaylistBrief
     /// Whether the playlist is certified by NetEase as of high quality. 
     /// </summary>
     [JsonPropertyName("highQuality")] public bool IsOfHighQuality { get; init; }
+
+    public OnlinePlaylistBrief ToBusinessModel() => new()
+    {
+        PlaylistId = unchecked((ulong)PlaylistId),
+        Title = Title,
+        CoverImageUrl = CoverImageUrl,
+        TrackCount = TrackCount,
+        Plays = Plays,
+        RecommendReason = Copywriter
+    };
 }

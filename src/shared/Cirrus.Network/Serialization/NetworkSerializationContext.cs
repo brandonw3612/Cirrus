@@ -10,6 +10,7 @@ namespace Cirrus.Network.Serialization;
 [JsonSerializable(typeof(Dictionary<string, string>))]
 [JsonSerializable(typeof(int))]
 [JsonSerializable(typeof(bool))]
+[JsonSerializable(typeof(long))]
 [JsonSerializable(typeof(string))]
 [JsonSerializable(typeof(ulong))]
 [JsonSerializable(typeof(List<ulong>))]
