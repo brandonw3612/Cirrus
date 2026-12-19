@@ -97,7 +97,7 @@ public partial class PlaybackControlPanel : Panel
         var availableWidth = availableSize.Width;
         var availableHeight = availableSize.Height;
         var shortSide = Math.Min(availableWidth, availableHeight);
-        var maxCoverSize = shortSide < 800d ? 300d : Math.Floor(shortSide / 200d) * 100d;
+        var maxCoverSize = Math.Max((Math.Floor(shortSide / 200d) + 1) * 100d, 300d);
 
         bool doubleColumn;
         double columnWidth1, columnWidth2;
@@ -151,7 +151,7 @@ public partial class PlaybackControlPanel : Panel
         var finalWidth = finalSize.Width;
         var finalHeight = finalSize.Height;
         var shortSide = Math.Min(finalWidth, finalHeight);
-        var maxCoverSize = shortSide < 800d ? 300d : Math.Floor(shortSide / 200d) * 100d;
+        var maxCoverSize = Math.Max((Math.Floor(shortSide / 200d) + 1) * 100d, 300d);
 
         double columnWidth1, columnWidth2;
         var singleColumnWidth = Math.Min(finalWidth, maxCoverSize);
