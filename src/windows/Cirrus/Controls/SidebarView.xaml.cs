@@ -118,6 +118,7 @@ public sealed partial class SidebarView
         switch (destinationViewIdentifier)
         {
             case "Search": window.Navigate(typeof(SearchView)); break;
+            case "ForYou": window.Navigate(typeof(ForYouView)); break;
             case "Browse": window.Navigate(typeof(BrowseView)); break;
             case "Library": window.Navigate(typeof(LibraryView)); break;
             case "CloudDrive": window.Navigate(typeof(CloudDriveView)); break;

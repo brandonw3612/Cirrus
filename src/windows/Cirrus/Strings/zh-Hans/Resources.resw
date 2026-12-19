@@ -1254,4 +1254,52 @@
     <value>无法加载搜索结果。</value>
     <comment>通知 - 搜索结果加载失败</comment>
   </data>
+  <data name="Views.ForYouView.Header.Text" xml:space="preserve">
+    <value>个性推荐</value>
+    <comment>个性推荐页 - Header</comment>
+  </data>
+  <data name="Views.ForYouView.RefreshButtonContent.Text" xml:space="preserve">
+    <value>刷新</value>
+    <comment>个性推荐页 - 刷新按钮</comment>
+  </data>
+  <data name="Views.ForYouView.DailyMix.Header.Text" xml:space="preserve">
+    <value>每日推荐</value>
+    <comment>个性推荐页 - 每日推荐 - Header</comment>
+  </data>
+  <data name="Views.ForYouView.DailyPlaylists.Header.Text" xml:space="preserve">
+    <value>推荐歌单</value>
+    <comment>个性推荐页 - 推荐歌单 - Header</comment>
+  </data>
+  <data name="Views.ForYouView.NewReleases.Header.Text" xml:space="preserve">
+    <value>关注的歌手新作</value>
+    <comment>个性推荐页 - 关注歌手新作 - Header</comment>
+  </data>
+  <data name="Views.ForYouView.NewReleases.Single" xml:space="preserve">
+    <value>单曲</value>
+    <comment>个性推荐页 - 关注歌手新作 - 单曲标签</comment>
+  </data>
+  <data name="Views.ForYouView.NewReleases.Album" xml:space="preserve">
+    <value>专辑</value>
+    <comment>个性推荐页 - 关注歌手新作 - 专辑标签</comment>
+  </data>
+  <data name="Views.ForYouView.States.SignedOut.Title" xml:space="preserve">
+    <value>登录以查看个性推荐</value>
+    <comment>个性推荐页 - 未登录 - 标题</comment>
+  </data>
+  <data name="Views.ForYouView.States.SignedOut.Description" xml:space="preserve">
+    <value>登录后，你的每日推荐、推荐歌单和关注的歌手新作会显示在这里。</value>
+    <comment>个性推荐页 - 未登录 - 说明</comment>
+  </data>
+  <data name="Views.ForYouView.States.Empty.Title" xml:space="preserve">
+    <value>暂时没有推荐</value>
+    <comment>个性推荐页 - 无推荐 - 标题</comment>
+  </data>
+  <data name="Views.ForYouView.States.Empty.Description" xml:space="preserve">
+    <value>稍后再来看看，或刷新重试。</value>
+    <comment>个性推荐页 - 无推荐 - 说明</comment>
+  </data>
+  <data name="Notifications.ForYouLoadFailed" xml:space="preserve">
+    <value>加载个性推荐失败，请稍后重试。</value>
+    <comment>通知 - 加载个性推荐失败</comment>
+  </data>
 </root>

@@ -1,0 +1,223 @@
+﻿<local:ForYouViewBase
+    x:Class="Cirrus.Views.ForYouView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:Cirrus.Views"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:appModels="using:Cirrus.Application.Models"
+    xmlns:behaviors="using:Cirrus.Behaviors"
+    xmlns:commanding="using:Cirrus.Commanding"
+    xmlns:controls="using:Cirrus.Controls"
+    xmlns:interactivity="using:Microsoft.Xaml.Interactivity"
+    xmlns:liveModels="using:Cirrus.LiveModels"
+    xmlns:animations="using:CommunityToolkit.WinUI.Animations"
+    mc:Ignorable="d">
+    <Page.Resources>
+        <commanding:PlayFromTrackListCommand x:Key="PlayFromTrackListCommand" />
+        <commanding:ShowTrackContextFlyoutCommand x:Key="ShowTrackContextFlyoutCommand" />
+        <animations:ImplicitAnimationSet x:Key="LayoutImplicitAnimations">
+            <animations:OffsetAnimation Duration="0:0:0.400" />
+            <animations:SizeAnimation Duration="0:0:0.400" />
+            <animations:OpacityAnimation Duration="0:0:0.400" />
+        </animations:ImplicitAnimationSet>
+        <Style x:Key="CardListViewItemStyle" TargetType="ListViewItem">
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListViewItem">
+                        <ContentPresenter />
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Page.Resources>
+    <interactivity:Interaction.Behaviors>
+        <behaviors:LoadedEventTriggerBehavior>
+            <interactivity:InvokeCommandAction Command="{x:Bind LoadedCommand}" />
+        </behaviors:LoadedEventTriggerBehavior>
+        <behaviors:SizeChangedEventTriggerBehavior>
+            <interactivity:InvokeCommandAction Command="{x:Bind SizeChangedCommand}" />
+        </behaviors:SizeChangedEventTriggerBehavior>
+    </interactivity:Interaction.Behaviors>
+    <Grid>
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup x:Name="HeaderLayoutStates">
+                <VisualState x:Name="Expanded">
+                    <VisualState.Setters>
+                        <Setter Target="ViewHeader.Height" Value="76" />
+                        <Setter Target="ViewHeader.Padding" Value="16 0" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Compact">
+                    <VisualState.Setters>
+                        <Setter Target="ViewHeader.Height" Value="152" />
+                        <Setter Target="ViewHeader.Padding" Value="24 76 24 0" />
+                    </VisualState.Setters>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+        <ProgressBar VerticalAlignment="Top" Canvas.ZIndex="2"
+                     Background="Transparent"
+                     IsIndeterminate="{x:Bind ViewModel.IsLoading, Mode=OneWay}" />
+        <Grid x:Name="ViewHeader"
+              Background="Transparent"
+              Canvas.ZIndex="1" VerticalAlignment="Top" HorizontalAlignment="Center"
+              Margin="0 16" Height="76" Padding="16 0"
+              animations:Implicit.Animations="{StaticResource LayoutImplicitAnimations}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Border x:Name="HeaderBackgroundBorder" Grid.ColumnSpan="2" Margin="-16 0"
+                    animations:Implicit.Animations="{StaticResource LayoutImplicitAnimations}" />
+            <TextBlock Grid.Column="0" x:Uid="Views/ForYouView/Header"
+                       CharacterSpacing="-20" FontSize="24" FontWeight="Bold"
+                       VerticalAlignment="Center"
+                       TextTrimming="CharacterEllipsis"
+                       animations:Implicit.Animations="{StaticResource LayoutImplicitAnimations}" />
+            <Button Grid.Column="1" VerticalAlignment="Center"
+                    Command="{x:Bind ViewModel.RefreshCommand}"
+                    animations:Implicit.Animations="{StaticResource LayoutImplicitAnimations}">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon Glyph="&#xE72C;" FontSize="14" />
+                    <TextBlock x:Uid="Views/ForYouView/RefreshButtonContent" />
+                </StackPanel>
+            </Button>
+        </Grid>
+        <StackPanel Visibility="{x:Bind ViewModel.IsStateVisible, Mode=OneWay}"
+                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                    MaxWidth="360" Spacing="8" Canvas.ZIndex="1">
+            <FontIcon Glyph="{x:Bind ViewModel.StateGlyph, Mode=OneWay}" FontSize="40"
+                      Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="0 0 0 8" />
+            <TextBlock Text="{x:Bind ViewModel.StateTitle, Mode=OneWay}"
+                       Style="{ThemeResource SubtitleTextBlockStyle}"
+                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Bind ViewModel.StateDescription, Mode=OneWay}"
+                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                       HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+        </StackPanel>
+        <ScrollViewer x:Name="RootScrollViewer" VerticalScrollMode="Enabled">
+            <StackPanel Canvas.ZIndex="0" Padding="16 104 16 84" Spacing="16">
+                <StackPanel x:Name="DailyMixPanel" Spacing="16"
+                            Visibility="{x:Bind ViewModel.HasDailyMixTracks, Mode=OneWay}">
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Uid="Views/ForYouView/DailyMix/Header"
+                                   FontSize="20" FontWeight="Medium" Foreground="{ThemeResource SystemBaseMediumLowColor}"
+                                   VerticalAlignment="Center" />
+                        <HyperlinkButton Grid.Column="1" VerticalAlignment="Center"
+                                         Command="{StaticResource PlayFromTrackListCommand}">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon Glyph="&#xF5B0;" FontSize="12" />
+                                <TextBlock x:Uid="Views/PlaylistDetailView/PlayAllButtonContent" />
+                            </StackPanel>
+                        </HyperlinkButton>
+                    </Grid>
+                    <ListView Style="{StaticResource TrackListViewHorizontalStyle}"
+                              ItemsSource="{x:Bind ViewModel.DailyMixTracks}"
+                              SelectionMode="None" Padding="-4 0">
+                        <interactivity:Interaction.Behaviors>
+                            <behaviors:WheelEventRelayBehavior />
+                        </interactivity:Interaction.Behaviors>
+                        <ListView.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <ItemsWrapGrid Orientation="Vertical" MaximumRowsOrColumns="5" />
+                            </ItemsPanelTemplate>
+                        </ListView.ItemsPanel>
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="liveModels:TrackRow">
+                                <controls:TrackListItem Style="{StaticResource LatestTrackListItemStyle}"
+                                                        DataContext="{x:Bind Track}" Width="400" Margin="4"
+                                                        PlayFromListCommand="{StaticResource PlayFromTrackListCommand}"
+                                                        ShowContextFlyoutCommand="{StaticResource ShowTrackContextFlyoutCommand}" />
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </StackPanel>
+                <StackPanel x:Name="DailyPlaylistsPanel" Spacing="16"
+                            Visibility="{x:Bind ViewModel.HasDailyPlaylists, Mode=OneWay}">
+                    <TextBlock x:Uid="Views/ForYouView/DailyPlaylists/Header"
+                               FontSize="20" FontWeight="Medium" Foreground="{ThemeResource SystemBaseMediumLowColor}"
+                               VerticalAlignment="Center" />
+                    <ListView ItemsSource="{x:Bind ViewModel.DailyPlaylists}"
+                              ItemContainerStyle="{StaticResource CardListViewItemStyle}"
+                              SelectionMode="None" IsItemClickEnabled="False">
+                        <interactivity:Interaction.Behaviors>
+                            <behaviors:WheelEventRelayBehavior />
+                        </interactivity:Interaction.Behaviors>
+                        <ListView.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <ItemsWrapGrid Orientation="Vertical" MaximumRowsOrColumns="2" Margin="-8" />
+                            </ItemsPanelTemplate>
+                        </ListView.ItemsPanel>
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="appModels:RecommendedPlaylistItem">
+                                <controls:NavigatiableDisplayCard
+                                    Image="{x:Bind Playlist.CoverImageUrl, Converter={StaticResource NeteaseImageResizeConverter}, ConverterParameter=400}"
+                                    Title="{x:Bind Playlist.Title}"
+                                    Subtitle="{x:Bind local:ForYouView.GetPlaylistSubtitle(Playlist.TrackCount, RecommendReason)}"
+                                    DataContext="{x:Bind Playlist}"
+                                    Width="200" Margin="8">
+                                    <Grid>
+                                        <Border VerticalAlignment="Top" HorizontalAlignment="Right" Padding="6 4"
+                                                Margin="4" CornerRadius="4"
+                                                Background="{ThemeResource AltColorAcrylicControlBackgroundBrush}"
+                                                Visibility="{x:Bind local:ForYouView.VisibleIfPositive(Playlist.Plays)}">
+                                            <StackPanel Orientation="Horizontal" Spacing="4">
+                                                <FontIcon Glyph="&#xE768;" FontSize="12" />
+                                                <TextBlock
+                                                    Text="{x:Bind Playlist.Plays, Converter={StaticResource LargeNumberUnitConverter}}"
+                                                    FontSize="12" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+                                </controls:NavigatiableDisplayCard>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </StackPanel>
+                <StackPanel x:Name="NewReleasesPanel" Spacing="16"
+                            Visibility="{x:Bind ViewModel.HasNewReleases, Mode=OneWay}">
+                    <TextBlock x:Uid="Views/ForYouView/NewReleases/Header"
+                               FontSize="20" FontWeight="Medium" Foreground="{ThemeResource SystemBaseMediumLowColor}"
+                               VerticalAlignment="Center" />
+                    <ListView ItemsSource="{x:Bind ViewModel.NewReleases}"
+                              ItemContainerStyle="{StaticResource CardListViewItemStyle}"
+                              SelectionMode="None" IsItemClickEnabled="False">
+                        <interactivity:Interaction.Behaviors>
+                            <behaviors:WheelEventRelayBehavior />
+                        </interactivity:Interaction.Behaviors>
+                        <ListView.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <ItemsWrapGrid Orientation="Vertical" MaximumRowsOrColumns="2" Margin="-8" />
+                            </ItemsPanelTemplate>
+                        </ListView.ItemsPanel>
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="appModels:NewReleaseItem">
+                                <controls:NavigatiableDisplayCard
+                                    Image="{x:Bind Album.ArtworkImageUrl, Converter={StaticResource NeteaseImageResizeConverter}, ConverterParameter=400}"
+                                    Title="{x:Bind Album.Title}"
+                                    IsExplicit="{x:Bind Album.IsExplicit}"
+                                    Subtitle="{x:Bind Album.DisplayArtist}"
+                                    DataContext="{x:Bind Album}"
+                                    Width="200" Margin="8">
+                                    <Grid>
+                                        <Border VerticalAlignment="Top" HorizontalAlignment="Left" Padding="6 4"
+                                                Margin="4" CornerRadius="4"
+                                                Background="{ThemeResource AltColorAcrylicControlBackgroundBrush}">
+                                            <TextBlock Text="{x:Bind local:ForYouView.GetReleaseKind(IsSingle)}"
+                                                       FontSize="12" />
+                                        </Border>
+                                    </Grid>
+                                </controls:NavigatiableDisplayCard>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</local:ForYouViewBase>

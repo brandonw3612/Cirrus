@@ -86,12 +86,11 @@
                                                  Height="60"
                                                  Command="{x:Bind SidebarNavigateCommand}" CommandParameter="Search"
                                                  IsSelected="{x:Bind ViewModel.CurrentFrameContentIdentifier, Mode=OneWay, Converter={StaticResource EqualityConverter}, ConverterParameter=Search}" />
-                        <!-- <local:SidebarMenuButton x:Uid="Controls/SidebarView/SidebarButtons/ForYou" -->
-                        <!--                          MenuIconSource="ms-appx:///Assets/MenuIcons/ForYou.svg" Width="60" -->
-                        <!--                          Height="60" -->
-                        <!--                          Command="{x:Bind SidebarNavigateCommand}" -->
-                        <!--                          CommandParameter="PickedForYou" -->
-                        <!--                          IsSelected="{x:Bind ViewModel.CurrentFrameContentIdentifier, Mode=OneWay, Converter={StaticResource EqualityConverter}, ConverterParameter=PickedForYou}" /> -->
+                        <local:SidebarMenuButton x:Uid="Controls/SidebarView/SidebarButtons/ForYou"
+                                                 MenuIconSource="ms-appx:///Assets/MenuIcons/ForYou.svg" Width="60"
+                                                 Height="60"
+                                                 Command="{x:Bind SidebarNavigateCommand}" CommandParameter="ForYou"
+                                                 IsSelected="{x:Bind ViewModel.CurrentFrameContentIdentifier, Mode=OneWay, Converter={StaticResource EqualityConverter}, ConverterParameter=ForYou}" />
                         <local:SidebarMenuButton x:Uid="Controls/SidebarView/SidebarButtons/Browse"
                                                  MenuIconSource="ms-appx:///Assets/MenuIcons/Browse.svg" Width="60"
                                                  Height="60"
