@@ -51,7 +51,9 @@ public sealed partial class PlaybackControlViewModel : ViewModel
         get => (int)ViewMode;
         set
         {
-            if ((int)ViewMode == value) return;
+            // Segmented resets SelectedIndex to -1 and back on its first template application; the TwoWay
+            // binding must not turn that transient value into a view mode, which would deactivate lyrics.
+            if ((int)ViewMode == value || !Enum.IsDefined((PlaybackControlViewMode)value)) return;
             ViewMode = (PlaybackControlViewMode)value;
             OnPropertyChanged(nameof(ViewMode));
             OnPropertyChanged();
@@ -123,8 +125,10 @@ public sealed partial class PlaybackControlViewModel : ViewModel
             var snapshot = _lyricsSession.Snapshot;
             ApplyLyricsSnapshot(snapshot);
 
+            // Deactivation always cancels the running load (StopTracking), so IsLoading seen here can only belong
+            // to a cancelled load that will finish without lyrics: reload whenever lyrics are missing.
             var currentTrackId = Playback.CurrentTrack?.TrackId;
-            if (currentTrackId is not null && (snapshot.TrackId != currentTrackId || (!snapshot.HasLyrics && !snapshot.IsLoading)))
+            if (currentTrackId is not null && (snapshot.TrackId != currentTrackId || !snapshot.HasLyrics))
             {
                 _ = LoadLyricsAsync();
             }
