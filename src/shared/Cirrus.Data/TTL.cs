@@ -14,5 +14,6 @@ public static class TTL
         public static readonly TimeSpan Playlists = TimeSpan.FromDays(1);
         public static readonly TimeSpan Albums = TimeSpan.FromDays(7);
         public static readonly TimeSpan CloudTracks = TimeSpan.FromDays(7);
+        public static readonly TimeSpan NewReleases = TimeSpan.FromHours(6);
     }
 }

@@ -145,6 +145,38 @@ public interface ICacheService
         IReadOnlyList<OnlineTrack> tracks,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>
+    /// Returns today's recommended playlists cached, or <see langword="null"/>
+    /// when none is cached or it was cached before today's recommendations refreshed.
+    /// </summary>
+    Task<OnlinePlaylistBrief[]?> GetDailyPlaylistsAsync(
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    /// Replaces the cached recommended playlists with today's.
+    /// </summary>
+    Task SaveDailyPlaylistsAsync(
+        IReadOnlyList<OnlinePlaylistBrief> playlists,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    /// Returns the latest releases of the subscribed artists cached, or <see langword="null"/>
+    /// when none is cached or it has expired.
+    /// </summary>
+    Task<NewRelease[]?> GetNewReleasesAsync(
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    /// Replaces the cached releases of the subscribed artists with the latest ones.
+    /// </summary>
+    Task SaveNewReleasesAsync(
+        IReadOnlyList<NewRelease> releases,
+        CancellationToken cancellationToken = default
+    );
 }
 
 public static class CacheServiceExtensions

@@ -9,6 +9,7 @@ using Microsoft.Data.Sqlite;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
 using Cirrus.Models.Business.Album;
 
 namespace Cirrus.Data;
@@ -417,6 +418,16 @@ public class SqliteCacheService : ICacheService
             cloudTracksCmd.CommandText = SQL.Personal.Delete;
             cloudTracksCmd.Parameters.AddWithValue("$id", PersonalCloudTrackKey);
             await cloudTracksCmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+
+            // Recommendations belong to the account, so the next account must not see them.
+            foreach (var key in (string[])[DailyMixKey, DailyPlaylistsKey, NewReleasesKey])
+            {
+                await using var recommendationCmd = connection.CreateCommand();
+                recommendationCmd.Transaction = (SqliteTransaction)transaction;
+                recommendationCmd.CommandText = SQL.Personal.Delete;
+                recommendationCmd.Parameters.AddWithValue("$id", key);
+                await recommendationCmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
 
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
@@ -929,6 +940,18 @@ public class SqliteCacheService : ICacheService
     }
 
     private const string DailyMixKey = "DailyMix";
+
+    /// <summary>
+    /// Returns when the daily recommendations last refreshed: NetEase refreshes them at 06:00 in China Standard Time.
+    /// Entries cached before it are outdated.
+    /// </summary>
+    private static DateTimeOffset GetDailyRecommendationRefreshTime(DateTimeOffset now)
+    {
+        var chinaStandardTime = TimeSpan.FromHours(8);
+        var nowInChina = now.ToOffset(chinaStandardTime);
+        DateTimeOffset refreshTime = new(nowInChina.Year, nowInChina.Month, nowInChina.Day, 6, 0, 0, chinaStandardTime);
+        return refreshTime <= nowInChina ? refreshTime : refreshTime.AddDays(-1);
+    }
     
     public async Task<OnlineTrack[]?> GetDailyMixAsync(CancellationToken cancellationToken = default)
     {
@@ -940,15 +963,7 @@ public class SqliteCacheService : ICacheService
         await using var idCmd = connection.CreateCommand();
         idCmd.CommandText = SQL.Personal.Get;
         idCmd.Parameters.AddWithValue("$id", DailyMixKey);
-        var timeZoneShanghai = TimeZoneInfo.FindSystemTimeZoneById("Asia/Shanghai");
-        var timeInShanghai = TimeZoneInfo.ConvertTime(now, timeZoneShanghai);
-        DateTimeOffset startOfDayShanghai = new(
-            timeInShanghai.Year, timeInShanghai.Month, timeInShanghai.Day,
-            0, 0, 0,
-            TimeSpan.FromHours(8)
-        );
-        var idMvt = startOfDayShanghai.ToLocalTime().ToUnixTimeSeconds(); 
-        idCmd.Parameters.AddWithValue("$minTime", idMvt);
+        idCmd.Parameters.AddWithValue("$minTime", GetDailyRecommendationRefreshTime(now).ToUnixTimeSeconds());
         idCmd.Parameters.AddWithValue("$version", Version.Personal.DailyMixCache);
         
         await using var idReader = await idCmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
@@ -1027,6 +1042,103 @@ public class SqliteCacheService : ICacheService
             }
             
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
+    }
+
+    private const string DailyPlaylistsKey = "DailyPlaylists";
+
+    public Task<OnlinePlaylistBrief[]?> GetDailyPlaylistsAsync(CancellationToken cancellationToken = default) =>
+        GetPersonalPayloadAsync(
+            DailyPlaylistsKey,
+            GetDailyRecommendationRefreshTime(DateTimeOffset.UtcNow),
+            Version.Personal.DailyPlaylistsCache,
+            NativeModelSerializationContext.Default.OnlinePlaylistBriefArray,
+            cancellationToken
+        );
+
+    public Task SaveDailyPlaylistsAsync(IReadOnlyList<OnlinePlaylistBrief> playlists, CancellationToken cancellationToken = default) =>
+        SavePersonalPayloadAsync(
+            DailyPlaylistsKey,
+            playlists.ToArray(),
+            Version.Personal.DailyPlaylistsCache,
+            NativeModelSerializationContext.Default.OnlinePlaylistBriefArray,
+            cancellationToken
+        );
+
+    private const string NewReleasesKey = "NewReleases";
+
+    public Task<NewRelease[]?> GetNewReleasesAsync(CancellationToken cancellationToken = default) =>
+        GetPersonalPayloadAsync(
+            NewReleasesKey,
+            DateTimeOffset.UtcNow.Subtract(TTL.Personal.NewReleases),
+            Version.Personal.NewReleasesCache,
+            NativeModelSerializationContext.Default.NewReleaseArray,
+            cancellationToken
+        );
+
+    public Task SaveNewReleasesAsync(IReadOnlyList<NewRelease> releases, CancellationToken cancellationToken = default) =>
+        SavePersonalPayloadAsync(
+            NewReleasesKey,
+            releases.ToArray(),
+            Version.Personal.NewReleasesCache,
+            NativeModelSerializationContext.Default.NewReleaseArray,
+            cancellationToken
+        );
+
+    /// <summary>
+    /// Reads a personal entry stored whole as one payload, or <see langword="null"/> when it is missing,
+    /// was saved before <paramref name="validSince"/>, or has another version.
+    /// </summary>
+    private async Task<T?> GetPersonalPayloadAsync<T>(
+        string key,
+        DateTimeOffset validSince,
+        int version,
+        JsonTypeInfo<T> typeInfo,
+        CancellationToken cancellationToken) where T : class
+    {
+        await using var connection = new SqliteConnection(_conStr);
+        await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+        await using var cmd = connection.CreateCommand();
+        cmd.CommandText = SQL.Personal.Get;
+        cmd.Parameters.AddWithValue("$id", key);
+        cmd.Parameters.AddWithValue("$minTime", validSince.ToUnixTimeSeconds());
+        cmd.Parameters.AddWithValue("$version", version);
+
+        await using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false)) return null;
+        var payloadBytes = (byte[])reader["Payload"];
+        return JsonSerializer.Deserialize(payloadBytes, typeInfo);
+    }
+
+    /// <summary>
+    /// Replaces a personal entry stored whole as one payload.
+    /// </summary>
+    private async Task SavePersonalPayloadAsync<T>(
+        string key,
+        T payload,
+        int version,
+        JsonTypeInfo<T> typeInfo,
+        CancellationToken cancellationToken)
+    {
+        await _writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await using var connection = new SqliteConnection(_conStr);
+            await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
+
+            await using var cmd = connection.CreateCommand();
+            cmd.CommandText = SQL.Personal.Upsert;
+            cmd.Parameters.AddWithValue("$id", key);
+            cmd.Parameters.AddWithValue("$payload", JsonSerializer.SerializeToUtf8Bytes(payload, typeInfo));
+            cmd.Parameters.AddWithValue("$updatedAt", DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+            cmd.Parameters.AddWithValue("$version", version);
+
+            await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
         finally
         {

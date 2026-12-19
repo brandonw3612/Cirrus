@@ -15,5 +15,7 @@ public static class Version
         public const int AlbumsCache = 2;
         public const int CloudTracksCache = 1;
         public const int DailyMixCache = 1;
+        public const int DailyPlaylistsCache = 1;
+        public const int NewReleasesCache = 1;
     }
 }
