@@ -7,6 +7,8 @@ public sealed class DeserializationFailedException : Exception, ILoggableExcepti
     public required string ApiRoute { get; init; }
     public required string PropertyPath { get; init; }
     public required DateTimeOffset ThrownTime { get; init; }
+
+    public override string Message => $"Failed to read the response of {ApiRoute} at {PropertyPath}.";
     
     public DeserializationFailedException(Exception? innerException) : base(null, innerException)
     {

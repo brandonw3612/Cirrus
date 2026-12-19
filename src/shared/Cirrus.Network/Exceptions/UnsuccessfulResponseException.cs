@@ -8,6 +8,8 @@ public sealed class UnsuccessfulResponseException : Exception, ILoggableExceptio
     public required int StatusCode { get; init; }
     public required DateTimeOffset ThrownTime { get; init; }
 
+    public override string Message => $"Request to {ApiRoute} failed with status code {StatusCode}.";
+
     public (Exception Exception, Dictionary<string, string> Properties) GenerateLog() =>
     (
         new("UnsuccessfulResponse"),
