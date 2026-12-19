@@ -95,8 +95,8 @@ public sealed partial class SearchResultViewModel : SessionViewModel<string, Sea
             var width = Math.Floor(ViewWidth - 32d);
             return SelectedCategory switch
             {
-                ArtistsCategory or UsersCategory => width / Math.Ceiling(width / 160d),
-                AlbumsCategory or PlaylistsCategory => width / Math.Ceiling(width / 240d),
+                ArtistsCategory or UsersCategory => FitCardWidth(width, 160d),
+                AlbumsCategory or PlaylistsCategory => FitCardWidth(width, 240d),
                 _ => 0
             };
         }
@@ -107,7 +107,7 @@ public sealed partial class SearchResultViewModel : SessionViewModel<string, Sea
         get
         {
             var width = Math.Floor(ViewWidth - 16d);
-            return width / Math.Ceiling(width / 160d);
+            return FitCardWidth(width, 160d);
         }
     }
 
@@ -116,16 +116,30 @@ public sealed partial class SearchResultViewModel : SessionViewModel<string, Sea
         get
         {
             var width = Math.Floor(ViewWidth - 16d);
-            return width / Math.Ceiling(width / 240d);
+            return FitCardWidth(width, 240d);
         }
     }
+
+    /// <summary>
+    /// Width of each card when as many cards as fit side by side, none wider than <paramref name="maxCardWidth"/>,
+    /// share <paramref name="width"/>.
+    /// </summary>
+    /// <remarks>
+    /// Before the page is first measured <see cref="ViewWidth"/> is 0, which would make the division infinite
+    /// or NaN; fall back to <paramref name="maxCardWidth"/> so items shown that early still get a finite width.
+    /// </remarks>
+    private static double FitCardWidth(double width, double maxCardWidth) =>
+        width > 0 ? width / Math.Ceiling(width / maxCardWidth) : maxCardWidth;
 
     public double TrackItemWidth
     {
         get
         {
             var width = Math.Floor(ViewWidth - 44d);
-            return width / Math.Floor(width / 400d);
+            // Items at least 400 wide, as many per row as fit, but always one per row when even one does not fit,
+            // so a narrow page never divides by zero into an infinite or NaN width.
+            if (width <= 0) return 400d;
+            return width / Math.Max(1d, Math.Floor(width / 400d));
         }
     }
 

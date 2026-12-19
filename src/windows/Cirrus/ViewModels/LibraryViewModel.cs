@@ -60,12 +60,23 @@ public sealed partial class LibraryViewModel : SessionViewModel<LibrarySession, 
             var width = Math.Floor(ViewWidth - 16d);
             return Math.Floor(SelectedCategory switch
             {
-                AlbumsCategory => width / Math.Ceiling(width / 240d),
-                ArtistsCategory => width / Math.Ceiling(width / 160d),
+                AlbumsCategory => FitCardWidth(width, 240d),
+                ArtistsCategory => FitCardWidth(width, 160d),
                 _ => 0
             });
         }
     }
+
+    /// <summary>
+    /// Width of each card when as many cards as fit side by side, none wider than <paramref name="maxCardWidth"/>,
+    /// share <paramref name="width"/>.
+    /// </summary>
+    /// <remarks>
+    /// Before the page is first measured <see cref="ViewWidth"/> is 0, which would make the division infinite
+    /// or NaN; the cached albums can already be shown by then, so fall back to <paramref name="maxCardWidth"/>.
+    /// </remarks>
+    private static double FitCardWidth(double width, double maxCardWidth) =>
+        width > 0 ? width / Math.Ceiling(width / maxCardWidth) : maxCardWidth;
 
     public ObservableCollection<AlbumReference> Albums { get; } = [];
 
