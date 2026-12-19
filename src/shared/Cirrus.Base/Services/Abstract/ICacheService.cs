@@ -127,12 +127,13 @@ public interface ICacheService
         CancellationToken cancellationToken = default
     );
     
-    Task<(IAudioTrack<ulong>[] Queue, int Index)?> GetPlaybackQueueAsync(
+    Task<(IAudioTrack<ulong>[] Queue, int Index, PlaybackSource? Source)?> GetPlaybackQueueAsync(
         CancellationToken cancellationToken = default
     );
     
     Task SavePlaybackQueueAsync(
         IReadOnlyList<IAudioTrack<ulong>> queue,
+        PlaybackSource? source = null,
         CancellationToken cancellationToken = default
     );
     

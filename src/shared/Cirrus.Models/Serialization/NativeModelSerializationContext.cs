@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Cirrus.Models.Business.Album;
 using Cirrus.Models.Business.Lyrics;
+using Cirrus.Models.Business.Playback;
 using Cirrus.Models.Business.Playlist;
 using Cirrus.Models.Business.Track;
 using Cirrus.Models.Serialization.Converters;
@@ -24,5 +25,6 @@ namespace Cirrus.Models.Serialization;
 [JsonSerializable(typeof(NewRelease[]))]
 [JsonSerializable(typeof(PersonalAlbumListIndex))]
 [JsonSerializable(typeof(PersonalCloudTrackListIndex))]
+[JsonSerializable(typeof(PlaybackSource))]
 [JsonSerializable(typeof(UserProfile))]
 public partial class NativeModelSerializationContext : JsonSerializerContext;

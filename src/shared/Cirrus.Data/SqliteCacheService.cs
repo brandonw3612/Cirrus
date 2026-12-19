@@ -799,8 +799,9 @@ public class SqliteCacheService : ICacheService
 
     private const string PlaybackQueueKey = "PlaybackQueue";
     private const string PlaybackQueueIndexKey = "PlaybackQueueIndex";
+    private const string PlaybackQueueSourceKey = "PlaybackQueueSource";
     
-    public async Task<(IAudioTrack<ulong>[] Queue, int Index)?> GetPlaybackQueueAsync(CancellationToken cancellationToken = default)
+    public async Task<(IAudioTrack<ulong>[] Queue, int Index, PlaybackSource? Source)?> GetPlaybackQueueAsync(CancellationToken cancellationToken = default)
     {
         await using var connection = new SqliteConnection(_conStr);
         await connection.OpenAsync(cancellationToken).ConfigureAwait(false);
@@ -853,11 +854,35 @@ public class SqliteCacheService : ICacheService
         var indexPayload = (byte[])indexReader["Payload"];
         var index = JsonSerializer.Deserialize(indexPayload, NativeModelSerializationContext.Default.Int32);
         if (index < 0 || index >= queue.Count) return null;
+
+        PlaybackSource? source = null;
+        await using var sourceCmd = connection.CreateCommand();
+        sourceCmd.CommandText = SQL.Personal.Get;
+        sourceCmd.Parameters.AddWithValue("$id", PlaybackQueueSourceKey);
+        sourceCmd.Parameters.AddWithValue("$minTime", 0);
+        sourceCmd.Parameters.AddWithValue("$version", 1);
+
+        await using var sourceReader = await sourceCmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        if (await sourceReader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            try
+            {
+                var sourcePayload = (byte[])sourceReader["Payload"];
+                source = JsonSerializer.Deserialize(sourcePayload, NativeModelSerializationContext.Default.PlaybackSource);
+            }
+            catch (JsonException)
+            {
+                source = null;
+            }
+        }
         
-        return (queue.ToArray(), index);
+        return (queue.ToArray(), index, source);
     }
 
-    public async Task SavePlaybackQueueAsync(IReadOnlyList<IAudioTrack<ulong>> queue, CancellationToken cancellationToken = default)
+    public async Task SavePlaybackQueueAsync(
+        IReadOnlyList<IAudioTrack<ulong>> queue,
+        PlaybackSource? source = null,
+        CancellationToken cancellationToken = default)
     {
         await _writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -879,6 +904,24 @@ public class SqliteCacheService : ICacheService
             queueCmd.Parameters.AddWithValue("$updatedAt", now);
             queueCmd.Parameters.AddWithValue("$version", 1);
             await queueCmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+
+            var sourceCmd = connection.CreateCommand();
+            sourceCmd.Transaction = (SqliteTransaction)transaction;
+            if (source is not null)
+            {
+                sourceCmd.CommandText = SQL.Personal.Upsert;
+                sourceCmd.Parameters.AddWithValue("$id", PlaybackQueueSourceKey);
+                var sourceJson = JsonSerializer.SerializeToUtf8Bytes(source, NativeModelSerializationContext.Default.PlaybackSource);
+                sourceCmd.Parameters.AddWithValue("$payload", sourceJson);
+                sourceCmd.Parameters.AddWithValue("$updatedAt", now);
+                sourceCmd.Parameters.AddWithValue("$version", 1);
+            }
+            else
+            {
+                sourceCmd.CommandText = SQL.Personal.Delete;
+                sourceCmd.Parameters.AddWithValue("$id", PlaybackQueueSourceKey);
+            }
+            await sourceCmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             
             var trackCmd = connection.CreateCommand();
             trackCmd.Transaction = (SqliteTransaction)transaction;
@@ -953,6 +996,12 @@ public class SqliteCacheService : ICacheService
             indexCmd.CommandText = SQL.Personal.Delete;
             indexCmd.Parameters.AddWithValue("$id", PlaybackQueueIndexKey);
             await indexCmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+
+            var sourceCmd = connection.CreateCommand();
+            sourceCmd.Transaction = (SqliteTransaction)transaction;
+            sourceCmd.CommandText = SQL.Personal.Delete;
+            sourceCmd.Parameters.AddWithValue("$id", PlaybackQueueSourceKey);
+            await sourceCmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
         }
