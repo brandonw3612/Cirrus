@@ -40,7 +40,11 @@ sealed partial class Advanced
     /// Sends multiple requests at once.
     /// </summary>
     /// <param name="requests">Requests to send.</param>
-    /// <returns>Responses of the requests.</returns>
+    /// <returns>
+    /// Responses of the requests, one per request and in the same order.
+    /// A response is null if its request was skipped or not answered.
+    /// A response that could not be read is a plain <see cref="MusicApiResponse"/> with code 0 and the error as its message.
+    /// </returns>
     public async Task<MusicApiResponse?[]> SendMultipleRequestsAsync(BatchApiParameter requests)
     {
         Dictionary<string, string> requestData = [];
@@ -54,7 +58,11 @@ sealed partial class Advanced
                 {
                     var requestUrl = fma.Url;
                     var requestBody = fma.Body;
-                    if (!requestUrl.StartsWith($"{Constants.RequestBase}/api/")) continue;
+                    if (!requestUrl.StartsWith($"{Constants.RequestBase}/api/"))
+                    {
+                        requestUrls.Add(null);
+                        continue;
+                    }
                     requestUrl = requestUrl.Replace(Constants.RequestBase, string.Empty) + new string('/', requestUrls.Count);
                     requestData[requestUrl] = JsonSerializer.Serialize<Dictionary<string, object>>(requestBody,
                         NetworkSerializationContext.Default.DictionaryStringObject);
@@ -63,7 +71,11 @@ sealed partial class Advanced
                 }
                 case IDynamicMusicApi dma:
                 {
-                    if (parameter is null || !dma.ParameterType.IsEquivalentTo(parameter.GetType())) continue;
+                    if (parameter is null || !dma.ParameterType.IsEquivalentTo(parameter.GetType()))
+                    {
+                        requestUrls.Add(null);
+                        continue;
+                    }
                     var requestUrl = dma.UrlParser(parameter);
                     var requestBody = dma.BodyParser?.Invoke(parameter) ?? new();
                     requestUrl = requestUrl.Replace(Constants.RequestBase, string.Empty) + new string('/', requestUrls.Count);
@@ -80,6 +92,25 @@ sealed partial class Advanced
             }
         }
         var response = await BatchApi.RequestAsync(requestData);
-        return requestUrls.Select(r => r is { } rr ? response.GetResponse(rr.Url, rr.ResponseType) : null).ToArray();
+        return requestUrls.Select(r => r is { } rr ? TryGetResponse(response, rr.Url, rr.ResponseType) : null).ToArray();
+    }
+
+    /// <summary>
+    /// Reads the response of one request in the batch, so that one malformed response does not fail the others.
+    /// </summary>
+    private static MusicApiResponse? TryGetResponse(BatchApiResponse response, string requestUrl, Type responseType)
+    {
+        try
+        {
+            return response.GetResponse(requestUrl, responseType);
+        }
+        catch (JsonException e)
+        {
+            return new MusicApiResponse
+            {
+                StatusCode = 0,
+                ResponseMessage = $"Failed to read the response at {e.Path ?? "$"}: {e.Message}"
+            };
+        }
     }
 }
