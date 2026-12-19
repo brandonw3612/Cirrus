@@ -13,6 +13,7 @@ final class PlaylistDetailViewModel {
     @ObservationIgnored private let toast = ToastController()
     @ObservationIgnored private var session: PlaylistDetailSession?
     @ObservationIgnored private var observationTask: Task<Void, Never>?
+    @ObservationIgnored private var tracksAddedTask: Task<Void, Never>?
     @ObservationIgnored private var hasLoadedOnce = false
     @ObservationIgnored private let isPreview: Bool
 
@@ -47,6 +48,7 @@ final class PlaylistDetailViewModel {
 
     isolated deinit {
         observationTask?.cancel()
+        tracksAddedTask?.cancel()
     }
 
     var playlist: PlaylistMetadata? {
@@ -263,7 +265,26 @@ final class PlaylistDetailViewModel {
         let created = try PlaylistDetailSession.create(playlistId: playlistId)
         session = created
         startObserving(created)
+        startObservingAddedTracks()
         return created
+    }
+
+    /// Reloads the playlist when tracks are added to it from any page, so they show up here.
+    private func startObservingAddedTracks() {
+        tracksAddedTask?.cancel()
+        guard let controller = try? LibraryController.current else { return }
+        let stream = controller.playlistTracksAdded()
+        let playlistId = playlistId
+        tracksAddedTask = Task { [weak self] in
+            do {
+                for try await addedPlaylistId in stream where addedPlaylistId == playlistId {
+                    guard !Task.isCancelled else { break }
+                    await self?.refresh()
+                }
+            } catch {
+                // Ignore stream cancellation / termination.
+            }
+        }
     }
 
     private func startObserving(_ session: PlaylistDetailSession) {

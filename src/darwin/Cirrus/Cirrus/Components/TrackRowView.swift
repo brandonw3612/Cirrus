@@ -43,6 +43,9 @@ struct TrackRowView: View {
     var onCopyLink: () -> Void
     var onOpenInBrowser: () -> Void
 
+    /// Optional so that previews and lists outside the main window work without a library.
+    @Environment(LibraryStore.self) private var libraryStore: LibraryStore?
+
     @State private var isHovered = false
     @State private var isArtistHovered = false
     @State private var isAlbumHovered = false
@@ -405,6 +408,10 @@ struct TrackRowView: View {
             .item(title: "Play Next", systemImage: "text.line.first.and.arrowtriangle.forward", action: onPlayNext),
             .item(title: "Play Last", systemImage: "text.line.last.and.arrowtriangle.forward", action: onPlayLast)
         ]
+        if let addToPlaylist = libraryStore?.addToPlaylistMenuEntry(trackIds: [item.trackId]) {
+            entries.append(.divider)
+            entries.append(addToPlaylist)
+        }
 
         var hasNavigationItems = false
         let artists = navigableArtists

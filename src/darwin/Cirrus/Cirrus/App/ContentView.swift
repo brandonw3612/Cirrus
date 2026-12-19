@@ -108,6 +108,7 @@ struct ContentView: View {
 
     var body: some View {
         @Bindable var navigationStore = navigationStore
+        @Bindable var libraryStore = libraryStore
 
         NavigationSplitView {
             // Intentionally avoid `List(selection:)` here: in `NavigationSplitView`, a
@@ -249,6 +250,25 @@ struct ContentView: View {
                 .transition(.move(edge: .bottom))
             }
         }
+        // "Add to Playlist" runs from menus on any page, so its feedback is centered over the detail column
+        // above every page, Now Playing included.
+        .overlay(alignment: .topLeading) {
+            if detailColumnMetrics.width > 0 {
+                Color.clear
+                    .frame(width: detailColumnMetrics.width, height: 120)
+                    .toastOverlay(message: libraryStore.toastMessage)
+                    .offset(x: detailColumnMetrics.minX)
+            }
+        }
+        .sheet(item: $libraryStore.playlistCreationRequest) { request in
+            NewPlaylistSheet(request: request) { created in
+                // Created from the sidebar: open the new, empty playlist.
+                if request.trackIds.isEmpty {
+                    navigationStore.push(.playlist(created.playlistId))
+                }
+            }
+            .environment(libraryStore)
+        }
         .sheet(isPresented: $isSettingsPresented) {
             #if DEBUG
             if isPreview {
@@ -345,9 +365,29 @@ struct ContentView: View {
                 }
             }
         } header: {
-            Text("Playlists")
+            HStack {
+                Text("Playlists")
+                Spacer()
+                if libraryStore.canEditPlaylists {
+                    Button {
+                        libraryStore.requestNewPlaylist()
+                    } label: {
+                        Image(systemName: "plus")
+                            .padding(4)
+                    }
+                    .buttonBorderShape(.circle)
+                    .buttonStyle(.glass)
+                    .help("New Playlist")
+                    .padding(.trailing, 4)
+                }
+            }
+            .padding(.vertical, 4)
         }
         .contextMenu {
+            Button("New Playlist…") {
+                libraryStore.requestNewPlaylist()
+            }
+            .disabled(!libraryStore.canEditPlaylists)
             Button("Refresh Playlists") {
                 Task { await libraryStore.refresh() }
             }

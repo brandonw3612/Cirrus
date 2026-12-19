@@ -48,9 +48,10 @@ struct ControlBarButtonStyle: ButtonStyle {
 struct PlaybackControlBar: View {
     @Bindable var store: PlaybackStore
     var onOpenDrawer: () -> Void = {}
-    var onAddToPlaylist: (() -> Void)? = nil
     var onOpenArtist: ((UInt64) -> Void)? = nil
     var onOpenAlbum: ((UInt64) -> Void)? = nil
+
+    @Environment(LibraryStore.self) private var libraryStore: LibraryStore?
 
     @State private var layoutMode: BarLayoutMode = .full
     @State private var isHovered = false
@@ -246,7 +247,7 @@ struct PlaybackControlBar: View {
 
             NativeMenuButton(entries: {
                 store.currentTrackMenuEntries(
-                    onAddToPlaylist: onAddToPlaylist,
+                    library: libraryStore,
                     onOpenArtist: onOpenArtist,
                     onOpenAlbum: onOpenAlbum
                 )
@@ -263,14 +264,14 @@ struct PlaybackControlBar: View {
 extension PlaybackStore {
     /// Builds the shared "More" menu entries for the currently playing track across playback surfaces.
     func currentTrackMenuEntries(
-        onAddToPlaylist: (() -> Void)? = nil,
+        library: LibraryStore? = nil,
         onOpenArtist: ((UInt64) -> Void)? = nil,
         onOpenAlbum: ((UInt64) -> Void)? = nil
     ) -> [NativeMenuEntry] {
         var entries: [NativeMenuEntry] = []
 
-        if let onAddToPlaylist {
-            entries.append(.item(title: "Add to Playlist", systemImage: "text.badge.plus", action: onAddToPlaylist))
+        if canLike, let trackId, let addToPlaylist = library?.addToPlaylistMenuEntry(trackIds: [trackId]) {
+            entries.append(addToPlaylist)
         }
 
         let navigableArtists = artistReferences.filter { $0.artistId > 0 }

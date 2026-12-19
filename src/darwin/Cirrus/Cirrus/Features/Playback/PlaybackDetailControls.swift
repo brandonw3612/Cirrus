@@ -5,6 +5,7 @@ import SwiftUI
 /// followed by the artwork / lyrics / queue mode switcher.
 struct PlaybackDetailControls: View {
     @Environment(PlaybackStore.self) private var store
+    @Environment(LibraryStore.self) private var libraryStore: LibraryStore?
     @Bindable var viewModel: PlaybackDetailViewModel
     var onOpenArtist: ((UInt64) -> Void)?
     var onOpenAlbum: ((UInt64) -> Void)?
@@ -77,6 +78,7 @@ struct PlaybackDetailControls: View {
 
             NativeMenuButton(entries: {
                 store.currentTrackMenuEntries(
+                    library: libraryStore,
                     onOpenArtist: onOpenArtist,
                     onOpenAlbum: onOpenAlbum
                 )
