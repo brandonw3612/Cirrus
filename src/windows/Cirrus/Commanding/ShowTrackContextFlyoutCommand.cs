@@ -1,14 +1,18 @@
 ﻿using Windows.Foundation;
 using System.Windows.Input;
+using Cirrus.Application.Controllers;
 using Cirrus.Application.Models;
 using Cirrus.Application.Primitives;
 using Cirrus.Commanding.Primitives;
 using Cirrus.Extensions;
 using Cirrus.Generated.Attributes;
+using Cirrus.Helpers;
 using Cirrus.Models.Abstract;
+using Cirrus.Models.Business.Playback;
 using Cirrus.Models.Shared.Album;
 using Cirrus.Utilities;
 using Cirrus.Views;
+using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -42,6 +46,12 @@ public sealed partial class ShowTrackContextFlyoutCommand : CommandWrapper
             _playLastFromTrackListCommand.TrackList = value;
         }
     }
+
+    /// <summary>
+    /// Whether to include a "Go to source" navigation entry for the active playback queue's source.
+    /// Enabled only for the currently playing track menus in the control bar and playback control view.
+    /// </summary>
+    public bool IncludePlaybackSource { get; set; }
     
     public ShowTrackContextFlyoutCommand()
     {
@@ -56,7 +66,7 @@ public sealed partial class ShowTrackContextFlyoutCommand : CommandWrapper
             if (sender.DataContext is TrackItem item)
             {
                 BuildTrackMenuFlyout(
-                    new(item.Title, GetPlayActions(item), item.Artists.OfType<IArtist>().ToArray(), item.ToTrackAlbum(), item)
+                    new(item.TrackId, item.Title, GetPlayActions(item), item.Artists.OfType<IArtist>().ToArray(), item.ToTrackAlbum(), item)
                 )?.ShowAt(sender, position);
             }
         });
@@ -81,6 +91,8 @@ public sealed partial class ShowTrackContextFlyoutCommand : CommandWrapper
     {
         if (MainWindow.Current is not { } window) return null;
         var actions = target.PlayActions;
+        var addToPlaylist = BuildAddToPlaylistItem(target.TrackId);
+        var playbackSourceItem = IncludePlaybackSource ? BuildPlaybackSourceItem() : null;
         return BuildBaseMenuFlyout().AddItems([
             new MenuFlyoutItem
             {
@@ -125,16 +137,8 @@ public sealed partial class ShowTrackContextFlyoutCommand : CommandWrapper
                 CommandParameter = actions.Parameter
             },
             new MenuFlyoutSeparator(),
-            new MenuFlyoutItem
-            {
-                Icon = new FontIcon
-                {
-                    Glyph = "\uE91C",
-                    FontFamily = WinApp.Current.Resources["CirrusIconSetFontFamily"] as FontFamily
-                },
-                Text = "MenuFlyoutItems/AddToPlaylist/Text".GetLocalized() ?? "{InvalidResource}",
-            },
-            new MenuFlyoutSeparator(),
+            addToPlaylist,
+            addToPlaylist is null ? null : new MenuFlyoutSeparator(),
             target.Artists.Length switch
             {
                 0 => null,
@@ -173,6 +177,7 @@ public sealed partial class ShowTrackContextFlyoutCommand : CommandWrapper
                     CommandParameter = album
                 }
                 : null,
+            playbackSourceItem,
             new MenuFlyoutSeparator(),
             new MenuFlyoutItem
             {
@@ -191,11 +196,63 @@ public sealed partial class ShowTrackContextFlyoutCommand : CommandWrapper
         ]);
     }
 
+    private static MenuFlyoutItem? BuildPlaybackSourceItem()
+    {
+        var source = PlaybackController.Current.State.PlaybackSource;
+        if (source is null || !PlaybackSourceHelper.CanNavigate(source)) return null;
+
+        return new MenuFlyoutItem
+        {
+            Text = PlaybackSourceHelper.GetMenuItemText(source),
+            Icon = new FontIcon { Glyph = PlaybackSourceHelper.GetIconGlyph(source) },
+            Command = new RelayCommand(() => PlaybackSourceHelper.Navigate(source))
+        };
+    }
+
+    /// <summary>
+    /// Builds the "Add to playlist" submenu: a new playlist, then the signed-in user's own playlists.
+    /// </summary>
+    /// <returns><see langword="null"/> for a track without an online ID, or while there is no library to add to.</returns>
+    private static MenuFlyoutSubItem? BuildAddToPlaylistItem(ulong trackId)
+    {
+        var library = LibraryController.Current.Snapshot;
+        // The liked playlist is present whenever a signed-in user's library has loaded.
+        if (trackId == 0 || library.LikedPlaylist is null && library.EditablePlaylists.Length == 0) return null;
+
+        IReadOnlyList<ulong> trackIds = [trackId];
+        return new MenuFlyoutSubItem
+        {
+            Icon = new FontIcon
+            {
+                Glyph = "\uE91C",
+                FontFamily = WinApp.Current.Resources["CirrusIconSetFontFamily"] as FontFamily
+            },
+            Text = "MenuFlyoutItems/AddToPlaylist/Text".GetLocalized() ?? "{InvalidResource}"
+        }.AddItems([
+            new MenuFlyoutItem
+            {
+                Icon = new FontIcon { Glyph = "\uE710" },
+                Text = "MenuFlyoutItems/NewPlaylist/Text".GetLocalized() ?? "{InvalidResource}",
+                Command = CreatePlaylistCommand.Instance,
+                CommandParameter = trackIds
+            },
+            library.EditablePlaylists.Length > 0 ? new MenuFlyoutSeparator() : null,
+            ..library.EditablePlaylists.Select(playlist => new MenuFlyoutItem
+            {
+                Text = playlist.Title,
+                Command = AddToPlaylistCommand.Instance,
+                CommandParameter = new AddToPlaylistRequest(playlist, trackIds)
+            })
+        ]);
+    }
+
     /// <summary>
     /// What a track menu shows and acts on.
     /// </summary>
+    /// <param name="TrackId">The track's online ID, or 0 when it has none.</param>
     /// <param name="PlayActions">How to play or enqueue the track, or <see langword="null"/> to leave the play actions out.</param>
     private sealed record TrackMenuTarget(
+        ulong TrackId,
         string Title,
         TrackPlayActions? PlayActions,
         IArtist[] Artists,

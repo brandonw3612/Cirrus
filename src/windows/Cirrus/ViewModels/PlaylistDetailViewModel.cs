@@ -1,6 +1,7 @@
 ﻿using System.Collections.ObjectModel;
 using Windows.ApplicationModel;
 using Windows.System;
+using Cirrus.Application.Controllers;
 using Cirrus.Application.Models;
 using Cirrus.Application.Primitives;
 using Cirrus.Application.Sessions;
@@ -13,6 +14,7 @@ using Cirrus.Views;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.WinUI;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Controls;
 
 namespace Cirrus.ViewModels;
@@ -65,7 +67,39 @@ public sealed partial class PlaylistDetailViewModel
 
     public ObservableCollection<ArtistReference> FeaturedArtists { get; } = [];
 
+    private DispatcherQueue? _dispatcherQueue;
+
     protected override PlaylistDetailSession CreateSession(ulong parameter) => PlaylistDetailSession.Create(parameter);
+
+    /// <summary>
+    /// Reloads the playlist when tracks are added to it from any page, so they show up here.
+    /// </summary>
+    protected override void OnAllocated()
+    {
+        _dispatcherQueue = DispatcherQueue.GetForCurrentThread();
+        LibraryController.Current.PlaylistTracksAdded += OnPlaylistTracksAdded;
+    }
+
+    protected override void OnRecycled() => LibraryController.Current.PlaylistTracksAdded -= OnPlaylistTracksAdded;
+
+    /// <remarks>
+    /// May run on any thread, so the reload is moved to the UI thread, where view model members are used.
+    /// </remarks>
+    private void OnPlaylistTracksAdded(object? sender, ulong playlistId)
+    {
+        if (playlistId != Parameter) return;
+        _dispatcherQueue?.TryEnqueue(async () =>
+        {
+            try
+            {
+                await LoadDataAsync();
+            }
+            catch
+            {
+                // The page keeps its content; the failure is kept in ErrorMessage.
+            }
+        });
+    }
 
     protected override void ApplySnapshot(PlaylistDetailSnapshot snapshot)
     {

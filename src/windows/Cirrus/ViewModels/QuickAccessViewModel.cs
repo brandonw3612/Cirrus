@@ -28,6 +28,11 @@ public sealed partial class QuickAccessViewModel : ObservableObject
 
     [ObservableProperty] public partial bool IsLoading { get; private set; }
 
+    /// <summary>
+    /// Whether a signed-in user's library has loaded, so that playlists can be created and added to.
+    /// </summary>
+    [ObservableProperty] public partial bool CanEditPlaylists { get; private set; }
+
     public QuickAccessViewModel(DispatcherQueue dispatcherQueue)
     {
         _dispatcherQueue = dispatcherQueue;
@@ -51,6 +56,8 @@ public sealed partial class QuickAccessViewModel : ObservableObject
     private void Apply(LibrarySnapshot snapshot)
     {
         IsLoading = snapshot.IsLoading;
+        // The liked playlist is present whenever a signed-in user's library has loaded.
+        CanEditPlaylists = snapshot.LikedPlaylist is not null || snapshot.EditablePlaylists.Length > 0;
 
         if (snapshot.LikedPlaylist is { } liked)
         {

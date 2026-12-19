@@ -1302,4 +1302,108 @@
     <value>載入個性推薦失敗，請稍後重試。</value>
     <comment>通知 - 加载个性推荐失败</comment>
   </data>
+  <data name="MenuFlyoutItems.NewPlaylist.Text" xml:space="preserve">
+    <value>新建歌單…</value>
+    <comment>弹出菜单 - 添加到歌单 - 新建歌单 - Text</comment>
+  </data>
+  <data name="Notifications.PlaylistTracksAdditionSucceededFormat" xml:space="preserve">
+    <value>已添加到“{0}”。</value>
+    <comment>消息提示 - 歌曲成功添加到歌单（{0}：歌单标题）</comment>
+  </data>
+  <data name="Notifications.PlaylistTracksAlreadyAddedFormat" xml:space="preserve">
+    <value>歌曲已在“{0}”中。</value>
+    <comment>消息提示 - 歌曲已在歌单中（{0}：歌单标题）</comment>
+  </data>
+  <data name="Notifications.PlaylistTracksAdditionFailedFormat" xml:space="preserve">
+    <value>添加到“{0}”失敗。</value>
+    <comment>消息提示 - 歌曲添加到歌单失败（{0}：歌单标题）</comment>
+  </data>
+  <data name="Dialogs.CreatePlaylistDialog.Title" xml:space="preserve">
+    <value>新建歌單</value>
+    <comment>对话框 - 新建歌单 - 标题</comment>
+  </data>
+  <data name="Dialogs.CreatePlaylistDialog.TitlePlaceholder" xml:space="preserve">
+    <value>歌單標題</value>
+    <comment>对话框 - 新建歌单 - 歌单标题输入框占位文本</comment>
+  </data>
+  <data name="Dialogs.CreatePlaylistDialog.PrivateCheckBox.Content" xml:space="preserve">
+    <value>設為私密歌單</value>
+    <comment>对话框 - 新建歌单 - 设为私密歌单 - Content</comment>
+  </data>
+  <data name="Dialogs.CreatePlaylistDialog.Error.Text" xml:space="preserve">
+    <value>歌單創建失敗，請重試。</value>
+    <comment>对话框 - 新建歌单 - 创建失败 - Text</comment>
+  </data>
+  <data name="Controls.Buttons.Create.Content" xml:space="preserve">
+    <value>創建</value>
+    <comment>按钮 - 创建 - Content</comment>
+  </data>
+  <data name="Controls.QuickAccessView.PlaylistsHeader.TitleTextBlock.Text" xml:space="preserve">
+    <value>歌單</value>
+    <comment>快速访问 - 歌单标题 - Text</comment>
+  </data>
+  <data name="Controls.QuickAccessView.PlaylistsHeader.CreateButton.ToolTip" xml:space="preserve">
+    <value>新建歌單</value>
+    <comment>快速访问 - 新建歌单按钮 - ToolTip</comment>
+  </data>
+  <data name="MenuFlyoutItems.GoToSourceFormat.Text" xml:space="preserve">
+    <value>前往來源（{0}）</value>
+    <comment>弹出菜单 - 前往播放来源 - Format</comment>
+  </data>
+  <data name="PlaybackSource.Eyebrows.Default" xml:space="preserve">
+    <value>播放自</value>
+    <comment>播放来源 - 副标题 - 默认</comment>
+  </data>
+  <data name="PlaybackSource.Eyebrows.Playlist" xml:space="preserve">
+    <value>播放自歌單</value>
+    <comment>播放来源 - 副标题 - 歌单</comment>
+  </data>
+  <data name="PlaybackSource.Eyebrows.IntelligentStation" xml:space="preserve">
+    <value>播放自心動模式</value>
+    <comment>播放来源 - 副标题 - 心动模式</comment>
+  </data>
+  <data name="PlaybackSource.Eyebrows.Album" xml:space="preserve">
+    <value>播放自專輯</value>
+    <comment>播放来源 - 副标题 - 专辑</comment>
+  </data>
+  <data name="PlaybackSource.Eyebrows.Artist" xml:space="preserve">
+    <value>播放自歌手</value>
+    <comment>播放来源 - 副标题 - 歌手</comment>
+  </data>
+  <data name="PlaybackSource.Eyebrows.Search" xml:space="preserve">
+    <value>播放自搜索</value>
+    <comment>播放来源 - 副标题 - 搜索</comment>
+  </data>
+  <data name="PlaybackSource.Titles.Playlist" xml:space="preserve">
+    <value>歌單</value>
+    <comment>播放来源 - 回退标题 - 歌单</comment>
+  </data>
+  <data name="PlaybackSource.Titles.IntelligentStation" xml:space="preserve">
+    <value>心動模式</value>
+    <comment>播放来源 - 回退标题 - 心动模式</comment>
+  </data>
+  <data name="PlaybackSource.Titles.Album" xml:space="preserve">
+    <value>專輯</value>
+    <comment>播放来源 - 回退标题 - 专辑</comment>
+  </data>
+  <data name="PlaybackSource.Titles.Artist" xml:space="preserve">
+    <value>歌手</value>
+    <comment>播放来源 - 回退标题 - 歌手</comment>
+  </data>
+  <data name="PlaybackSource.Titles.Search" xml:space="preserve">
+    <value>搜索</value>
+    <comment>播放来源 - 回退标题 - 搜索</comment>
+  </data>
+  <data name="PlaybackSource.Titles.BrowseBanner" xml:space="preserve">
+    <value>精選推薦</value>
+    <comment>播放来源 - 标题 - 发现页横幅</comment>
+  </data>
+  <data name="PlaybackSource.Titles.CloudDrive" xml:space="preserve">
+    <value>音樂雲盤</value>
+    <comment>播放来源 - 标题 - 音乐云盘</comment>
+  </data>
+  <data name="PlaybackSource.Titles.PersonalStation" xml:space="preserve">
+    <value>私人 FM</value>
+    <comment>播放来源 - 标题 - 私人 FM</comment>
+  </data>
 </root>
