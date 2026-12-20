@@ -37,6 +37,7 @@ struct TrackRowView: View {
     var onPlay: () -> Void
     var onPlayNext: () -> Void
     var onPlayLast: () -> Void
+    var onRemoveFromPlaylist: (() -> Void)? = nil
     var onSelectArtist: ((UInt64) -> Void)? = nil
     var onSelectAlbum: ((UInt64) -> Void)? = nil
     var onShare: () -> Void
@@ -59,6 +60,7 @@ struct TrackRowView: View {
         onPlay: @escaping () -> Void,
         onPlayNext: @escaping () -> Void,
         onPlayLast: @escaping () -> Void,
+        onRemoveFromPlaylist: (() -> Void)? = nil,
         onSelectArtist: ((UInt64) -> Void)? = nil,
         onSelectAlbum: ((UInt64) -> Void)? = nil,
         onShare: @escaping () -> Void,
@@ -73,6 +75,7 @@ struct TrackRowView: View {
         self.onPlay = onPlay
         self.onPlayNext = onPlayNext
         self.onPlayLast = onPlayLast
+        self.onRemoveFromPlaylist = onRemoveFromPlaylist
         self.onSelectArtist = onSelectArtist
         self.onSelectAlbum = onSelectAlbum
         self.onShare = onShare
@@ -102,6 +105,7 @@ struct TrackRowView: View {
         self.onPlay = onPlay
         self.onPlayNext = onPlayNext
         self.onPlayLast = onPlayLast
+        self.onRemoveFromPlaylist = nil
         self.onSelectArtist = onSelectArtist
         self.onSelectAlbum = nil
         self.onShare = onShare
@@ -408,9 +412,15 @@ struct TrackRowView: View {
             .item(title: "Play Next", systemImage: "text.line.first.and.arrowtriangle.forward", action: onPlayNext),
             .item(title: "Play Last", systemImage: "text.line.last.and.arrowtriangle.forward", action: onPlayLast)
         ]
-        if let addToPlaylist = libraryStore?.addToPlaylistMenuEntry(trackIds: [item.trackId]) {
+        let addToPlaylist = libraryStore?.addToPlaylistMenuEntry(trackIds: [item.trackId])
+        if addToPlaylist != nil || onRemoveFromPlaylist != nil {
             entries.append(.divider)
+        }
+        if let addToPlaylist {
             entries.append(addToPlaylist)
+        }
+        if let onRemoveFromPlaylist {
+            entries.append(.item(title: "Remove from Playlist", systemImage: "trash", action: onRemoveFromPlaylist))
         }
 
         var hasNavigationItems = false

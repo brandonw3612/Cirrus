@@ -32,6 +32,7 @@ final class PlaylistDetailViewModel {
             isIntelligentListSupported: false,
             isSubscribable: false,
             isSubscribed: false,
+            canRemoveTracks: false,
             playlist: nil,
             tracks: [],
             totalDurationMilliseconds: 0,
@@ -190,6 +191,31 @@ final class PlaylistDetailViewModel {
         }
     }
 
+    func removeTrack(_ trackId: UInt64) async {
+        guard !isPreview, let session, snapshot.canRemoveTracks else { return }
+        let playlistTitle = playlist?.title
+        do {
+            let succeeded = try await session.removeTracks(trackIds: [trackId])
+            if succeeded {
+                if let playlistTitle, !playlistTitle.isEmpty {
+                    toast.show("Removed from \(playlistTitle).")
+                } else {
+                    toast.show("Removed from playlist.")
+                }
+            } else {
+                if let playlistTitle, !playlistTitle.isEmpty {
+                    toast.show("Could not remove from \(playlistTitle).")
+                } else {
+                    toast.show("Could not remove from playlist.")
+                }
+            }
+        } catch is CancellationError {
+            // Ignored.
+        } catch {
+            toast.show(error.userFacingMessage)
+        }
+    }
+
     func copyPlaylistLink() {
         guard let url = playlistShareURL else { return }
         PasteboardService.copy(url)
@@ -246,6 +272,7 @@ final class PlaylistDetailViewModel {
                     isIntelligentListSupported: snapshot.isIntelligentListSupported,
                     isSubscribable: snapshot.isSubscribable,
                     isSubscribed: snapshot.isSubscribed,
+                    canRemoveTracks: snapshot.canRemoveTracks,
                     playlist: nil,
                     tracks: snapshot.tracks,
                     totalDurationMilliseconds: snapshot.totalDurationMilliseconds,

@@ -75,6 +75,7 @@ extension PlaylistDetailSnapshot {
             isIntelligentListSupported: false,
             isSubscribable: true,
             isSubscribed: false,
+            canRemoveTracks: false,
             playlist: metadata,
             tracks: tracks,
             totalDurationMilliseconds: 952_000,

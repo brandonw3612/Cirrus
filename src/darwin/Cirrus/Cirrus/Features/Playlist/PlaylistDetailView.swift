@@ -399,6 +399,9 @@ struct PlaylistDetailView: View {
                         onPlayLast: {
                             Task { await viewModel.playLast(track.trackId) }
                         },
+                        onRemoveFromPlaylist: viewModel.snapshot.canRemoveTracks && track.trackId > 0
+                            ? { Task { await viewModel.removeTrack(track.trackId) } }
+                            : nil,
                         onSelectArtist: onSelectArtist,
                         onSelectAlbum: onSelectAlbum,
                         onShare: {
