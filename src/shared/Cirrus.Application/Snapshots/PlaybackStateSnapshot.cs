@@ -18,6 +18,7 @@ public sealed record PlaybackStateSnapshot(
     bool IsLiked,
     bool CanLike,
     TrackItem? CurrentTrack,
+    PlaybackSource? PlaybackSource,
     double PositionMilliseconds,
     double DurationMilliseconds
 );

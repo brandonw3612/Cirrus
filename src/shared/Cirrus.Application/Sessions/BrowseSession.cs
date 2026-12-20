@@ -121,7 +121,7 @@ public sealed class BrowseSession : PageSession<BrowseSnapshot>, ITrackListSessi
         PlaybackActions.PlayPlaylistAsync(playlistId, cancellationToken);
 
     public Task PlayBannerTrackAsync(ulong trackId, CancellationToken cancellationToken = default) =>
-        PlaybackActions.PlayTrackAsync(trackId, cancellationToken);
+        PlaybackActions.PlayTrackAsync(trackId, PlaybackSource.ForBrowseBanner(), cancellationToken);
 
     public static string GetAlbumShareUrl(ulong albumId) => $"https://music.163.com/album?id={albumId}";
     public static string GetArtistShareUrl(ulong artistId) => $"https://music.163.com/artist?id={artistId}";
@@ -136,7 +136,7 @@ public sealed class BrowseSession : PageSession<BrowseSnapshot>, ITrackListSessi
             if (_newTracks.Count == 0) return false;
             tracks = _newTracks.Cast<IAudioTrack<ulong>>().ToArray();
         }
-        return PlaybackController.Current.PlayTracks(tracks, startIndex);
+        return PlaybackController.Current.PlayTracks(tracks, startIndex, PlaybackSource.ForBrowseNewTracks());
     }
 
     private async Task LoadBannersAsync(CancellationToken cancellationToken)

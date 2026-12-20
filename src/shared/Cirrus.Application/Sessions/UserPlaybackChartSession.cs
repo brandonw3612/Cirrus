@@ -353,7 +353,11 @@ public sealed class UserPlaybackChartSession : PageSession<UserPlaybackChartSnap
             if (entries.Count == 0) return false;
             tracks = entries.Select(static e => (IAudioTrack<ulong>)e.Track).ToArray();
         }
-        return PlaybackController.Current.PlayTracks(tracks, startIndex);
+        return PlaybackController.Current.PlayTracks(
+            tracks,
+            startIndex,
+            PlaybackSource.ForUserTopChart(UserId, Nickname)
+        );
     }
 
     private OnlineTrack? FindTrack(ulong trackId, bool recentWeek)

@@ -190,13 +190,20 @@ public sealed class ForYouSession : PageSession<ForYouSnapshot>, ITrackListSessi
     public bool PlayNewRelease(ulong albumId)
     {
         IAudioTrack<ulong>[] tracks;
+        string? releaseTitle;
+        string? artworkUrl;
         lock (StateLock)
         {
             var release = _newReleases.Find(r => r.AlbumId == albumId);
             if (release is not { Tracks.Length: > 0 }) return false;
             tracks = release.Tracks.Cast<IAudioTrack<ulong>>().ToArray();
+            releaseTitle = release.Title;
+            artworkUrl = release.ArtworkImageUrl;
         }
-        return PlaybackController.Current.PlayTracks(tracks);
+        return PlaybackController.Current.PlayTracks(
+            tracks,
+            source: PlaybackSource.ForAlbum(albumId, releaseTitle, artworkUrl)
+        );
     }
 
     public Task PlayPlaylistAsync(ulong playlistId, CancellationToken cancellationToken = default) =>
@@ -378,7 +385,7 @@ public sealed class ForYouSession : PageSession<ForYouSnapshot>, ITrackListSessi
             if (_dailyMixTracks.Count == 0) return false;
             tracks = _dailyMixTracks.Cast<IAudioTrack<ulong>>().ToArray();
         }
-        return PlaybackController.Current.PlayTracks(tracks, startIndex);
+        return PlaybackController.Current.PlayTracks(tracks, startIndex, PlaybackSource.ForDailyMix());
     }
 
     private OnlineTrack? FindDailyMixTrack(ulong trackId)

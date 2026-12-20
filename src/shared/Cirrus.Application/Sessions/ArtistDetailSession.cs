@@ -218,6 +218,8 @@ public sealed class ArtistDetailSession : PageSession<ArtistDetailSnapshot>, ITr
     {
 
         IAudioTrack<ulong>[] tracks;
+        string? artistName;
+        string? artworkUrl;
         lock (StateLock)
         {
             if (_topTracks.Count == 0)
@@ -225,9 +227,15 @@ public sealed class ArtistDetailSession : PageSession<ArtistDetailSnapshot>, ITr
                 return false;
             }
             tracks = _topTracks.Cast<IAudioTrack<ulong>>().ToArray();
+            artistName = _artist?.Name;
+            artworkUrl = _artist?.SquaredAvatarImageUrl ?? _artist?.AvatarImageUrl;
         }
 
-        return PlaybackController.Current.PlayTracks(tracks, startIndex);
+        return PlaybackController.Current.PlayTracks(
+            tracks,
+            startIndex,
+            PlaybackSource.ForArtistTopTracks(ArtistId, artistName, artworkUrl)
+        );
     }
 
     private async Task LoadAlbumsAsync(CancellationToken cancellationToken)

@@ -35,7 +35,8 @@ public static class PlaybackActions
             return;
         }
 
-        PlaybackController.Current.PlayTracks(tracks);
+        var source = PlaybackSource.ForAlbum(albumId, albumResponse.Album?.Title, albumResponse.Album?.ArtworkImageUrl);
+        PlaybackController.Current.PlayTracks(tracks, source: source);
     }
 
     /// <summary>
@@ -47,6 +48,8 @@ public static class PlaybackActions
 
         var cacheService = ICacheService.GetService();
         List<ulong> trackIds = [];
+        string? playlistTitle = null;
+        string? playlistArtworkUrl = null;
         var playlistCacheHit = false;
 
         if (cacheService is not null)
@@ -57,6 +60,8 @@ public static class PlaybackActions
             if (cachedPlaylists.TryGetValue(playlistId, out var cachedPlaylist) && cachedPlaylist.TrackIds.Count > 0)
             {
                 trackIds = cachedPlaylist.TrackIds;
+                playlistTitle = cachedPlaylist.Title;
+                playlistArtworkUrl = cachedPlaylist.CoverImageUrl;
                 playlistCacheHit = true;
             }
         }
@@ -69,10 +74,13 @@ public static class PlaybackActions
             {
                 return;
             }
+            var businessPlaylist = playlistResponse.Playlist.ToBusinessModel();
+            playlistTitle = businessPlaylist.Title;
+            playlistArtworkUrl = businessPlaylist.CoverImageUrl;
             if (cacheService is not null)
             {
                 await cacheService
-                    .SavePlaylistsAsync([playlistResponse.Playlist.ToBusinessModel()], cancellationToken)
+                    .SavePlaylistsAsync([businessPlaylist], cancellationToken)
                     .ConfigureAwait(false);
             }
             if (playlistResponse.Playlist.TrackIds is { } ids)
@@ -138,7 +146,10 @@ public static class PlaybackActions
 
         if (queue.Count > 0)
         {
-            PlaybackController.Current.PlayTracks(queue);
+            PlaybackController.Current.PlayTracks(
+                queue,
+                source: PlaybackSource.ForPlaylist(playlistId, playlistTitle, playlistArtworkUrl)
+            );
         }
 
         if (tracksToCache.Count > 0 && cacheService is not null)
@@ -150,7 +161,10 @@ public static class PlaybackActions
     /// <summary>
     /// Resolves and starts playing a single track by ID.
     /// </summary>
-    public static async Task PlayTrackAsync(ulong trackId, CancellationToken cancellationToken = default)
+    public static async Task PlayTrackAsync(
+        ulong trackId,
+        PlaybackSource? source = null,
+        CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -167,7 +181,7 @@ public static class PlaybackActions
             return;
         }
 
-        PlaybackController.Current.PlayTracks(tracks);
+        PlaybackController.Current.PlayTracks(tracks, source: source);
     }
 
     /// <summary>
@@ -176,6 +190,7 @@ public static class PlaybackActions
     /// </summary>
     public static async Task PlayUserTopChartAsync(
         ulong userId,
+        string? nickname = null,
         bool fallbackToAllTime = true,
         CancellationToken cancellationToken = default)
     {
@@ -204,6 +219,6 @@ public static class PlaybackActions
             return;
         }
 
-        PlaybackController.Current.PlayTracks(tracks);
+        PlaybackController.Current.PlayTracks(tracks, source: PlaybackSource.ForUserTopChart(userId, nickname));
     }
 }

@@ -586,7 +586,7 @@ public sealed class SearchResultSession : PageSession<SearchResultSnapshot>
             startIndex = source.FindIndex(t => t.TrackId == trackId);
             tracks = source.Cast<IAudioTrack<ulong>>().ToArray();
         }
-        return PlaybackController.Current.PlayTracks(tracks, startIndex);
+        return PlaybackController.Current.PlayTracks(tracks, startIndex, PlaybackSource.ForSearchResult(Keyword));
     }
 
     private async Task<bool> EnqueueFromTrackListAsync(

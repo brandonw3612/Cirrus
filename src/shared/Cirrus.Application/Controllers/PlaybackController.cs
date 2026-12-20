@@ -172,13 +172,17 @@ public sealed class PlaybackController
     /// <param name="startIndex">
     /// Index of the first track to play, or -1 to let the queue choose (the first track, or a random one when shuffling).
     /// </param>
+    /// <param name="source">Optional origin descriptor for the queue.</param>
     /// <returns><see langword="false"/> when <paramref name="tracks"/> is empty or no playback service is available.</returns>
-    public bool PlayTracks(IReadOnlyList<IAudioTrack<ulong>> tracks, int startIndex = -1)
+    public bool PlayTracks(
+        IReadOnlyList<IAudioTrack<ulong>> tracks,
+        int startIndex = -1,
+        PlaybackSource? source = null)
     {
         ArgumentNullException.ThrowIfNull(tracks);
         if (tracks.Count == 0) return false;
         if (startIndex < -1 || startIndex >= tracks.Count) startIndex = -1;
-        return PlayQueue(new NormalQueueProvider<ulong>([.. tracks], startIndex));
+        return PlayQueue(new NormalQueueProvider<ulong>([.. tracks], startIndex, source: source));
     }
 
     /// <summary>
@@ -231,7 +235,8 @@ public sealed class PlaybackController
         StationQueueProvider<ulong> provider;
         try
         {
-            provider = await StationQueueProvider<ulong>.CreateAsync(LoadPersonalStationTracksAsync)
+            provider = await StationQueueProvider<ulong>
+                .CreateAsync(LoadPersonalStationTracksAsync, PlaybackSource.ForPersonalStation())
                 .ConfigureAwait(false);
         }
         catch (Exception) when (!cancellationToken.IsCancellationRequested)
@@ -984,6 +989,7 @@ public sealed class PlaybackController
             IsLiked: isLiked,
             CanLike: isLoggedIn && track is not null,
             CurrentTrack: currentTrack,
+            PlaybackSource: queue?.Source,
             PositionMilliseconds: timeline.PositionMilliseconds,
             DurationMilliseconds: durationMs
         );
@@ -1001,6 +1007,7 @@ public sealed class PlaybackController
         IsLiked: false,
         CanLike: false,
         CurrentTrack: null,
+        PlaybackSource: null,
         PositionMilliseconds: 0d,
         DurationMilliseconds: 0d
     );

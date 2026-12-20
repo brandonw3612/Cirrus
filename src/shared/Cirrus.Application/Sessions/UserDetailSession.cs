@@ -162,12 +162,17 @@ public sealed class UserDetailSession : PageSession<UserDetailSnapshot>
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        if (Snapshot.TopChart is not { IsAccessible: true })
+        if (Snapshot.TopChart is not { IsAccessible: true } topChart)
         {
             return Task.CompletedTask;
         }
 
-        return PlaybackActions.PlayUserTopChartAsync(UserId, fallbackToAllTime: true, cancellationToken);
+        return PlaybackActions.PlayUserTopChartAsync(
+            UserId,
+            nickname: topChart.Nickname,
+            fallbackToAllTime: true,
+            cancellationToken: cancellationToken
+        );
     }
 
     /// <summary>

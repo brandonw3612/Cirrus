@@ -407,7 +407,7 @@ public sealed class CloudDriveSession : PageSession<CloudDriveSnapshot>, ITrackL
             tracks = _entries.Select(static e => (IAudioTrack<ulong>)e.Track).ToArray();
         }
 
-        return PlaybackController.Current.PlayTracks(tracks, startIndex);
+        return PlaybackController.Current.PlayTracks(tracks, startIndex, PlaybackSource.ForCloudDrive());
     }
 
     private OnlineTrack? FindTrackLocked(ulong trackId)

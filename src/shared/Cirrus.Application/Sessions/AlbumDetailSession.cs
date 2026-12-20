@@ -253,6 +253,8 @@ public sealed class AlbumDetailSession : PageSession<AlbumDetailSnapshot>, ITrac
     {
 
         IAudioTrack<ulong>[] tracks;
+        string? albumTitle;
+        string? artworkUrl;
         lock (StateLock)
         {
             if (_orderedTracks.Count == 0)
@@ -260,9 +262,15 @@ public sealed class AlbumDetailSession : PageSession<AlbumDetailSnapshot>, ITrac
                 return false;
             }
             tracks = _orderedTracks.Cast<IAudioTrack<ulong>>().ToArray();
+            albumTitle = _album?.Title;
+            artworkUrl = _album?.ArtworkImageUrl;
         }
 
-        return PlaybackController.Current.PlayTracks(tracks, startIndex);
+        return PlaybackController.Current.PlayTracks(
+            tracks,
+            startIndex,
+            PlaybackSource.ForAlbum(AlbumId, albumTitle, artworkUrl)
+        );
     }
 
     private async Task LoadAlbumTracksAsync(

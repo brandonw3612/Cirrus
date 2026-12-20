@@ -234,6 +234,8 @@ public sealed class PlaylistDetailSession : PageSession<PlaylistDetailSnapshot>,
         cancellationToken.ThrowIfCancellationRequested();
 
         ulong startingTrackId;
+        string? playlistTitle;
+        string? artworkUrl;
         lock (StateLock)
         {
             if (_playlist is null || _orderedTracks.Count == 0)
@@ -241,6 +243,8 @@ public sealed class PlaylistDetailSession : PageSession<PlaylistDetailSnapshot>,
                 return false;
             }
             startingTrackId = _orderedTracks[Random.Shared.Next(0, _orderedTracks.Count)].TrackId;
+            playlistTitle = _playlist.Title;
+            artworkUrl = _playlist.CoverImageUrl;
         }
 
         var response = await Client.Playlist
@@ -258,7 +262,12 @@ public sealed class PlaylistDetailSession : PageSession<PlaylistDetailSnapshot>,
             return false;
         }
 
-        return PlaybackController.Current.PlayQueue(new PrefetchedIntelligentQueueProvider<ulong>(tracks));
+        return PlaybackController.Current.PlayQueue(
+            new PrefetchedIntelligentQueueProvider<ulong>(
+                tracks,
+                PlaybackSource.ForIntelligentStation(PlaylistId, playlistTitle, artworkUrl)
+            )
+        );
     }
 
     /// <summary>
@@ -352,6 +361,8 @@ public sealed class PlaylistDetailSession : PageSession<PlaylistDetailSnapshot>,
     {
 
         IAudioTrack<ulong>[] tracks;
+        string? playlistTitle;
+        string? artworkUrl;
         lock (StateLock)
         {
             if (_orderedTracks.Count == 0)
@@ -359,9 +370,15 @@ public sealed class PlaylistDetailSession : PageSession<PlaylistDetailSnapshot>,
                 return false;
             }
             tracks = _orderedTracks.Cast<IAudioTrack<ulong>>().ToArray();
+            playlistTitle = _playlist?.Title;
+            artworkUrl = _playlist?.CoverImageUrl;
         }
 
-        return PlaybackController.Current.PlayTracks(tracks, startIndex);
+        return PlaybackController.Current.PlayTracks(
+            tracks,
+            startIndex,
+            PlaybackSource.ForPlaylist(PlaylistId, playlistTitle, artworkUrl)
+        );
     }
 
     private async Task<OnlinePlaylist?> FetchOnlinePlaylistAsync(CancellationToken cancellationToken)
