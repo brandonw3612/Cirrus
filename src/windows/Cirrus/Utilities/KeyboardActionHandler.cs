@@ -1,5 +1,4 @@
 ﻿using System.Text.Json;
-using Windows.Storage;
 using Windows.System;
 using Cirrus.Behaviors;
 using Cirrus.LiveModels;
@@ -146,8 +145,7 @@ public partial class KeyboardActionHandler : ObservableObject
     {
         try
         {
-            var localFolder = ApplicationData.Current.LocalFolder.Path;
-            var cacheFilePath = Path.Join(localFolder, "Config", "KeyboardShortcuts.json");
+            var cacheFilePath = Path.Join(AppEnvironment.ConfigFolder, "KeyboardShortcuts.json");
             if (!File.Exists(cacheFilePath)) throw new Exception();
             var fileContent = await File.ReadAllTextAsync(cacheFilePath);
             return JsonSerializer.Deserialize<KeyboardShortcut[]>(fileContent,
@@ -163,10 +161,7 @@ public partial class KeyboardActionHandler : ObservableObject
     {
         try
         {
-            var localFolder = ApplicationData.Current.LocalFolder.Path;
-            var cacheFolder = Path.Join(localFolder, "Config");
-            Directory.CreateDirectory(cacheFolder);
-            var cacheFilePath = Path.Join(cacheFolder, "KeyboardShortcuts.json");
+            var cacheFilePath = Path.Join(AppEnvironment.ConfigFolder, "KeyboardShortcuts.json");
             var fileContent = JsonSerializer.Serialize(shortcuts, AppSerializationContext.Default.KeyboardShortcutArray);
             await File.WriteAllTextAsync(cacheFilePath, fileContent);
         }

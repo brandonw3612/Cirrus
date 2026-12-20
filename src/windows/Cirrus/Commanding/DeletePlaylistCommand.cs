@@ -1,7 +1,7 @@
-﻿using Windows.ApplicationModel;
-using Cirrus.Commanding.Primitives;
+﻿using Cirrus.Commanding.Primitives;
 using Cirrus.Extensions;
 using Cirrus.Models.Abstract;
+using Cirrus.Utilities;
 using Cirrus.Views;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.WinUI;
@@ -24,7 +24,7 @@ public sealed partial class DeletePlaylistCommand : CommandWrapper
             if (!membership.CanDelete(accountId)) return;
             if (MainWindow.Current is not { } window) return;
             if (await window.DialogController.ShowMessageBoxAsync(
-                    Package.Current.DisplayName,
+                    AppEnvironment.ApplicationName,
                     "MessageBoxes/DeletePlaylist/Content".GetLocalized() ?? "{InvalidResource}",
                     "MessageBoxes/DeletePlaylist/PrimaryButton/Content".GetLocalized() ?? "{InvalidResource",
                     "Controls/Buttons/Cancel/Content".GetLocalized() ?? "{InvalidResource}"

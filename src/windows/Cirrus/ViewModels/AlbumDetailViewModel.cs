@@ -1,6 +1,5 @@
 ﻿using System.Collections.ObjectModel;
 using System.Globalization;
-using Windows.ApplicationModel;
 using Windows.System;
 using Cirrus.Application.Models;
 using Cirrus.Application.Primitives;
@@ -9,6 +8,7 @@ using Cirrus.Application.Snapshots;
 using Cirrus.Extensions;
 using Cirrus.LiveModels;
 using Cirrus.Primitives;
+using Cirrus.Utilities;
 using Cirrus.Views;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -108,7 +108,7 @@ public sealed partial class AlbumDetailViewModel : SessionViewModel<ulong, Album
     {
         if (IsUpdatingSubscription || MainWindow.Current is not { } window) return;
         if (!subscribe && await window.DialogController.ShowMessageBoxAsync(
-                Package.Current.DisplayName,
+                AppEnvironment.ApplicationName,
                 "MessageBoxes/UnsubscribeAlbum/Content".GetLocalized() ?? "{InvalidResource}",
                 "MessageBoxes/UnsubscribeAlbum/PrimaryButton/Content".GetLocalized() ?? "{InvalidResource}",
                 "MessageBoxes/UnsubscribeAlbum/CancelButton/Content".GetLocalized() ?? "{InvalidResource}"

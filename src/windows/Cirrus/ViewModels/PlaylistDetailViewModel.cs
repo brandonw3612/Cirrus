@@ -1,5 +1,4 @@
 ﻿using System.Collections.ObjectModel;
-using Windows.ApplicationModel;
 using Cirrus.Application.Controllers;
 using Cirrus.Application.Models;
 using Cirrus.Application.Primitives;
@@ -9,6 +8,7 @@ using Cirrus.Extensions;
 using Cirrus.LiveModels;
 using Cirrus.Models.Business.Playlist;
 using Cirrus.Primitives;
+using Cirrus.Utilities;
 using Cirrus.Views;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -190,7 +190,7 @@ public sealed partial class PlaylistDetailViewModel
     {
         if (IsUpdatingSubscription || MainWindow.Current is not { } window) return;
         if (!subscribe && await window.DialogController.ShowMessageBoxAsync(
-                Package.Current.DisplayName,
+                AppEnvironment.ApplicationName,
                 "MessageBoxes/UnsubscribePlaylist/Content".GetLocalized() ?? "{InvalidResource}",
                 "MessageBoxes/UnsubscribePlaylist/PrimaryButton/Content".GetLocalized() ?? "{InvalidResource}",
                 "MessageBoxes/UnsubscribePlaylist/CancelButton/Content".GetLocalized() ?? "{InvalidResource}"

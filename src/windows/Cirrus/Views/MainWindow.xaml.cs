@@ -41,9 +41,10 @@ public sealed partial class MainWindow
     private async Task OnLoaded()
     {
         ApplyTitleBarStyle();
-        AppWindow.SetIcon("Assets/ApplicationIcon.ico");
-        AppWindow.SetTaskbarIcon("Assets/ApplicationIcon.ico");
-        AppWindow.SetTitleBarIcon("Assets/ApplicationIcon.ico");
+        var iconPath = AppEnvironment.GetAssetPath("Assets", "ApplicationIcon.ico");
+        AppWindow.SetIcon(iconPath);
+        AppWindow.SetTaskbarIcon(iconPath);
+        AppWindow.SetTitleBarIcon(iconPath);
         ApplyKeyboardHandler(await KeyboardActionHandler.CreateAsync());
         if (UserPreferenceService.GetService() is not { } userPreferenceService) return;
         UpdateTheme(userPreferenceService.Appearance.DisplayTheme);

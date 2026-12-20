@@ -1,4 +1,4 @@
-﻿using Windows.ApplicationModel;
+﻿using Cirrus.Utilities;
 using Cirrus.Views;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -8,7 +8,7 @@ namespace Cirrus.ViewModels;
 
 internal partial class SystemTrayIconViewModel : ObservableObject
 {
-    public string ApplicationName => Package.Current.DisplayName;
+    public string ApplicationName => AppEnvironment.ApplicationName;
 
     public PlaybackViewModel Playback { get; } = (WinApp.Current as App)!.Playback;
 

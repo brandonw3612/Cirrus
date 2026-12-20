@@ -1,4 +1,5 @@
 using Windows.Media;
+using Windows.Storage;
 using Windows.Storage.Streams;
 using Cirrus.Models.Business.Playback;
 using Cirrus.Playback.EventArgs;
@@ -13,7 +14,11 @@ namespace Cirrus.Playback.Windows.SystemMediaControls;
 /// </summary>
 public sealed class WindowsSystemMediaControlsService : ISystemMediaControlsService<ulong>
 {
-    private static readonly Uri DefaultArtworkUri = new("ms-appx:///Assets/Images/DefaultAlbumArtwork.png");
+    private static readonly string DefaultArtworkPath =
+        Path.Join(AppContext.BaseDirectory, "Assets", "Images", "DefaultAlbumArtwork.png");
+
+    private static RandomAccessStreamReference? _defaultArtworkThumbnail;
+    private static Task<RandomAccessStreamReference?>? _defaultArtworkLoadTask;
 
     private readonly Lock _syncLock = new();
     private SystemMediaTransportControls? _controls;
@@ -49,6 +54,7 @@ public sealed class WindowsSystemMediaControlsService : ISystemMediaControlsServ
             _controls = controls;
 
             // Flush any state published before the window handle was attached.
+            EnsureDefaultArtworkLoaded();
             ApplyCapabilitiesLocked(controls, _lastCapabilities);
             ApplyPlaybackStatusLocked(controls, _lastStatus);
             ApplyTimelineLocked(controls, _lastTimeline);
@@ -207,12 +213,63 @@ public sealed class WindowsSystemMediaControlsService : ISystemMediaControlsServ
             updater.MusicProperties.Genres.Add($"NCM-{track.TrackId}");
         }
 
-        var imageUri = track?.AlbumArtworkUri is not { } artworkUri ||
-                       !artworkUri.Scheme.StartsWith("http", StringComparison.OrdinalIgnoreCase)
-            ? DefaultArtworkUri
-            : new Uri($"{artworkUri}?param=200y200");
-        updater.Thumbnail = RandomAccessStreamReference.CreateFromUri(imageUri);
+        if (HasRemoteArtwork(track, out var artworkUri))
+        {
+            updater.Thumbnail = RandomAccessStreamReference.CreateFromUri(new Uri($"{artworkUri}?param=200y200"));
+        }
+        else
+        {
+            updater.Thumbnail = _defaultArtworkThumbnail;
+        }
         updater.Update();
+    }
+
+    private static bool HasRemoteArtwork(IAudioTrack<ulong>? track, out Uri artworkUri)
+    {
+        if (track?.AlbumArtworkUri is { } uri &&
+            uri.Scheme.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+        {
+            artworkUri = uri;
+            return true;
+        }
+
+        artworkUri = null!;
+        return false;
+    }
+
+    private void EnsureDefaultArtworkLoaded()
+    {
+        if (_defaultArtworkThumbnail is not null || _defaultArtworkLoadTask is not null) return;
+        _defaultArtworkLoadTask = LoadDefaultArtworkAsync();
+        _ = _defaultArtworkLoadTask.ContinueWith(task =>
+        {
+            if (task.Status != TaskStatus.RanToCompletion || task.Result is not { } thumbnail) return;
+            lock (_syncLock)
+            {
+                if (_disposed || _controls is null) return;
+                if (!HasRemoteArtwork(_lastTrack, out _))
+                {
+                    _controls.DisplayUpdater.Thumbnail = thumbnail;
+                    _controls.DisplayUpdater.Update();
+                }
+            }
+        }, TaskScheduler.Default);
+    }
+
+    private static async Task<RandomAccessStreamReference?> LoadDefaultArtworkAsync()
+    {
+        try
+        {
+            if (!File.Exists(DefaultArtworkPath)) return null;
+            var file = await StorageFile.GetFileFromPathAsync(DefaultArtworkPath);
+            var thumbnail = RandomAccessStreamReference.CreateFromFile(file);
+            _defaultArtworkThumbnail = thumbnail;
+            return thumbnail;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     public void Dispose()

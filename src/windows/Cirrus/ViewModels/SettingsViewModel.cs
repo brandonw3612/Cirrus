@@ -1,5 +1,4 @@
 ﻿using System.Collections.ObjectModel;
-using Windows.ApplicationModel;
 using Windows.System;
 using Cirrus.Application.Controllers;
 using Cirrus.Application.Snapshots;
@@ -10,11 +9,11 @@ using Cirrus.LiveModels;
 using Cirrus.Models.Business.Appearance;
 using Cirrus.Models.Shared.Track;
 using Cirrus.Primitives;
+using Cirrus.Utilities;
 using Cirrus.Views;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.WinUI;
-using CommunityToolkit.WinUI.Helpers;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
@@ -205,10 +204,10 @@ public partial class SettingsViewModel : ViewModel
         set => _settingsController.SetHttpFallbackEnabled(value);
     }
 
-    public string ApplicationName => Package.Current.DisplayName;
+    public string ApplicationName => AppEnvironment.ApplicationName;
     public string FrameworkVersion => Environment.Version.ToString();
-    public string ApplicationVersion => Package.Current.Id.Version.ToFormattedString();
-    public string InstalledDate => Package.Current.InstalledDate.ToLocalTime().ToString("yyyy-MM-dd");
+    public string ApplicationVersion => AppEnvironment.ApplicationVersion;
+    public string InstalledDate => AppEnvironment.InstalledDate;
 
     public override async Task LoadDataAsync()
     {

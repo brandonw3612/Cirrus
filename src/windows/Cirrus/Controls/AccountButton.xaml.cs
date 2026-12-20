@@ -1,6 +1,6 @@
-using Windows.ApplicationModel;
 using Cirrus.Application.Controllers;
 using Cirrus.Dialogs;
+using Cirrus.Utilities;
 using Cirrus.Views;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.WinUI;
@@ -43,7 +43,7 @@ public sealed partial class AccountButton
     {
         if (MainWindow.Current is not { } window) return;
         var result = await window.DialogController.ShowMessageBoxAsync(
-            Package.Current.DisplayName,
+            AppEnvironment.ApplicationName,
             "MessageBoxes/LogOut/Content".GetLocalized() ?? "{Invalid Resource}",
             "MessageBoxes/LogOut/PrimaryButtonText".GetLocalized() ?? "{Invalid Resource}",
             "Controls/Buttons/Cancel/Content".GetLocalized() ?? "{Invalid Resource}"

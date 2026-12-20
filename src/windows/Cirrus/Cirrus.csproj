@@ -3,6 +3,7 @@
     <PropertyGroup>
         <OutputType>WinExe</OutputType>
         <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+        <Version>0.5.7</Version>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <LangVersion>latest</LangVersion>
@@ -19,6 +20,8 @@
         <WindowsSdkPackageVersion>10.0.26100.87</WindowsSdkPackageVersion>
         <TargetPlatformMinVersion>10.0.19041.0</TargetPlatformMinVersion>
         <UseWinUI>true</UseWinUI>
+        <WindowsPackageType>None</WindowsPackageType>
+        <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
         <EnableMsixTooling>true</EnableMsixTooling>
     </PropertyGroup>
 
@@ -36,8 +39,6 @@
         <InvariantGlobalization>false</InvariantGlobalization>
         <StripSymbols>false</StripSymbols>
         <SetSymbols>true</SetSymbols>
-        <PublishProfile>win-$(Platform).pubxml</PublishProfile>
-        <AppxPackageDir>../../../packages</AppxPackageDir>
     </PropertyGroup>
 
     <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('OSX'))">
@@ -49,10 +50,11 @@
     </ItemGroup>
 
 	<ItemGroup>
-		<Content Include="Assets\MenuIcons\*" />
-		<Content Include="Assets\MultiColorIcons\*" />
-		<Content Include="Assets\Fonts\*" />
-		<Content Include="Assets\Images\*" />
+		<Content Include="Assets\ApplicationIcon.ico" CopyToOutputDirectory="PreserveNewest" />
+		<Content Include="Assets\MenuIcons\*" CopyToOutputDirectory="PreserveNewest" />
+		<Content Include="Assets\MultiColorIcons\*" CopyToOutputDirectory="PreserveNewest" />
+		<Content Include="Assets\Fonts\*" CopyToOutputDirectory="PreserveNewest" />
+		<Content Include="Assets\Images\*" CopyToOutputDirectory="PreserveNewest" />
 	</ItemGroup>
 
     <ItemGroup>
@@ -104,7 +106,7 @@
         Tools extension to be activated for this project even if the Windows App SDK Nuget
         package has not yet been restored.
     -->
-    <ItemGroup Condition="'$(DisableMsixProjectCapabilityAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
+    <ItemGroup Condition="'$(DisableMsixProjectCapabilityAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true' and '$(WindowsPackageType)'!='None'">
         <ProjectCapability Include="Msix" />
     </ItemGroup>
     
@@ -113,7 +115,7 @@
         Explorer "Package and Publish" context menu entry to be enabled for this project even if
         the Windows App SDK Nuget package has not yet been restored.
     -->
-    <PropertyGroup Condition="'$(DisableHasPackageAndPublishMenuAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true'">
+    <PropertyGroup Condition="'$(DisableHasPackageAndPublishMenuAddedByProject)'!='true' and '$(EnableMsixTooling)'=='true' and '$(WindowsPackageType)'!='None'">
         <HasPackageAndPublishMenu>true</HasPackageAndPublishMenu>
     </PropertyGroup>
 

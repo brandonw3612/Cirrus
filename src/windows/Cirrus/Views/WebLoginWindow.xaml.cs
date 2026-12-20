@@ -1,5 +1,6 @@
 ﻿using Cirrus.Application.Controllers;
 using Cirrus.Primitives;
+using Cirrus.Utilities;
 using Microsoft.UI.Xaml;
 using Microsoft.Web.WebView2.Core;
 
@@ -26,7 +27,10 @@ public sealed partial class WebLoginWindow
             return;
         }
 
-        var env = await CoreWebView2Environment.CreateAsync();
+        var env = await CoreWebView2Environment.CreateWithOptionsAsync(
+            null,
+            AppEnvironment.WebView2UserDataFolder,
+            null);
         await WebView.EnsureCoreWebView2Async(env);
         WebView.CoreWebView2.NavigationStarting += OnNavigationStarting;
         WebView.CoreWebView2.NavigationCompleted += OnNavigationCompleted;

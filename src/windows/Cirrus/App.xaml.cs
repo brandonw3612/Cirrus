@@ -13,6 +13,7 @@ using Cirrus.Services;
 using Cirrus.Utilities;
 using Cirrus.ViewModels;
 using Cirrus.Views;
+using H.NotifyIcon;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Markup;
@@ -20,7 +21,6 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
 using SoundFlow.Interfaces;
-using Windows.Storage;
 
 namespace Cirrus;
 
@@ -57,12 +57,12 @@ public sealed partial class App
                 // Audio device monitor.
                 .AddSingleton<ISystemAudioDeviceMonitor, WindowsSystemAudioDeviceMonitor>()
                 .AddSingleton<IPlaybackService<ulong>, NocturnePlaybackService>()
-                .AddSingleton<ICacheService>(new SqliteCacheService(ApplicationData.Current.LocalCacheFolder.Path))
+                .AddSingleton<ICacheService>(new SqliteCacheService(AppEnvironment.LocalCacheFolder))
         // .AddSingleton<ISoftwareUpdateService, SoftwareUpdateService>()
         // .RegisterHttpClientForConsumerService<SoftwareUpdateService>()
         );
         if (UserPreferenceService.GetService() is { } userPreferenceService)
-            Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride =
+            Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride =
                 LanguageUtility.GetSupportedSystemLanguage(userPreferenceService.General.DisplayLanguage);
     }
 
@@ -90,18 +90,14 @@ public sealed partial class App
                 </ResourceDictionary>
                 """) as ResourceDictionary);
         }
-        var currentInstance = AppInstance.GetCurrent();
-        var instances = AppInstance.GetInstances();
-        if (instances.Count > 1)
+        var mainInstance = AppInstance.FindOrRegisterForKey("CirrusMainInstance");
+        if (!mainInstance.IsCurrent)
         {
-            var activatedEventArgs = currentInstance.GetActivatedEventArgs();
-            if (instances.SingleOrDefault(static i => !i.IsCurrent) is { } instance)
-            {
-                await instance.RedirectActivationToAsync(activatedEventArgs);
-            }
+            var activatedEventArgs = AppInstance.GetCurrent().GetActivatedEventArgs();
+            await mainInstance.RedirectActivationToAsync(activatedEventArgs);
             Environment.Exit(0);
         }
-        currentInstance.Activated += OnActivated;
+        mainInstance.Activated += OnActivated;
         await Client.Initialize();
         var dispatcherQueue = DispatcherQueue.GetForCurrentThread();
         Account = new AccountViewModel(dispatcherQueue);
@@ -161,6 +157,11 @@ public sealed partial class App
 
     private void OnActivated(object? sender, AppActivationArguments e)
     {
-        // Temporarily ignored.
+        if (MainWindow is not { } window) return;
+        window.DispatcherQueue.TryEnqueue(() =>
+        {
+            window.Show();
+            window.Activate();
+        });
     }
 }

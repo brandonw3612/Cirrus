@@ -1,8 +1,8 @@
-﻿using Windows.ApplicationModel;
-using Cirrus.Commanding.Primitives;
+﻿using Cirrus.Commanding.Primitives;
 using Cirrus.Extensions;
 using Cirrus.Models.Abstract;
 using Cirrus.Models.Business.Playlist;
+using Cirrus.Utilities;
 using Cirrus.Views;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.WinUI;
@@ -50,7 +50,7 @@ public sealed partial class SubscribePlaylistCommand : CommandWrapper
             else
             {
                 if (await window.DialogController.ShowMessageBoxAsync(
-                        Package.Current.DisplayName,
+                        AppEnvironment.ApplicationName,
                         "MessageBoxes/UnsubscribePlaylist/Content".GetLocalized() ?? "{InvalidResource}",
                         "MessageBoxes/UnsubscribePlaylist/PrimaryButton/Content".GetLocalized() ?? "{InvalidResource}",
                         "MessageBoxes/UnsubscribePlaylist/CancelButton/Content".GetLocalized() ?? "{InvalidResource}"

@@ -1,4 +1,4 @@
-using Windows.ApplicationModel;
+using Cirrus.Utilities;
 using Cirrus.Views;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -9,7 +9,7 @@ namespace Cirrus.ViewModels;
 
 public partial class MainWindowViewModel : ObservableObject
 {
-    public string ApplicationName => Package.Current.DisplayName;
+    public string ApplicationName => AppEnvironment.ApplicationName;
 
     [ObservableProperty]
     public partial InfoBarSeverity NotificationSeverity { get; set; } = InfoBarSeverity.Informational;
