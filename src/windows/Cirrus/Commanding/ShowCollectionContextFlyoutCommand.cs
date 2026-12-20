@@ -129,20 +129,7 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
                     CommandParameter = membership.CreatorId
                 } : null,
             hasCreator ? new MenuFlyoutSeparator() : null,
-            new MenuFlyoutItem
-            {
-                Text = "MenuFlyoutItems/Share/Text".GetLocalized() ?? "{InvalidResource}",
-                Icon = new FontIcon { Glyph = "\uE72D" },
-                Command = ShareCommand.Instance,
-                CommandParameter = playlist
-            },
-            new MenuFlyoutItem
-            {
-                Text = "MenuFlyoutItems/CopyLink/Text".GetLocalized() ?? "{InvalidResource}",
-                Icon = new FontIcon { Glyph = "\uE71B" },
-                Command = CopyLinkCommand.Instance,
-                CommandParameter = playlist
-            },
+            .. BuildLinkItems(playlist),
             canDelete || canUnsubscribe ? new MenuFlyoutSeparator() : null,
             canDelete ? new MenuFlyoutItem
             {
@@ -218,20 +205,7 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
                 }).OfType<MenuFlyoutItemBase?>().ToArray())
             },
             new MenuFlyoutSeparator(),
-            new MenuFlyoutItem
-            {
-                Text = "MenuFlyoutItems/Share/Text".GetLocalized() ?? "{InvalidResource}",
-                Icon = new FontIcon { Glyph = "\uE72D" },
-                Command = ShareCommand.Instance,
-                CommandParameter = album
-            },
-            new MenuFlyoutItem
-            {
-                Text = "MenuFlyoutItems/CopyLink/Text".GetLocalized() ?? "{InvalidResource}",
-                Icon = new FontIcon { Glyph = "\uE71B" },
-                Command = CopyLinkCommand.Instance,
-                CommandParameter = album
-            },
+            .. BuildLinkItems(album),
             canUnsubscribe ? new MenuFlyoutSeparator() : null,
             canUnsubscribe ? new MenuFlyoutItem
             {
@@ -419,20 +393,7 @@ public sealed partial class ShowCollectionContextFlyoutCommand : CommandWrapper
                 }).OfType<MenuFlyoutItemBase?>().ToArray())
             },
             new MenuFlyoutSeparator(),
-            new MenuFlyoutItem
-            {
-                Text = "MenuFlyoutItems/Share/Text".GetLocalized() ?? "{InvalidResource}",
-                Icon = new FontIcon { Glyph = "\uE72D" },
-                Command = ShareCommand.Instance,
-                CommandParameter = album
-            },
-            new MenuFlyoutItem
-            {
-                Text = "MenuFlyoutItems/CopyLink/Text".GetLocalized() ?? "{InvalidResource}",
-                Icon = new FontIcon { Glyph = "\uE71B" },
-                Command = CopyLinkCommand.Instance,
-                CommandParameter = album
-            },
+            .. BuildLinkItems(album),
             canUnsubscribe ? new MenuFlyoutSeparator() : null,
             canUnsubscribe ? new MenuFlyoutItem
             {
