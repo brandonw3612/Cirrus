@@ -27,6 +27,8 @@ public sealed class PlaylistDetailSession : PageSession<PlaylistDetailSnapshot>,
 
     private readonly List<OnlineTrack> _orderedTracks = [];
     private readonly List<ArtistReference> _featuredArtists = [];
+    private readonly HashSet<ulong> _removedTrackIds = [];
+    private readonly HashSet<ulong> _removingTrackIds = [];
 
     private OnlinePlaylist? _playlist;
     private bool _isLoadingTracks;
@@ -46,7 +48,11 @@ public sealed class PlaylistDetailSession : PageSession<PlaylistDetailSnapshot>,
     /// </summary>
     public ulong PlaylistId { get; }
 
-    protected override void OnLoadStartingLocked() => _isLoadingTracks = false;
+    protected override void OnLoadStartingLocked()
+    {
+        _isLoadingTracks = false;
+        _removedTrackIds.Clear();
+    }
 
     protected override void OnLoadFailedLocked(Exception exception) => _isLoadingTracks = false;
 
@@ -96,6 +102,7 @@ public sealed class PlaylistDetailSession : PageSession<PlaylistDetailSnapshot>,
                 {
                     lock (StateLock)
                     {
+                        ApplyRemovedTrackIdsLocked(onlinePlaylist);
                         _playlist = onlinePlaylist;
                     }
                     PublishSnapshot();
@@ -176,19 +183,20 @@ public sealed class PlaylistDetailSession : PageSession<PlaylistDetailSnapshot>,
                 return;
             }
 
-            if (ShouldCachePlaylist(onlinePlaylist, currentUserId) && cacheService is not null)
-            {
-                await cacheService.SavePlaylistsAsync([onlinePlaylist], cancellationToken).ConfigureAwait(false);
-            }
-
             lock (StateLock)
             {
+                ApplyRemovedTrackIdsLocked(onlinePlaylist);
                 _playlist = onlinePlaylist;
                 _orderedTracks.Clear();
                 _featuredArtists.Clear();
                 _isLoadingTracks = onlinePlaylist.TrackIds.Count > 0;
             }
             PublishSnapshot();
+
+            if (ShouldCachePlaylist(onlinePlaylist, currentUserId) && cacheService is not null)
+            {
+                await cacheService.SavePlaylistsAsync([onlinePlaylist], cancellationToken).ConfigureAwait(false);
+            }
 
             await LoadPlaylistTracksAsync(
                 onlinePlaylist,
@@ -348,6 +356,82 @@ public sealed class PlaylistDetailSession : PageSession<PlaylistDetailSnapshot>,
     }
 
     /// <summary>
+    /// Removes tracks from this playlist when it is one of the signed-in user's own normal playlists,
+    /// updating the displayed track list and library count in place.
+    /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="trackIds"/> is empty.</exception>
+    public async Task<bool> RemoveTracksAsync(
+        IReadOnlyList<ulong> trackIds,
+        CancellationToken cancellationToken = default)
+    {
+        var ids = trackIds.Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            throw new ArgumentException("At least one track is required.", nameof(trackIds));
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var currentUserId = AccountController.Current.CurrentUser?.UserId;
+        if (currentUserId is null) return false;
+
+        lock (StateLock)
+        {
+            if (_playlist is null ||
+                _playlist.CreatorId != currentUserId ||
+                _playlist.Type != PlaylistType.Normal ||
+                ids.Any(_removingTrackIds.Contains))
+            {
+                return false;
+            }
+            foreach (var id in ids)
+            {
+                _removingTrackIds.Add(id);
+            }
+        }
+
+        var succeeded = false;
+        try
+        {
+            succeeded = await LibraryController.Current
+                .RemoveTracksFromPlaylistAsync(PlaylistId, ids, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        finally
+        {
+            var removedSet = succeeded ? ids.ToHashSet() : null;
+            lock (StateLock)
+            {
+                foreach (var id in ids)
+                {
+                    _removingTrackIds.Remove(id);
+                }
+                if (removedSet is not null)
+                {
+                    foreach (var id in ids)
+                    {
+                        _removedTrackIds.Add(id);
+                    }
+                    _orderedTracks.RemoveAll(t => removedSet.Contains(t.TrackId));
+                    if (_playlist is not null)
+                    {
+                        var removedCount = _playlist.TrackIds.Count(removedSet.Contains);
+                        _playlist.TrackIds = _playlist.TrackIds.Where(id => !removedSet.Contains(id)).ToList();
+                        _playlist.TrackCount = Math.Max(0, _playlist.TrackCount - (removedCount > 0 ? removedCount : ids.Count));
+                    }
+                }
+            }
+        }
+
+        if (!succeeded)
+        {
+            return false;
+        }
+
+        PublishSnapshot();
+        return true;
+    }
+
+    /// <summary>
     /// Returns the canonical web share URL for this playlist.
     /// </summary>
     public string GetPlaylistShareUrl() => $"https://music.163.com/playlist?id={PlaylistId}";
@@ -395,7 +479,8 @@ public sealed class PlaylistDetailSession : PageSession<PlaylistDetailSnapshot>,
         CancellationToken cancellationToken
     )
     {
-        if (playlist.TrackIds.Count == 0)
+        var trackIds = playlist.TrackIds;
+        if (trackIds.Count == 0)
         {
             lock (StateLock)
             {
@@ -407,15 +492,15 @@ public sealed class PlaylistDetailSession : PageSession<PlaylistDetailSnapshot>,
 
         var loadedTracks = cacheService is null
             ? new Dictionary<ulong, OnlineTrack>()
-            : await cacheService.GetOnlineTracksAsync(playlist.TrackIds, cancellationToken).ConfigureAwait(false);
+            : await cacheService.GetOnlineTracksAsync(trackIds, cancellationToken).ConfigureAwait(false);
 
         cancellationToken.ThrowIfCancellationRequested();
 
         // IDs this load requested but the service did not resolve; they are skipped instead of ending the list.
         HashSet<ulong> unresolvedTrackIds = [];
-        ApplyVisibleTracks(playlist.TrackIds, loadedTracks, unresolvedTrackIds);
+        ApplyVisibleTracks(trackIds, loadedTracks, unresolvedTrackIds);
 
-        var cacheMiss = playlist.TrackIds
+        var cacheMiss = trackIds
             .Where(id => !loadedTracks.ContainsKey(id))
             .Distinct()
             .ToList();
@@ -454,7 +539,7 @@ public sealed class PlaylistDetailSession : PageSession<PlaylistDetailSnapshot>,
                 }
             }
 
-            ApplyVisibleTracks(playlist.TrackIds, loadedTracks, unresolvedTrackIds);
+            ApplyVisibleTracks(trackIds, loadedTracks, unresolvedTrackIds);
         }
 
         if (tracksToCache.Count > 0 &&
@@ -491,10 +576,31 @@ public sealed class PlaylistDetailSession : PageSession<PlaylistDetailSnapshot>,
         lock (StateLock)
         {
             _orderedTracks.Clear();
-            _orderedTracks.AddRange(visible);
+            foreach (var track in visible)
+            {
+                if (!_removedTrackIds.Contains(track.TrackId))
+                {
+                    _orderedTracks.Add(track);
+                }
+            }
         }
 
         PublishSnapshot();
+    }
+
+    private void ApplyRemovedTrackIdsLocked(OnlinePlaylist playlist)
+    {
+        if (_removedTrackIds.Count == 0)
+        {
+            return;
+        }
+        var removedCount = playlist.TrackIds.Count(_removedTrackIds.Contains);
+        if (removedCount == 0)
+        {
+            return;
+        }
+        playlist.TrackIds = playlist.TrackIds.Where(id => !_removedTrackIds.Contains(id)).ToList();
+        playlist.TrackCount = Math.Max(0, playlist.TrackCount - removedCount);
     }
 
     private async Task LoadFeaturedArtistsAsync(CancellationToken cancellationToken)
@@ -562,6 +668,10 @@ public sealed class PlaylistDetailSession : PageSession<PlaylistDetailSnapshot>,
         var isPersonalLikelist = playlist is not null &&
                                  currentUserId == playlist.CreatorId &&
                                  playlist.Type == PlaylistType.Likelist;
+        var canRemoveTracks = currentUserId is not null &&
+                              playlist is not null &&
+                              playlist.CreatorId == currentUserId &&
+                              playlist.Type == PlaylistType.Normal;
 
         var trackItems = new TrackItem[_orderedTracks.Count];
         double totalDurationMs = 0d;
@@ -585,6 +695,7 @@ public sealed class PlaylistDetailSession : PageSession<PlaylistDetailSnapshot>,
             IsSubscribed: currentUserId is not null &&
                           playlist is not null &&
                           playlist.IsSubscribed,
+            CanRemoveTracks: canRemoveTracks,
             Playlist: playlist is not null ? PlaylistMetadata.FromOnlinePlaylist(playlist) : null,
             Tracks: trackItems,
             TotalDurationMilliseconds: totalDurationMs,

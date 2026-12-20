@@ -57,7 +57,7 @@ public sealed class LibraryController
     private int _likedPlaylistTrackCountDelta;
 
     /// <summary>
-    /// Track count adjustments for the user's own playlists from tracks added since the playlists were last loaded.
+    /// Track count adjustments for the user's own playlists from tracks added or removed since the playlists were last loaded.
     /// </summary>
     private readonly Dictionary<ulong, int> _playlistTrackCountDeltas;
 
@@ -261,6 +261,82 @@ public sealed class LibraryController
         }
         PlaylistTracksAdded?.Invoke(this, playlistId);
         return PlaylistTracksAddResult.Added;
+    }
+
+    /// <summary>
+    /// Raised after tracks have been removed from a playlist through <see cref="RemoveTracksFromPlaylistAsync"/>.
+    /// The argument is the playlist id. May be raised on any thread.
+    /// </summary>
+    /// <remarks>
+    /// The playlist's cached details are dropped before this is raised, so that subsequent visits or playback
+    /// fetch its updated track list.
+    /// </remarks>
+    public event EventHandler<ulong>? PlaylistTracksRemoved;
+
+    /// <summary>
+    /// Removes tracks from one of the signed-in user's own playlists and updates its track count in the library.
+    /// </summary>
+    /// <remarks>
+    /// Sends one request (two when the server asks for a retry) and never reloads the library. On success the
+    /// playlist's cached details are dropped, so that the next page visit or playback fetches its updated track list,
+    /// and <see cref="PlaylistTracksRemoved"/> is raised.
+    /// Callers are responsible for targeting only <see cref="LibrarySnapshot.EditablePlaylists"/>: the liked playlist
+    /// changes through <see cref="SetTrackLikedAsync"/>, which keeps the liked tracks in step.
+    /// </remarks>
+    /// <exception cref="ArgumentException"><paramref name="trackIds"/> is empty.</exception>
+    public async Task<bool> RemoveTracksFromPlaylistAsync(
+        ulong playlistId,
+        IReadOnlyList<ulong> trackIds,
+        CancellationToken cancellationToken = default)
+    {
+        var ids = trackIds.Distinct().ToList();
+        if (ids.Count == 0)
+        {
+            throw new ArgumentException("At least one track is required.", nameof(trackIds));
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+        if (CaptureUserGeneration() is not { } generation)
+        {
+            return false;
+        }
+
+        if (await Client.Playlist.RemoveTracksAsync(playlistId, ids).ConfigureAwait(false) is not ManipulateTracksResult.Succeeded)
+        {
+            return false;
+        }
+
+        if (ICacheService.GetService() is { } cacheService)
+        {
+            try
+            {
+                await cacheService.RemovePlaylistsAsync([playlistId], CancellationToken.None).ConfigureAwait(false);
+            }
+            catch
+            {
+                // The playlist page still refreshes the entry from the network the next time it loads.
+            }
+        }
+
+        LibrarySnapshot? snapshot = null;
+        lock (_stateLock)
+        {
+            // After a user switch the library belongs to someone else, so neither it nor its pages are affected.
+            if (_userGeneration != generation)
+            {
+                return true;
+            }
+            if (_playlists.Any(p => p.PlaylistId == playlistId))
+            {
+                _playlistTrackCountDeltas[playlistId] = _playlistTrackCountDeltas.GetValueOrDefault(playlistId) - ids.Count;
+                snapshot = _snapshot = BuildSnapshotLocked();
+            }
+        }
+        if (snapshot is not null)
+        {
+            SnapshotChanged?.Invoke(this, snapshot);
+        }
+        PlaylistTracksRemoved?.Invoke(this, playlistId);
+        return true;
     }
 
     /// <summary>

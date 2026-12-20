@@ -14,6 +14,7 @@ public sealed record PlaylistDetailSnapshot(
     bool IsIntelligentListSupported,
     bool IsSubscribable,
     bool IsSubscribed,
+    bool CanRemoveTracks,
     PlaylistMetadata? Playlist,
     TrackItem[] Tracks,
     double TotalDurationMilliseconds,
