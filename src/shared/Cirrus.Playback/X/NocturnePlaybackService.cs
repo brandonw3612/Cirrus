@@ -160,7 +160,7 @@ public class NocturnePlaybackService
         }
     }
 
-    public object? PlaybackSource { get; set; }
+    public PlaybackSource? PlaybackSource => QueueProvider?.Source;
 
     #region Events
 
@@ -290,7 +290,11 @@ public class NocturnePlaybackService
             Volatile.Read(ref _disposed) == 0)
         {
             _queueCacheSuppressed = true;
-            QueueProvider = new NormalQueueProvider<ulong>(cachedQueue.Queue, cachedQueue.Index);
+            QueueProvider = new NormalQueueProvider<ulong>(
+                cachedQueue.Queue,
+                cachedQueue.Index,
+                source: cachedQueue.Source
+            );
         }
     }
 
@@ -882,7 +886,7 @@ public class NocturnePlaybackService
         {
             if (queueProvider is NormalQueueProvider<ulong> normalQueue)
             {
-                await cacheService.SavePlaybackQueueAsync(normalQueue.Queue).ConfigureAwait(false);
+                await cacheService.SavePlaybackQueueAsync(normalQueue.Queue, normalQueue.Source).ConfigureAwait(false);
                 var index = queueProvider.CurrentTrack is { } t ? normalQueue.Queue.IndexOf(t) : 0;
                 await cacheService.SavePlaybackQueueIndexAsync(Math.Max(index, 0)).ConfigureAwait(false);
             }

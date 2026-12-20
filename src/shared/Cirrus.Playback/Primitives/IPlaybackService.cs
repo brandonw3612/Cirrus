@@ -1,4 +1,5 @@
-﻿using Cirrus.Models.Shared.Track;
+﻿using Cirrus.Models.Business.Playback;
+using Cirrus.Models.Shared.Track;
 using Cirrus.Playback.EventArgs;
 
 namespace Cirrus.Playback.Primitives;
@@ -65,7 +66,7 @@ public interface IPlaybackService<TTrackIdentifier> where TTrackIdentifier : not
     
     (TimeSpan Current, TimeSpan Total)? PlaybackPosition { get; }
     
-    object? PlaybackSource { get; }
+    PlaybackSource? PlaybackSource { get; }
     
     #endregion
 

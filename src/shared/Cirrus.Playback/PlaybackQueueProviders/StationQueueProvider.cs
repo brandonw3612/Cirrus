@@ -35,6 +35,8 @@ public sealed partial class StationQueueProvider<TTrackIdentifier> : PlaybackQue
 
     #endregion
 
+    public override PlaybackSource? Source { get; }
+
     public override IAudioTrack<TTrackIdentifier>? CurrentTrack => _currentTrack;
 
     #region Supported actions
@@ -145,21 +147,26 @@ public sealed partial class StationQueueProvider<TTrackIdentifier> : PlaybackQue
     /// Private constructor, for we need asynchronous initialization.
     /// </summary>
     /// <param name="stationTrackProvider">Predefined track provider, used to refill the queue.</param>
-    private StationQueueProvider(Func<Task<IEnumerable<IAudioTrack<TTrackIdentifier>>>> stationTrackProvider)
+    private StationQueueProvider(
+        Func<Task<IEnumerable<IAudioTrack<TTrackIdentifier>>>> stationTrackProvider,
+        PlaybackSource? source = null)
     {
         _stationTrackProvider = stationTrackProvider;
+        Source = source;
     }
 
     /// <summary>
     /// Asynchronously create a new <see cref="StationQueueProvider{TTrackIdentifier}"/> with the specified track provider.
     /// </summary>
     /// <param name="stationTrackProvider">Predefined track provider, used to refill the queue.</param>
+    /// <param name="source">Optional playback source descriptor for the station.</param>
     /// <returns>A new <see cref="StationQueueProvider{TTrackIdentifier}"/>.</returns>
     /// <exception cref="Exception">Thrown when the track provider is not working.</exception>
     public static async Task<StationQueueProvider<TTrackIdentifier>> CreateAsync(
-        Func<Task<IEnumerable<IAudioTrack<TTrackIdentifier>>>> stationTrackProvider)
+        Func<Task<IEnumerable<IAudioTrack<TTrackIdentifier>>>> stationTrackProvider,
+        PlaybackSource? source = null)
     {
-        var provider = new StationQueueProvider<TTrackIdentifier>(stationTrackProvider);
+        var provider = new StationQueueProvider<TTrackIdentifier>(stationTrackProvider, source);
         // Refill the queue from the beginning.
         if (!await provider.RefillQueueAsync())
         {

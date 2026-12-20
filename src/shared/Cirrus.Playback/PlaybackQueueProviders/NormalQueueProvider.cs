@@ -45,6 +45,8 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
 
     #region Bindable stateful properties
 
+    public override PlaybackSource? Source { get; }
+
     public override IAudioTrack<TTrackIdentifier>? CurrentTrack
     {
         get
@@ -101,8 +103,9 @@ public sealed class NormalQueueProvider<TTrackIdentifier> : PlaybackQueueProvide
     ///     Playback mode of the queue. Defaults to null, indicating getting the settings from user preferences.
     /// </param>
     public NormalQueueProvider(IAudioTrack<TTrackIdentifier>[] audioTracks, int startingTrackIndex = -1,
-        PlaybackMode? playbackMode = null)
+        PlaybackMode? playbackMode = null, PlaybackSource? source = null)
     {
+        Source = source;
         _queue = audioTracks.ToList();
         _currentPlaybackMode = playbackMode ??
                                UserPreferenceService.GetService()?.Playback.PlaybackMode ??

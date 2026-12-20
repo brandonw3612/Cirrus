@@ -21,9 +21,11 @@ public sealed partial class PrefetchedIntelligentQueueProvider<TTrackIdentifier>
     /// Initializes a new instance of the <see cref="PrefetchedIntelligentQueueProvider{TTrackIdentifier}"/> class.
     /// </summary>
     /// <param name="audioTracks">Tracks to be added to the queue initially.</param>
-    public PrefetchedIntelligentQueueProvider(IAudioTrack<TTrackIdentifier>[] audioTracks)
+    public PrefetchedIntelligentQueueProvider(
+        IAudioTrack<TTrackIdentifier>[] audioTracks,
+        PlaybackSource? source = null)
     {
-        _normalQueueProvider = new(audioTracks, 0, PlaybackMode.RepeatAll);
+        _normalQueueProvider = new(audioTracks, 0, PlaybackMode.RepeatAll, source);
         _normalQueueProvider.CurrentTrackChanged += OnInnerCurrentTrackChanged;
         _normalQueueProvider.UpcomingTracksChanged += OnInnerUpcomingTracksChanged;
     }
@@ -82,6 +84,8 @@ public sealed partial class PrefetchedIntelligentQueueProvider<TTrackIdentifier>
     public override Task ResetAsync() => _normalQueueProvider.ResetAsync();
 
     #endregion
+
+    public override PlaybackSource? Source => _normalQueueProvider.Source;
 
     public override IAudioTrack<TTrackIdentifier>? CurrentTrack => _normalQueueProvider.CurrentTrack;
 

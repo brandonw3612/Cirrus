@@ -207,6 +207,11 @@ public abstract class PlaybackQueueProvider<TTrackIdentifier> : IDisposable wher
     #region Bindable stateful properties
 
     /// <summary>
+    /// Origin collection or surface that started this playback queue, if known.
+    /// </summary>
+    public virtual PlaybackSource? Source => null;
+
+    /// <summary>
     /// Current track in the playback queue.
     /// </summary>
     public abstract IAudioTrack<TTrackIdentifier>? CurrentTrack { get; }
