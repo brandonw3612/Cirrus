@@ -50,6 +50,7 @@ struct PlaybackControlBar: View {
     var onOpenDrawer: () -> Void = {}
     var onOpenArtist: ((UInt64) -> Void)? = nil
     var onOpenAlbum: ((UInt64) -> Void)? = nil
+    var onOpenSource: ((AppRoute) -> Void)? = nil
 
     @Environment(LibraryStore.self) private var libraryStore: LibraryStore?
 
@@ -249,7 +250,8 @@ struct PlaybackControlBar: View {
                 store.currentTrackMenuEntries(
                     library: libraryStore,
                     onOpenArtist: onOpenArtist,
-                    onOpenAlbum: onOpenAlbum
+                    onOpenAlbum: onOpenAlbum,
+                    onOpenSource: onOpenSource
                 )
             }) {
                 Image(systemName: "ellipsis")
@@ -266,7 +268,8 @@ extension PlaybackStore {
     func currentTrackMenuEntries(
         library: LibraryStore? = nil,
         onOpenArtist: ((UInt64) -> Void)? = nil,
-        onOpenAlbum: ((UInt64) -> Void)? = nil
+        onOpenAlbum: ((UInt64) -> Void)? = nil,
+        onOpenSource: ((AppRoute) -> Void)? = nil
     ) -> [NativeMenuEntry] {
         var entries: [NativeMenuEntry] = []
 
@@ -276,8 +279,13 @@ extension PlaybackStore {
 
         let navigableArtists = artistReferences.filter { $0.artistId > 0 }
         let navigableAlbumId = albumId.flatMap { $0 > 0 ? $0 : nil }
+        let navigableSource: (PlaybackSource, AppRoute)? = playbackSource.flatMap { source in
+            guard let route = source.route else { return nil }
+            return (source, route)
+        }
         let hasNavigationItems = (onOpenArtist != nil && !navigableArtists.isEmpty)
             || (onOpenAlbum != nil && navigableAlbumId != nil)
+            || (onOpenSource != nil && navigableSource != nil)
 
         if hasNavigationItems && !entries.isEmpty {
             entries.append(.divider)
@@ -306,6 +314,12 @@ extension PlaybackStore {
             let albumMenuTitle = trimmedAlbumTitle.isEmpty ? "Go to Album" : "Go to \(trimmedAlbumTitle)"
             entries.append(.item(title: albumMenuTitle, systemImage: "square.stack") {
                 onOpenAlbum(navigableAlbumId)
+            })
+        }
+
+        if let (source, route) = navigableSource, let onOpenSource {
+            entries.append(.item(title: source.menuTitle, systemImage: PlaybackSource.menuSymbolName) {
+                onOpenSource(route)
             })
         }
 

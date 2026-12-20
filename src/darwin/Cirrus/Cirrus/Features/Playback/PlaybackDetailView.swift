@@ -17,6 +17,7 @@ struct PlaybackDetailView: View {
     var onClose: () -> Void
     var onOpenArtist: ((UInt64) -> Void)?
     var onOpenAlbum: ((UInt64) -> Void)?
+    var onOpenSource: ((AppRoute) -> Void)?
 
     @State private var contentSize: CGSize = .zero
 
@@ -37,7 +38,8 @@ struct PlaybackDetailView: View {
                 PlaybackDetailControls(
                     viewModel: viewModel,
                     onOpenArtist: onOpenArtist,
-                    onOpenAlbum: onOpenAlbum
+                    onOpenAlbum: onOpenAlbum,
+                    onOpenSource: onOpenSource
                 )
                     .playbackDetailSlot(.controls)
                 if let sidePanel {
@@ -116,7 +118,7 @@ struct PlaybackDetailView: View {
         case .lyrics:
             LyricsPanel(viewModel: viewModel)
         case .queue:
-            PlaybackQueueList()
+            PlaybackQueueList(onOpenSource: onOpenSource)
         }
     }
 }

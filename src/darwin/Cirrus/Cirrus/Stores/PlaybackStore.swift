@@ -32,6 +32,125 @@ extension PlaybackMode {
     }
 }
 
+extension PlaybackSource {
+    var isDisplayable: Bool {
+        switch kind {
+        case .unknown, .unknownValue:
+            return false
+        default:
+            return true
+        }
+    }
+
+    var symbolName: String {
+        switch kind {
+        case .playlist: "music.note.list"
+        case .intelligentStation: "waveform.path.ecg"
+        case .album: "square.stack"
+        case .artistTopTracks: "music.microphone"
+        case .searchResult: "magnifyingglass"
+        case .dailyMix: "star.hexagon"
+        case .browseNewTracks, .browseBanner: "globe"
+        case .cloudDrive: "cloud"
+        case .userTopChart: "chart.bar"
+        case .personalStation: "radio"
+        case .unknown, .unknownValue: "music.note"
+        }
+    }
+
+    /// Secondary eyebrow label shown above the source title in the queue header.
+    var headerEyebrow: String {
+        switch kind {
+        case .playlist: "Playing from Playlist"
+        case .intelligentStation: "Playing from Heartbeat Mode"
+        case .album: "Playing from Album"
+        case .artistTopTracks: "Playing from Artist"
+        case .searchResult: "Playing from Search"
+        case .dailyMix, .browseNewTracks, .browseBanner, .cloudDrive, .userTopChart, .personalStation:
+            "Playing from"
+        case .unknown, .unknownValue: ""
+        }
+    }
+
+    /// Primary display title for the source.
+    var displayTitle: String {
+        let trimmed = title?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let nonEmptyTitle = (trimmed?.isEmpty == false) ? trimmed : nil
+
+        switch kind {
+        case .playlist:
+            return nonEmptyTitle ?? "Playlist"
+        case .intelligentStation:
+            return nonEmptyTitle ?? "Heartbeat Mode"
+        case .album:
+            return nonEmptyTitle ?? "Album"
+        case .artistTopTracks:
+            return nonEmptyTitle ?? "Artist"
+        case .searchResult:
+            return nonEmptyTitle ?? "Search"
+        case .dailyMix:
+            return "Daily Mix"
+        case .browseNewTracks:
+            return "New Tracks"
+        case .browseBanner:
+            return "Featured"
+        case .cloudDrive:
+            return "Cloud Drive"
+        case .userTopChart:
+            if let nickname = nonEmptyTitle {
+                return "\(nickname)'s Top Chart"
+            }
+            return "Top Chart"
+        case .personalStation:
+            return "Personal Station"
+        case .unknown, .unknownValue:
+            return ""
+        }
+    }
+
+    static let menuSymbolName = "dot.radiowaves.left.and.right"
+
+    var isCircularArtwork: Bool {
+        kind == .artistTopTracks
+    }
+
+    func artworkURL(size: Int = 120) -> URL? {
+        NeteaseImageURL.resized(artworkUrl, size: size)
+    }
+
+    /// Menu item label used in playback "More" menus when the source is navigable.
+    var menuTitle: String {
+        "Go to Source (\(displayTitle))"
+    }
+
+    /// Navigable app route for this playback source, or `nil` when navigation is not supported.
+    var route: AppRoute? {
+        switch kind {
+        case .playlist, .intelligentStation:
+            guard let targetId, targetId > 0 else { return nil }
+            return .playlist(targetId)
+        case .album:
+            guard let targetId, targetId > 0 else { return nil }
+            return .album(targetId)
+        case .artistTopTracks:
+            guard let targetId, targetId > 0 else { return nil }
+            return .artist(targetId)
+        case .dailyMix:
+            return .forYou
+        case .browseNewTracks:
+            return .browse
+        case .cloudDrive:
+            return .drive
+        case .userTopChart:
+            guard let targetId, targetId > 0 else { return nil }
+            let nickname = title?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            return .userTopChart(userId: targetId, nickname: nickname)
+        case .searchResult, .browseBanner, .personalStation, .unknown, .unknownValue:
+            return nil
+        }
+    }
+}
+
 @Observable
 final class PlaybackStore {
     private(set) var trackId: UInt64?
@@ -44,6 +163,7 @@ final class PlaybackStore {
     private(set) var artworkURL: URL?
     /// Unresized artwork address of the current track, for surfaces that need a larger rendition.
     private(set) var artworkSourceURL: String?
+    private(set) var playbackSource: PlaybackSource?
 
     private(set) var isControlAvailable: Bool = false
     private(set) var isPlaying: Bool = false
@@ -186,6 +306,12 @@ final class PlaybackStore {
         store.isExplicit = true
         store.artworkSourceURL = "https://p1.music.126.net/8ntqHPDwLCVZZcn3PXqREw==/109951168666900730.jpg"
         store.artworkURL = NeteaseImageURL.resized(store.artworkSourceURL, size: 240)
+        store.playbackSource = PlaybackSource(
+            kind: .album,
+            title: "Stick Season",
+            targetId: 200,
+            artworkUrl: store.artworkSourceURL
+        )
         store.isControlAvailable = isControlAvailable
         store.isPlaying = isPlaying
         store.isPreviousAvailable = true
@@ -580,6 +706,7 @@ final class PlaybackStore {
         playbackMode = snapshot.playbackMode
         isLiked = snapshot.isLiked
         canLike = snapshot.canLike
+        playbackSource = snapshot.playbackSource
 
         if abs(volume - snapshot.volume) >= 0.002 {
             volume = snapshot.volume

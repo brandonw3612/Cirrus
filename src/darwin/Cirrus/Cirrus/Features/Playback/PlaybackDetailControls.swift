@@ -9,6 +9,7 @@ struct PlaybackDetailControls: View {
     @Bindable var viewModel: PlaybackDetailViewModel
     var onOpenArtist: ((UInt64) -> Void)?
     var onOpenAlbum: ((UInt64) -> Void)?
+    var onOpenSource: ((AppRoute) -> Void)?
 
     @State private var isAudioControlPresented = false
 
@@ -80,7 +81,8 @@ struct PlaybackDetailControls: View {
                 store.currentTrackMenuEntries(
                     library: libraryStore,
                     onOpenArtist: onOpenArtist,
-                    onOpenAlbum: onOpenAlbum
+                    onOpenAlbum: onOpenAlbum,
+                    onOpenSource: onOpenSource
                 )
             }) {
                 Label("More", systemImage: "ellipsis")

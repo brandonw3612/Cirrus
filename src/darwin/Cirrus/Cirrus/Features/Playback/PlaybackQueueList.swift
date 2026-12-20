@@ -4,6 +4,7 @@ import SwiftUI
 /// Upcoming tracks of the playback queue, shown as the side panel of the playback detail page.
 struct PlaybackQueueList: View {
     @Environment(PlaybackStore.self) private var store
+    var onOpenSource: ((AppRoute) -> Void)? = nil
 
     private var indexedEntries: [QueueEntry] {
         var counts: [UInt64: Int] = [:]
@@ -15,13 +16,19 @@ struct PlaybackQueueList: View {
     }
 
     var body: some View {
-        Group {
+        VStack(alignment: .leading, spacing: 12) {
+            if let source = store.playbackSource, source.isDisplayable {
+                PlaybackSourceHeader(source: source, onOpenSource: onOpenSource)
+                    .padding(.trailing, 12)
+            }
+
             if store.upcomingTracks.isEmpty {
                 ContentUnavailableView(
                     "Nothing Up Next",
                     systemImage: "list.bullet",
                     description: Text("Tracks queued after the current one appear here.")
                 )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
                     LazyVStack(spacing: 2) {
@@ -41,6 +48,109 @@ struct PlaybackQueueList: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+}
+
+private struct PlaybackSourceHeader: View {
+    let source: PlaybackSource
+    let onOpenSource: ((AppRoute) -> Void)?
+
+    @State private var isHovered = false
+
+    private var navigableRoute: AppRoute? {
+        guard onOpenSource != nil else { return nil }
+        return source.route
+    }
+
+    var body: some View {
+        if let route = navigableRoute, let onOpenSource {
+            Button {
+                onOpenSource(route)
+            } label: {
+                headerContent(showsChevron: true)
+            }
+            .buttonStyle(.plain)
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(Color.primary.opacity(isHovered ? 0.08 : 0))
+            )
+            .contentShape(.rect(cornerRadius: 8, style: .continuous))
+            .onHover { isHovered = $0 }
+            .animation(.easeOut(duration: 0.15), value: isHovered)
+            .help("Go to \(source.displayTitle)")
+        } else {
+            headerContent(showsChevron: false)
+        }
+    }
+
+    private func headerContent(showsChevron: Bool) -> some View {
+        HStack(spacing: 12) {
+            sourceLeadingMedia
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(source.headerEyebrow)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                Text(source.displayTitle)
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            if showsChevron {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, 8)
+        .padding(.vertical, 8)
+    }
+
+    @ViewBuilder
+    private var sourceLeadingMedia: some View {
+        let size: CGFloat = 44
+        if let artworkURL = source.artworkURL(size: 120) {
+            let image = RemoteImage(url: artworkURL, maxPixelSize: 120) {
+                sourceIconBadge(size: size)
+            }
+            .frame(width: size, height: size)
+
+            if source.isCircularArtwork {
+                image
+                    .clipShape(Circle())
+                    .accessibilityHidden(true)
+            } else {
+                image
+                    .clipShape(.rect(cornerRadius: 6, style: .continuous))
+                    .accessibilityHidden(true)
+            }
+        } else {
+            sourceIconBadge(size: size)
+        }
+    }
+
+    private func sourceIconBadge(size: CGFloat) -> some View {
+        let badge = Image(systemName: source.symbolName)
+            .font(.system(size: 18, weight: .medium))
+            .foregroundStyle(.secondary)
+            .frame(width: size, height: size)
+
+        return Group {
+            if source.isCircularArtwork {
+                badge.background(Circle().fill(Color.primary.opacity(0.08)))
+            } else {
+                badge.background(
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(Color.primary.opacity(0.08))
+                )
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 

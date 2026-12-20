@@ -217,6 +217,9 @@ struct ContentView: View {
                     },
                     onOpenAlbum: { albumId in
                         navigationStore.push(.album(albumId))
+                    },
+                    onOpenSource: { route in
+                        navigationStore.push(route)
                     }
                 )
                     .frame(maxWidth: min(max(detailColumnMetrics.width - 32, 0), 1000))
@@ -240,6 +243,10 @@ struct ContentView: View {
                     onOpenAlbum: { albumId in
                         setPlaybackDetailPresented(false)
                         navigationStore.push(.album(albumId))
+                    },
+                    onOpenSource: { route in
+                        setPlaybackDetailPresented(false)
+                        navigationStore.push(route)
                     }
                 )
                 // Slide the page as one piece: without a geometry group, content that appears
