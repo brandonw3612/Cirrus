@@ -512,26 +512,14 @@ struct ArtistDetailView: View {
         } badgeOverlay: {
             EmptyView()
         } menuEntries: {
-            var entries: [NativeMenuEntry] = [
-                .item(title: "Play", systemImage: "play") {
-                    Task { await viewModel.playAlbum(album) }
-                },
-                .divider
-            ]
-
-            if let shareURL {
-                entries.append(.share(url: shareURL, subject: album.title))
-            }
-
-            entries.append(.item(title: "Copy Link", systemImage: "link") {
-                viewModel.copyAlbumLink(album.albumId)
-            })
-
-            entries.append(.item(title: "Open in Browser", systemImage: "safari") {
-                viewModel.openAlbumInBrowser(album.albumId)
-            })
-
-            return entries
+            MediaCardMenu.albumEntries(
+                for: album,
+                shareURL: shareURL,
+                onPlay: { Task { await viewModel.playAlbum(album) } },
+                onSelectArtist: nil,
+                onCopyLink: { viewModel.copyAlbumLink(album.albumId) },
+                onOpenInBrowser: { viewModel.openAlbumInBrowser(album.albumId) }
+            )
         }
     }
 

@@ -7,6 +7,7 @@ struct SearchResultView: View {
 
     @Environment(AccountStore.self) private var accountStore
     @Environment(PlaybackStore.self) private var playbackStore
+    @Environment(LibraryStore.self) private var libraryStore: LibraryStore?
 
     @State private var viewModel: SearchResultViewModel
     @State private var showsAlbumColumn = true
@@ -523,57 +524,29 @@ struct SearchResultView: View {
     }
 
     private func albumMenuEntries(for album: AlbumReference) -> [NativeMenuEntry] {
-        var entries: [NativeMenuEntry] = [
-            .item(title: "Play", systemImage: "play") {
-                Task { await viewModel.playAlbum(album.albumId) }
-            }
-        ]
-        if let onSelectArtist {
-            let artists = album.artists.filter { $0.artistId > 0 }
-            if artists.count == 1, let artist = artists.first {
-                entries.append(.divider)
-                entries.append(.item(title: "Go to \(artist.name)", systemImage: "music.microphone") {
-                    onSelectArtist(artist.artistId)
-                })
-            } else if artists.count > 1 {
-                entries.append(.divider)
-                entries.append(.submenu(
-                    title: "Go to Artist",
-                    systemImage: "music.microphone",
-                    entries: artists.map { artist in
-                        .item(title: artist.name, systemImage: "music.microphone") {
-                            onSelectArtist(artist.artistId)
-                        }
-                    }
-                ))
-            }
-        }
-        entries.append(.divider)
         let url = viewModel.albumShareURL(album.albumId)
-        if let url { entries.append(.share(url: url, subject: album.title)) }
-        entries.append(.item(title: "Copy Link", systemImage: "link") { viewModel.copyLink(url) })
-        entries.append(.item(title: "Open in Browser", systemImage: "safari") { viewModel.openInBrowser(url) })
-        return entries
+        return MediaCardMenu.albumEntries(
+            for: album,
+            shareURL: url,
+            onPlay: { Task { await viewModel.playAlbum(album.albumId) } },
+            onSelectArtist: onSelectArtist,
+            onCopyLink: { viewModel.copyLink(url) },
+            onOpenInBrowser: { viewModel.openInBrowser(url) }
+        )
     }
 
     private func playlistMenuEntries(for playlist: PlaylistReference) -> [NativeMenuEntry] {
-        var entries: [NativeMenuEntry] = [
-            .item(title: "Play", systemImage: "play") {
-                Task { await viewModel.playPlaylist(playlist.playlistId) }
-            }
-        ]
-        if let onSelectUser, playlist.creatorId > 0, let creator = playlist.creatorNickname?.trimmingCharacters(in: .whitespacesAndNewlines), !creator.isEmpty {
-            entries.append(.divider)
-            entries.append(.item(title: "Go to \(creator)", systemImage: "person") {
-                onSelectUser(playlist.creatorId)
-            })
-        }
-        entries.append(.divider)
         let url = viewModel.playlistShareURL(playlist.playlistId)
-        if let url { entries.append(.share(url: url, subject: playlist.title)) }
-        entries.append(.item(title: "Copy Link", systemImage: "link") { viewModel.copyLink(url) })
-        entries.append(.item(title: "Open in Browser", systemImage: "safari") { viewModel.openInBrowser(url) })
-        return entries
+        return MediaCardMenu.playlistEntries(
+            for: playlist,
+            accountId: accountStore.user?.userId ?? 0,
+            libraryStore: libraryStore,
+            shareURL: url,
+            onPlay: { Task { await viewModel.playPlaylist(playlist.playlistId) } },
+            onSelectUser: onSelectUser,
+            onCopyLink: { viewModel.copyLink(url) },
+            onOpenInBrowser: { viewModel.openInBrowser(url) }
+        )
     }
 
     private func userMenuEntries(for user: UserReference) -> [NativeMenuEntry] {

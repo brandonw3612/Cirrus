@@ -9,22 +9,26 @@ struct BrowseView: View {
 
     @Environment(AccountStore.self) private var accountStore
     @Environment(PlaybackStore.self) private var playbackStore
+    @Environment(LibraryStore.self) private var libraryStore: LibraryStore?
 
     @State private var viewModel: BrowseViewModel
 
     var onSelectPlaylist: ((UInt64) -> Void)? = nil
     var onSelectAlbum: ((UInt64) -> Void)? = nil
     var onSelectArtist: ((UInt64) -> Void)? = nil
+    var onSelectUser: ((UInt64) -> Void)? = nil
 
     init(
         onSelectPlaylist: ((UInt64) -> Void)? = nil,
         onSelectAlbum: ((UInt64) -> Void)? = nil,
-        onSelectArtist: ((UInt64) -> Void)? = nil
+        onSelectArtist: ((UInt64) -> Void)? = nil,
+        onSelectUser: ((UInt64) -> Void)? = nil
     ) {
         _viewModel = State(initialValue: BrowseViewModel())
         self.onSelectPlaylist = onSelectPlaylist
         self.onSelectAlbum = onSelectAlbum
         self.onSelectArtist = onSelectArtist
+        self.onSelectUser = onSelectUser
     }
 
     #if DEBUG
@@ -32,12 +36,14 @@ struct BrowseView: View {
         previewViewModel: BrowseViewModel,
         onSelectPlaylist: ((UInt64) -> Void)? = nil,
         onSelectAlbum: ((UInt64) -> Void)? = nil,
-        onSelectArtist: ((UInt64) -> Void)? = nil
+        onSelectArtist: ((UInt64) -> Void)? = nil,
+        onSelectUser: ((UInt64) -> Void)? = nil
     ) {
         _viewModel = State(initialValue: previewViewModel)
         self.onSelectPlaylist = onSelectPlaylist
         self.onSelectAlbum = onSelectAlbum
         self.onSelectArtist = onSelectArtist
+        self.onSelectUser = onSelectUser
     }
     #endif
 
@@ -370,7 +376,7 @@ struct BrowseView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             }
         } menuEntries: {
-            playlistMenuEntries(playlistId: playlist.playlistId, title: playlist.title)
+            playlistMenuEntries(for: playlist)
         }
     }
 
@@ -403,56 +409,44 @@ struct BrowseView: View {
         }
     }
 
-    private func playlistMenuEntries(playlistId: UInt64, title: String) -> [NativeMenuEntry] {
-        var entries: [NativeMenuEntry] = [
-            .item(title: "Play", systemImage: "play") {
-                Task { await viewModel.playPlaylist(playlistId) }
-            },
-            .divider
-        ]
-        let url = viewModel.playlistShareURL(playlistId)
-        if let url { entries.append(.share(url: url, subject: title)) }
-        entries.append(.item(title: "Copy Link", systemImage: "link") { viewModel.copyLink(url) })
-        entries.append(.item(title: "Open in Browser", systemImage: "safari") { viewModel.openInBrowser(url) })
-        return entries
+    private func playlistMenuEntries(for playlist: PlaylistReference) -> [NativeMenuEntry] {
+        let url = viewModel.playlistShareURL(playlist.playlistId)
+        return MediaCardMenu.playlistEntries(
+            for: playlist,
+            accountId: accountStore.user?.userId ?? 0,
+            libraryStore: libraryStore,
+            shareURL: url,
+            onPlay: { Task { await viewModel.playPlaylist(playlist.playlistId) } },
+            onSelectUser: onSelectUser,
+            onCopyLink: { viewModel.copyLink(url) },
+            onOpenInBrowser: { viewModel.openInBrowser(url) }
+        )
     }
 
     private func chartMenuEntries(for chart: ChartReference) -> [NativeMenuEntry] {
-        playlistMenuEntries(playlistId: chart.playlistId, title: chart.title)
-    }
-
-    private func albumMenuEntries(for album: AlbumReference) -> [NativeMenuEntry] {
         var entries: [NativeMenuEntry] = [
             .item(title: "Play", systemImage: "play") {
-                Task { await viewModel.playAlbum(album.albumId) }
-            }
+                Task { await viewModel.playPlaylist(chart.playlistId) }
+            },
+            .divider
         ]
-        if let onSelectArtist {
-            let artists = album.artists.filter { $0.artistId > 0 }
-            if artists.count == 1, let artist = artists.first {
-                entries.append(.divider)
-                entries.append(.item(title: "Go to \(artist.name)", systemImage: "music.microphone") {
-                    onSelectArtist(artist.artistId)
-                })
-            } else if artists.count > 1 {
-                entries.append(.divider)
-                entries.append(.submenu(
-                    title: "Go to Artist",
-                    systemImage: "music.microphone",
-                    entries: artists.map { artist in
-                        .item(title: artist.name, systemImage: "music.microphone") {
-                            onSelectArtist(artist.artistId)
-                        }
-                    }
-                ))
-            }
-        }
-        entries.append(.divider)
-        let url = viewModel.albumShareURL(album.albumId)
-        if let url { entries.append(.share(url: url, subject: album.title)) }
+        let url = viewModel.playlistShareURL(chart.playlistId)
+        if let url { entries.append(.share(url: url, subject: chart.title)) }
         entries.append(.item(title: "Copy Link", systemImage: "link") { viewModel.copyLink(url) })
         entries.append(.item(title: "Open in Browser", systemImage: "safari") { viewModel.openInBrowser(url) })
         return entries
+    }
+
+    private func albumMenuEntries(for album: AlbumReference) -> [NativeMenuEntry] {
+        let url = viewModel.albumShareURL(album.albumId)
+        return MediaCardMenu.albumEntries(
+            for: album,
+            shareURL: url,
+            onPlay: { Task { await viewModel.playAlbum(album.albumId) } },
+            onSelectArtist: onSelectArtist,
+            onCopyLink: { viewModel.copyLink(url) },
+            onOpenInBrowser: { viewModel.openInBrowser(url) }
+        )
     }
 
     private func artistMenuEntries(for artist: ArtistReference) -> [NativeMenuEntry] {

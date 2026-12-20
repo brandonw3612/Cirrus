@@ -8,22 +8,26 @@ struct ForYouView: View {
 
     @Environment(AccountStore.self) private var accountStore
     @Environment(PlaybackStore.self) private var playbackStore
+    @Environment(LibraryStore.self) private var libraryStore: LibraryStore?
 
     @State private var viewModel: ForYouViewModel
 
     var onSelectPlaylist: ((UInt64) -> Void)? = nil
     var onSelectAlbum: ((UInt64) -> Void)? = nil
     var onSelectArtist: ((UInt64) -> Void)? = nil
+    var onSelectUser: ((UInt64) -> Void)? = nil
 
     init(
         onSelectPlaylist: ((UInt64) -> Void)? = nil,
         onSelectAlbum: ((UInt64) -> Void)? = nil,
-        onSelectArtist: ((UInt64) -> Void)? = nil
+        onSelectArtist: ((UInt64) -> Void)? = nil,
+        onSelectUser: ((UInt64) -> Void)? = nil
     ) {
         _viewModel = State(initialValue: ForYouViewModel())
         self.onSelectPlaylist = onSelectPlaylist
         self.onSelectAlbum = onSelectAlbum
         self.onSelectArtist = onSelectArtist
+        self.onSelectUser = onSelectUser
     }
 
     #if DEBUG
@@ -31,12 +35,14 @@ struct ForYouView: View {
         previewViewModel: ForYouViewModel,
         onSelectPlaylist: ((UInt64) -> Void)? = nil,
         onSelectAlbum: ((UInt64) -> Void)? = nil,
-        onSelectArtist: ((UInt64) -> Void)? = nil
+        onSelectArtist: ((UInt64) -> Void)? = nil,
+        onSelectUser: ((UInt64) -> Void)? = nil
     ) {
         _viewModel = State(initialValue: previewViewModel)
         self.onSelectPlaylist = onSelectPlaylist
         self.onSelectAlbum = onSelectAlbum
         self.onSelectArtist = onSelectArtist
+        self.onSelectUser = onSelectUser
     }
     #endif
 
@@ -344,42 +350,29 @@ struct ForYouView: View {
     }
 
     private func playlistMenuEntries(for playlist: PlaylistReference) -> [NativeMenuEntry] {
-        var entries: [NativeMenuEntry] = [
-            .item(title: "Play", systemImage: "play") {
-                Task { await viewModel.playPlaylist(playlist.playlistId) }
-            },
-            .divider
-        ]
         let url = viewModel.playlistShareURL(playlist.playlistId)
-        if let url { entries.append(.share(url: url, subject: playlist.title)) }
-        entries.append(.item(title: "Copy Link", systemImage: "link") { viewModel.copyLink(url) })
-        entries.append(.item(title: "Open in Browser", systemImage: "safari") { viewModel.openInBrowser(url) })
-        return entries
+        return MediaCardMenu.playlistEntries(
+            for: playlist,
+            accountId: accountStore.user?.userId ?? 0,
+            libraryStore: libraryStore,
+            shareURL: url,
+            onPlay: { Task { await viewModel.playPlaylist(playlist.playlistId) } },
+            onSelectUser: onSelectUser,
+            onCopyLink: { viewModel.copyLink(url) },
+            onOpenInBrowser: { viewModel.openInBrowser(url) }
+        )
     }
 
     private func releaseMenuEntries(for album: AlbumReference) -> [NativeMenuEntry] {
-        var entries: [NativeMenuEntry] = [
-            .item(title: "Play", systemImage: "play") {
-                viewModel.playNewRelease(album.albumId)
-            }
-        ]
-        if let onSelectAlbum {
-            entries.append(.item(title: "Go to Album", systemImage: "square.stack") {
-                onSelectAlbum(album.albumId)
-            })
-        }
-        if let onSelectArtist, let artist = album.artists.first(where: { $0.artistId > 0 }) {
-            entries.append(.divider)
-            entries.append(.item(title: "Go to \(artist.name)", systemImage: "music.microphone") {
-                onSelectArtist(artist.artistId)
-            })
-        }
-        entries.append(.divider)
         let url = viewModel.albumShareURL(album.albumId)
-        if let url { entries.append(.share(url: url, subject: album.title)) }
-        entries.append(.item(title: "Copy Link", systemImage: "link") { viewModel.copyLink(url) })
-        entries.append(.item(title: "Open in Browser", systemImage: "safari") { viewModel.openInBrowser(url) })
-        return entries
+        return MediaCardMenu.albumEntries(
+            for: album,
+            shareURL: url,
+            onPlay: { viewModel.playNewRelease(album.albumId) },
+            onSelectArtist: onSelectArtist,
+            onCopyLink: { viewModel.copyLink(url) },
+            onOpenInBrowser: { viewModel.openInBrowser(url) }
+        )
     }
 
     // MARK: - States

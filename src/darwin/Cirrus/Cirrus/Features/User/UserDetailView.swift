@@ -4,6 +4,7 @@ import SwiftUI
 
 struct UserDetailView: View {
     @Environment(AccountStore.self) private var accountStore
+    @Environment(LibraryStore.self) private var libraryStore: LibraryStore?
 
     @State private var viewModel: UserDetailViewModel
     @State private var isHeaderCompact = false
@@ -485,40 +486,17 @@ struct UserDetailView: View {
             .padding(8)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         } menuEntries: {
-            var entries: [NativeMenuEntry] = []
-
-            if playlist.trackCount > 0 {
-                entries.append(.item(title: "Play", systemImage: "play") {
-                    Task { await viewModel.playPlaylist(playlist) }
-                })
-                entries.append(.divider)
-            }
-
-            let currentProfileUserId = viewModel.profile?.userId ?? viewModel.userId
-            if let onSelectCreator,
-               playlist.creatorId > 0,
-               playlist.creatorId != currentProfileUserId {
-                let trimmedCreator = playlist.creatorNickname?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-                let creatorMenuTitle = trimmedCreator.isEmpty ? "Go to User" : "Go to \(trimmedCreator)"
-                entries.append(.item(title: creatorMenuTitle, systemImage: "person") {
-                    onSelectCreator(playlist.creatorId)
-                })
-                entries.append(.divider)
-            }
-
-            if let shareURL {
-                entries.append(.share(url: shareURL, subject: playlist.title))
-            }
-
-            entries.append(.item(title: "Copy Link", systemImage: "link") {
-                viewModel.copyPlaylistLink(playlist.playlistId)
-            })
-
-            entries.append(.item(title: "Open in Browser", systemImage: "safari") {
-                viewModel.openPlaylistInBrowser(playlist.playlistId)
-            })
-
-            return entries
+            MediaCardMenu.playlistEntries(
+                for: playlist,
+                accountId: accountStore.user?.userId ?? 0,
+                libraryStore: libraryStore,
+                excludedCreatorId: viewModel.profile?.userId ?? viewModel.userId,
+                shareURL: shareURL,
+                onPlay: playlist.trackCount > 0 ? { Task { await viewModel.playPlaylist(playlist) } } : nil,
+                onSelectUser: onSelectCreator,
+                onCopyLink: { viewModel.copyPlaylistLink(playlist.playlistId) },
+                onOpenInBrowser: { viewModel.openPlaylistInBrowser(playlist.playlistId) }
+            )
         }
     }
 

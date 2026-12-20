@@ -276,6 +276,28 @@ struct ContentView: View {
             }
             .environment(libraryStore)
         }
+        .alert(
+            libraryStore.playlistConfirmationRequest?.action == .delete ? "Delete Playlist" : "Unsubscribe Playlist",
+            isPresented: Binding(
+                get: { libraryStore.playlistConfirmationRequest != nil },
+                set: { if !$0 { libraryStore.playlistConfirmationRequest = nil } }
+            ),
+            presenting: libraryStore.playlistConfirmationRequest
+        ) { request in
+            Button(request.action == .delete ? "Delete" : "Unsubscribe", role: .destructive) {
+                libraryStore.playlistConfirmationRequest = nil
+                Task { await libraryStore.confirmPlaylistAction(request) }
+            }
+            Button("Cancel", role: .cancel) {
+                libraryStore.playlistConfirmationRequest = nil
+            }
+        } message: { request in
+            if request.action == .delete {
+                Text("Are you sure you want to delete \"\(request.playlist.title)\"? This action cannot be undone.")
+            } else {
+                Text("Are you sure you want to remove \"\(request.playlist.title)\" from your subscribed playlists?")
+            }
+        }
         .sheet(isPresented: $isSettingsPresented) {
             #if DEBUG
             if isPreview {
@@ -435,6 +457,9 @@ struct ContentView: View {
                 },
                 onSelectArtist: { artistId in
                     navigationStore.push(.artist(artistId))
+                },
+                onSelectUser: { userId in
+                    navigationStore.push(.userProfile(userId))
                 }
             )
 
@@ -448,6 +473,9 @@ struct ContentView: View {
                 },
                 onSelectArtist: { artistId in
                     navigationStore.push(.artist(artistId))
+                },
+                onSelectUser: { userId in
+                    navigationStore.push(.userProfile(userId))
                 }
             )
 
@@ -583,6 +611,9 @@ struct ContentView: View {
                 },
                 onSelectArtist: { artistId in
                     navigationStore.push(.artist(artistId))
+                },
+                onSelectUser: { userId in
+                    navigationStore.push(.userProfile(userId))
                 }
             )
 
@@ -597,6 +628,9 @@ struct ContentView: View {
                 },
                 onSelectArtist: { artistId in
                     navigationStore.push(.artist(artistId))
+                },
+                onSelectUser: { userId in
+                    navigationStore.push(.userProfile(userId))
                 }
             )
 

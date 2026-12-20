@@ -412,15 +412,9 @@ struct TrackRowView: View {
             .item(title: "Play Next", systemImage: "text.line.first.and.arrowtriangle.forward", action: onPlayNext),
             .item(title: "Play Last", systemImage: "text.line.last.and.arrowtriangle.forward", action: onPlayLast)
         ]
-        let addToPlaylist = libraryStore?.addToPlaylistMenuEntry(trackIds: [item.trackId])
-        if addToPlaylist != nil || onRemoveFromPlaylist != nil {
+        if let addToPlaylist = libraryStore?.addToPlaylistMenuEntry(trackIds: [item.trackId]) {
             entries.append(.divider)
-        }
-        if let addToPlaylist {
             entries.append(addToPlaylist)
-        }
-        if let onRemoveFromPlaylist {
-            entries.append(.item(title: "Remove from Playlist", systemImage: "trash", action: onRemoveFromPlaylist))
         }
 
         var hasNavigationItems = false
@@ -459,6 +453,10 @@ struct TrackRowView: View {
         }
         entries.append(.item(title: "Copy Link", systemImage: "link", action: onCopyLink))
         entries.append(.item(title: "Open in Browser", systemImage: "safari", action: onOpenInBrowser))
+        if let onRemoveFromPlaylist {
+            entries.append(.divider)
+            entries.append(.item(title: "Remove from Playlist", systemImage: "trash", action: onRemoveFromPlaylist))
+        }
         return entries
     }
 }

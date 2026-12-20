@@ -247,48 +247,14 @@ struct LibraryView: View {
     }
 
     private func albumMenuEntries(for album: AlbumReference) -> [NativeMenuEntry] {
-        var entries: [NativeMenuEntry] = [
-            .item(title: "Play", systemImage: "play") {
-                Task { await viewModel.playAlbum(album) }
-            }
-        ]
-
-        if let onSelectArtist {
-            let navigableArtists = album.artists.filter { $0.artistId > 0 }
-            if navigableArtists.count == 1, let artist = navigableArtists.first {
-                entries.append(.divider)
-                entries.append(.item(title: "Go to \(artist.name)", systemImage: "music.microphone") {
-                    onSelectArtist(artist.artistId)
-                })
-            } else if navigableArtists.count > 1 {
-                entries.append(.divider)
-                entries.append(.submenu(
-                    title: "Go to Artist",
-                    systemImage: "music.microphone",
-                    entries: navigableArtists.map { artist in
-                        .item(title: artist.name, systemImage: "music.microphone") {
-                            onSelectArtist(artist.artistId)
-                        }
-                    }
-                ))
-            }
-        }
-
-        entries.append(.divider)
-
-        if let shareURL = viewModel.albumShareURL(for: album.albumId) {
-            entries.append(.share(url: shareURL, subject: album.title))
-        }
-
-        entries.append(.item(title: "Copy Link", systemImage: "link") {
-            viewModel.copyAlbumLink(album.albumId)
-        })
-
-        entries.append(.item(title: "Open in Browser", systemImage: "safari") {
-            viewModel.openAlbumInBrowser(album.albumId)
-        })
-
-        return entries
+        MediaCardMenu.albumEntries(
+            for: album,
+            shareURL: viewModel.albumShareURL(for: album.albumId),
+            onPlay: { Task { await viewModel.playAlbum(album) } },
+            onSelectArtist: onSelectArtist,
+            onCopyLink: { viewModel.copyAlbumLink(album.albumId) },
+            onOpenInBrowser: { viewModel.openAlbumInBrowser(album.albumId) }
+        )
     }
 
     private func artistMenuEntries(for artist: ArtistReference) -> [NativeMenuEntry] {

@@ -14,6 +14,7 @@ final class UserDetailViewModel {
     @ObservationIgnored private let toast = ToastController()
     @ObservationIgnored private var session: UserDetailSession?
     @ObservationIgnored private var observationTask: Task<Void, Never>?
+    @ObservationIgnored private var playlistRemovedTask: Task<Void, Never>?
     @ObservationIgnored private var hasLoadedOnce = false
     @ObservationIgnored private let isPreview: Bool
 
@@ -48,6 +49,7 @@ final class UserDetailViewModel {
 
     isolated deinit {
         observationTask?.cancel()
+        playlistRemovedTask?.cancel()
     }
 
     var profile: UserProfile? {
@@ -208,7 +210,26 @@ final class UserDetailViewModel {
         let created = try UserDetailSession.create(userId: userId)
         session = created
         startObserving(created)
+        startObservingRemovedPlaylists()
         return created
+    }
+
+    /// Drops playlists the signed-in user deletes or unsubscribes from on their own profile page.
+    private func startObservingRemovedPlaylists() {
+        playlistRemovedTask?.cancel()
+        guard let controller = try? LibraryController.current else { return }
+        let stream = controller.playlistRemoved()
+        playlistRemovedTask = Task { [weak self] in
+            do {
+                for try await removedPlaylistId in stream {
+                    guard !Task.isCancelled else { break }
+                    guard let self, self.snapshot.isPersonalProfile else { continue }
+                    _ = try? self.session?.removePlaylist(playlistId: removedPlaylistId)
+                }
+            } catch {
+                // Ignore stream cancellation / termination.
+            }
+        }
     }
 
     private func startObserving(_ session: UserDetailSession) {

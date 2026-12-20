@@ -14,6 +14,18 @@ struct PlaylistCreationFailure: Error {
     let message: String
 }
 
+/// A pending destructive playlist action awaiting confirmation in the main window.
+struct PlaylistConfirmationRequest: Identifiable {
+    enum Action {
+        case unsubscribe
+        case delete
+    }
+
+    let id = UUID()
+    let playlist: PlaylistReference
+    let action: Action
+}
+
 /// App-wide, observable view of `LibraryController`: the signed-in user's liked playlist
 /// and quick-access playlists, as shown in the sidebar, and the playlists tracks can be added to.
 @Observable
@@ -25,10 +37,15 @@ final class LibraryStore {
 
     /// The pending "New Playlist" request, presented as a sheet by the main window.
     var playlistCreationRequest: PlaylistCreationRequest?
+    /// The pending destructive playlist action (unsubscribe or delete), confirmed by the main window.
+    var playlistConfirmationRequest: PlaylistConfirmationRequest?
 
     @ObservationIgnored private let toast = ToastController()
     @ObservationIgnored private var controller: LibraryController?
     @ObservationIgnored private var observationTask: Task<Void, Never>?
+    @ObservationIgnored private var playlistRemovedTask: Task<Void, Never>?
+    private var localPlaylistSubscriptions: [UInt64: Bool] = [:]
+    private var playlistsInFlight: Set<UInt64> = []
 
     init(
         likedPlaylist: PlaylistReference? = nil,
@@ -42,6 +59,7 @@ final class LibraryStore {
 
     isolated deinit {
         observationTask?.cancel()
+        playlistRemovedTask?.cancel()
     }
 
     var isEmpty: Bool {
@@ -134,6 +152,119 @@ final class LibraryStore {
         return .success(created)
     }
 
+    // MARK: - Playlist Subscription & Deletion
+
+    private func isSubscribable(_ playlist: PlaylistReference, accountId: UInt64) -> Bool {
+        (playlist.creatorId > 0 && accountId != playlist.creatorId) || playlist.type == .chart
+    }
+
+    func isPlaylistSubscribed(_ playlist: PlaylistReference, accountId: UInt64) -> Bool {
+        guard accountId > 0 else { return false }
+        if let override = localPlaylistSubscriptions[playlist.playlistId] {
+            return override
+        }
+        if playlist.isSubscribed {
+            return true
+        }
+        if playlist.creatorId != accountId,
+           playlists.contains(where: { $0.playlistId == playlist.playlistId }) {
+            return true
+        }
+        return false
+    }
+
+    func canSubscribe(_ playlist: PlaylistReference, accountId: UInt64) -> Bool {
+        accountId > 0 && !isPlaylistSubscribed(playlist, accountId: accountId) && isSubscribable(playlist, accountId: accountId)
+    }
+
+    func canUnsubscribe(_ playlist: PlaylistReference, accountId: UInt64) -> Bool {
+        accountId > 0 && isPlaylistSubscribed(playlist, accountId: accountId) && isSubscribable(playlist, accountId: accountId)
+    }
+
+    func canDelete(_ playlist: PlaylistReference, accountId: UInt64) -> Bool {
+        accountId > 0 && playlist.creatorId > 0 && accountId == playlist.creatorId && playlist.type != .likelist
+    }
+
+    func subscribePlaylist(_ playlist: PlaylistReference) async {
+        guard let controller, !playlistsInFlight.contains(playlist.playlistId) else { return }
+        playlistsInFlight.insert(playlist.playlistId)
+        defer { playlistsInFlight.remove(playlist.playlistId) }
+
+        do {
+            let succeeded = try await controller.setPlaylistSubscription(playlistId: playlist.playlistId, subscribe: true)
+            if succeeded {
+                localPlaylistSubscriptions[playlist.playlistId] = true
+                toast.show("Subscribed to playlist.")
+            } else {
+                toast.show("Could not subscribe to playlist.")
+            }
+        } catch is CancellationError {
+            // Ignored.
+        } catch {
+            logError("Subscribe playlist", error)
+            toast.show(error.userFacingMessage)
+        }
+    }
+
+    func requestUnsubscribePlaylist(_ playlist: PlaylistReference) {
+        playlistConfirmationRequest = PlaylistConfirmationRequest(playlist: playlist, action: .unsubscribe)
+    }
+
+    func requestDeletePlaylist(_ playlist: PlaylistReference) {
+        playlistConfirmationRequest = PlaylistConfirmationRequest(playlist: playlist, action: .delete)
+    }
+
+    func confirmPlaylistAction(_ request: PlaylistConfirmationRequest) async {
+        switch request.action {
+        case .unsubscribe:
+            await unsubscribePlaylist(request.playlist)
+        case .delete:
+            await deletePlaylist(request.playlist)
+        }
+    }
+
+    func unsubscribePlaylist(_ playlist: PlaylistReference) async {
+        guard let controller, !playlistsInFlight.contains(playlist.playlistId) else { return }
+        playlistsInFlight.insert(playlist.playlistId)
+        defer { playlistsInFlight.remove(playlist.playlistId) }
+
+        do {
+            let succeeded = try await controller.setPlaylistSubscription(playlistId: playlist.playlistId, subscribe: false)
+            if succeeded {
+                localPlaylistSubscriptions[playlist.playlistId] = false
+                toast.show("Unsubscribed from playlist.")
+            } else {
+                toast.show("Could not unsubscribe from playlist.")
+            }
+        } catch is CancellationError {
+            // Ignored.
+        } catch {
+            logError("Unsubscribe playlist", error)
+            toast.show(error.userFacingMessage)
+        }
+    }
+
+    func deletePlaylist(_ playlist: PlaylistReference) async {
+        guard let controller, !playlistsInFlight.contains(playlist.playlistId) else { return }
+        playlistsInFlight.insert(playlist.playlistId)
+        defer { playlistsInFlight.remove(playlist.playlistId) }
+
+        do {
+            let succeeded = try await controller.deletePlaylist(playlistId: playlist.playlistId)
+            if succeeded {
+                localPlaylistSubscriptions.removeValue(forKey: playlist.playlistId)
+                toast.show("Deleted playlist.")
+            } else {
+                toast.show("Could not delete playlist.")
+            }
+        } catch is CancellationError {
+            // Ignored.
+        } catch {
+            logError("Delete playlist", error)
+            toast.show(error.userFacingMessage)
+        }
+    }
+
     func attach() {
         guard controller == nil else { return }
         do {
@@ -147,6 +278,17 @@ final class LibraryStore {
                     for try await snapshot in stream {
                         guard !Task.isCancelled else { break }
                         self?.apply(snapshot)
+                    }
+                } catch {
+                    // Ignore stream cancellation / termination.
+                }
+            }
+            let removedStream = current.playlistRemoved()
+            playlistRemovedTask = Task { [weak self] in
+                do {
+                    for try await removedPlaylistId in removedStream {
+                        guard !Task.isCancelled else { break }
+                        self?.localPlaylistSubscriptions[removedPlaylistId] = false
                     }
                 } catch {
                     // Ignore stream cancellation / termination.
@@ -182,6 +324,10 @@ final class LibraryStore {
     }
 
     private func apply(_ snapshot: LibrarySnapshot) {
+        // Clear session overrides when the signed-in user changes or signs out.
+        if likedPlaylist?.playlistId != snapshot.likedPlaylist?.playlistId {
+            localPlaylistSubscriptions.removeAll()
+        }
         // Assign only on change so unrelated publishes (for example liked-track revisions) don't redraw the sidebar.
         if likedPlaylist != snapshot.likedPlaylist {
             likedPlaylist = snapshot.likedPlaylist
