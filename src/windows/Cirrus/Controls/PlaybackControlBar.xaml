@@ -208,7 +208,7 @@
                         DataContext="{x:Bind Playback.CurrentTrack, Mode=OneWay}">
                     <interactivity:Interaction.Behaviors>
                         <behaviors:TappedEventTriggerBehavior>
-                            <behaviors:InvokeCommandActionEx Command="{StaticResource ShowTrackContextFlyoutCommand}" />
+                            <behaviors:InvokeCommandActionEx Command="{StaticResource ShowCurrentTrackContextFlyoutCommand}" />
                         </behaviors:TappedEventTriggerBehavior>
                     </interactivity:Interaction.Behaviors>
                     <FontIcon Glyph="{StaticResource FontIconGlyphMoreHorizontalFilled}" FontSize="16"

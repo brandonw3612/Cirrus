@@ -23,7 +23,7 @@ public sealed partial class PlayCollectionCommand : CommandWrapper
                         await PlaybackActions.PlayPlaylistAsync(playlist.PlaylistId);
                         break;
                     case ITopChart playbackRecord:
-                        await PlaybackActions.PlayUserTopChartAsync(playbackRecord.UserId);
+                        await PlaybackActions.PlayUserTopChartAsync(playbackRecord.UserId, playbackRecord.Nickname);
                         break;
                     case IAlbum album:
                         await PlaybackActions.PlayAlbumAsync(album.AlbumId);

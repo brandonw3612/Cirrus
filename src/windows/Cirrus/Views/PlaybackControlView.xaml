@@ -132,7 +132,7 @@
                             Style="{ThemeResource TextBlockButtonStyle}">
                             <interactivity:Interaction.Behaviors>
                                 <behaviors:TappedEventTriggerBehavior>
-                                    <behaviors:InvokeCommandActionEx Command="{StaticResource ShowTrackContextFlyoutCommand}" />
+                                    <behaviors:InvokeCommandActionEx Command="{StaticResource ShowCurrentTrackContextFlyoutCommand}" />
                                 </behaviors:TappedEventTriggerBehavior>
                             </interactivity:Interaction.Behaviors>
                             <FontIcon
@@ -417,11 +417,7 @@
                 </controls:GlidyScroller>
             </layout:PlaybackControlPanel.LyricsControl>
             <layout:PlaybackControlPanel.QueueControl>
-                <ListView
-                    Padding="0,0,16,0"
-                    communityAnimations:Implicit.Animations="{StaticResource LayoutTransition}"
-                    ItemsSource="{x:Bind ViewModel.Playback.UpcomingTracks, Mode=OneWay}"
-                    Style="{StaticResource TrackListViewStyle}">
+                <Grid communityAnimations:Implicit.Animations="{StaticResource LayoutTransition}">
                     <communityAnimations:Implicit.ShowAnimations>
                         <communityAnimations:ImplicitAnimationSet>
                             <communityAnimations:OpacityAnimation
@@ -448,12 +444,84 @@
                                 Duration="0:0:0.4" />
                         </communityAnimations:ImplicitAnimationSet>
                     </communityAnimations:Implicit.HideAnimations>
-                    <ListView.ItemTemplate>
-                        <DataTemplate x:DataType="appModels:TrackItem">
-                            <controls:TrackListItem DataContext="{Binding Mode=OneWay}" Style="{StaticResource UpcomingTrackListItemStyle}" />
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Button
+                        Grid.Row="0"
+                        Margin="0,0,16,12"
+                        Padding="8"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Stretch"
+                        Command="{x:Bind ViewModel.Playback.NavigateToPlaybackSourceCommand}"
+                        CornerRadius="8"
+                        Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                        IsHitTestVisible="{x:Bind ViewModel.Playback.CanNavigateToPlaybackSource, Mode=OneWay}"
+                        IsTabStop="{x:Bind ViewModel.Playback.CanNavigateToPlaybackSource, Mode=OneWay}"
+                        Style="{ThemeResource TextBlockButtonStyle}"
+                        Visibility="{x:Bind ViewModel.Playback.HasPlaybackSource, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}">
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Border
+                                Grid.Column="0"
+                                Width="44"
+                                Height="44"
+                                VerticalAlignment="Center"
+                                Background="#14FFFFFF"
+                                CornerRadius="{x:Bind ViewModel.Playback.PlaybackSourceArtworkCornerRadius, Mode=OneWay}">
+                                <Grid>
+                                    <FontIcon
+                                        FontSize="18"
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Glyph="{x:Bind ViewModel.Playback.PlaybackSourceIconGlyph, Mode=OneWay}" />
+                                    <imEx:ImageEx
+                                        Stretch="UniformToFill"
+                                        Source="{x:Bind ViewModel.Playback.PlaybackSourceArtworkUri, Mode=OneWay, Converter={StaticResource NeteaseImageResizeConverter}, ConverterParameter=120}"
+                                        Visibility="{x:Bind ViewModel.Playback.HasPlaybackSourceArtwork, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                                </Grid>
+                            </Border>
+                            <StackPanel
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Spacing="2">
+                                <TextBlock
+                                    FontSize="13"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="{x:Bind ViewModel.Playback.PlaybackSourceEyebrow, Mode=OneWay}"
+                                    TextTrimming="CharacterEllipsis" />
+                                <TextBlock
+                                    FontSize="18"
+                                    FontWeight="SemiBold"
+                                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"
+                                    Text="{x:Bind ViewModel.Playback.PlaybackSourceTitle, Mode=OneWay}"
+                                    TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <FontIcon
+                                Grid.Column="2"
+                                VerticalAlignment="Center"
+                                FontSize="14"
+                                Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                Glyph="&#xE76C;"
+                                Visibility="{x:Bind ViewModel.Playback.CanNavigateToPlaybackSource, Mode=OneWay, Converter={StaticResource BoolToVisibilityConverter}}" />
+                        </Grid>
+                    </Button>
+                    <ListView
+                        Grid.Row="1"
+                        Padding="0,0,16,0"
+                        ItemsSource="{x:Bind ViewModel.Playback.UpcomingTracks, Mode=OneWay}"
+                        Style="{StaticResource TrackListViewStyle}">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="appModels:TrackItem">
+                                <controls:TrackListItem DataContext="{Binding Mode=OneWay}" Style="{StaticResource UpcomingTrackListItemStyle}" />
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
             </layout:PlaybackControlPanel.QueueControl>
         </layout:PlaybackControlPanel>
     </Grid>

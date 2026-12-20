@@ -204,7 +204,7 @@ public sealed partial class ShowTrackContextFlyoutCommand : CommandWrapper
         return new MenuFlyoutItem
         {
             Text = PlaybackSourceHelper.GetMenuItemText(source),
-            Icon = new FontIcon { Glyph = PlaybackSourceHelper.GetIconGlyph(source) },
+            Icon = new FontIcon { Glyph = PlaybackSourceHelper.GetMenuItemIconGlyph() },
             Command = new RelayCommand(() => PlaybackSourceHelper.Navigate(source))
         };
     }

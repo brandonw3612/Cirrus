@@ -10,6 +10,7 @@
     <local:ShareCommand x:Key="ShareCommand" />
     <local:ShowCollectionContextFlyoutCommand x:Key="ShowCollectionContextFlyoutCommand" />
     <local:ShowTrackContextFlyoutCommand x:Key="ShowTrackContextFlyoutCommand" />
+    <local:ShowTrackContextFlyoutCommand x:Key="ShowCurrentTrackContextFlyoutCommand" IncludePlaybackSource="True" />
     <local:SkipToTrackCommand x:Key="SkipToTrackCommand" />
     <local:TrackSourceNavigateCommand x:Key="TrackSourceNavigateCommand" />
 </ResourceDictionary>

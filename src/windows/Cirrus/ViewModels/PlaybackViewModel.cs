@@ -3,9 +3,12 @@ using Cirrus.Application.Controllers;
 using Cirrus.Application.Models;
 using Cirrus.Application.Snapshots;
 using Cirrus.Extensions;
+using Cirrus.Helpers;
+using Cirrus.Models.Business.Playback;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
 using Windows.Storage.Streams;
 
 namespace Cirrus.ViewModels;
@@ -67,6 +70,24 @@ public sealed partial class PlaybackViewModel : ObservableObject
     [ObservableProperty] public partial bool CanEnqueue { get; private set; }
 
     [ObservableProperty] public partial TrackItem? CurrentTrack { get; private set; }
+
+    [ObservableProperty] public partial PlaybackSource? PlaybackSource { get; private set; }
+
+    [ObservableProperty] public partial bool HasPlaybackSource { get; private set; }
+
+    [ObservableProperty] public partial bool CanNavigateToPlaybackSource { get; private set; }
+
+    [ObservableProperty] public partial string PlaybackSourceEyebrow { get; private set; } = string.Empty;
+
+    [ObservableProperty] public partial string PlaybackSourceTitle { get; private set; } = string.Empty;
+
+    [ObservableProperty] public partial string PlaybackSourceIconGlyph { get; private set; } = "\uEC4F";
+
+    [ObservableProperty] public partial Uri? PlaybackSourceArtworkUri { get; private set; }
+
+    [ObservableProperty] public partial bool HasPlaybackSourceArtwork { get; private set; }
+
+    [ObservableProperty] public partial CornerRadius PlaybackSourceArtworkCornerRadius { get; private set; } = new(6);
 
     [ObservableProperty] public partial string TrackTitle { get; private set; } = DefaultTrackTitle;
 
@@ -162,6 +183,9 @@ public sealed partial class PlaybackViewModel : ObservableObject
     private void SwitchPlaybackMode() => _controller.SwitchPlaybackMode();
 
     [RelayCommand]
+    private void NavigateToPlaybackSource() => PlaybackSourceHelper.Navigate(PlaybackSource);
+
+    [RelayCommand]
     private async Task ToggleLike()
     {
         try
@@ -228,11 +252,33 @@ public sealed partial class PlaybackViewModel : ObservableObject
             OnPropertyChanged(nameof(VolumeLevel));
         }
 
+        // Update source independently of track identity: replaying the same track from a different source changes it.
+        if (state.PlaybackSource != PlaybackSource)
+        {
+            ApplyPlaybackSource(state.PlaybackSource);
+        }
+
         // Snapshots rebuild the track item on every publish; only a different track counts as a change.
         if (state.CurrentTrack?.TrackId != CurrentTrack?.TrackId)
         {
             ApplyCurrentTrack(state.CurrentTrack);
         }
+    }
+
+    private void ApplyPlaybackSource(PlaybackSource? source)
+    {
+        PlaybackSource = source;
+        HasPlaybackSource = PlaybackSourceHelper.IsDisplayable(source);
+        CanNavigateToPlaybackSource = PlaybackSourceHelper.CanNavigate(source);
+        PlaybackSourceEyebrow = PlaybackSourceHelper.GetEyebrow(source);
+        PlaybackSourceTitle = PlaybackSourceHelper.GetDisplayTitle(source);
+        PlaybackSourceIconGlyph = PlaybackSourceHelper.GetIconGlyph(source);
+        var artworkUri = PlaybackSourceHelper.GetArtworkUri(source);
+        PlaybackSourceArtworkUri = artworkUri;
+        HasPlaybackSourceArtwork = artworkUri is not null;
+        PlaybackSourceArtworkCornerRadius = PlaybackSourceHelper.IsCircularArtwork(source)
+            ? new CornerRadius(22)
+            : new CornerRadius(6);
     }
 
     private void ApplyCurrentTrack(TrackItem? track)
