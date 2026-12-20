@@ -3,6 +3,7 @@ using System.Windows.Input;
 using Cirrus.Application.Controllers;
 using Cirrus.Application.Models;
 using Cirrus.Application.Primitives;
+using Cirrus.Application.Sessions;
 using Cirrus.Commanding.Primitives;
 using Cirrus.Extensions;
 using Cirrus.Generated.Attributes;
@@ -13,6 +14,7 @@ using Cirrus.Utilities;
 using Cirrus.Views;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.WinUI;
+using Microsoft.UI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -91,6 +93,7 @@ public sealed partial class ShowTrackContextFlyoutCommand : CommandWrapper
         if (MainWindow.Current is not { } window) return null;
         var actions = target.PlayActions;
         var addToPlaylist = BuildAddToPlaylistItem(target.TrackId);
+        var removeFromPlaylist = BuildRemoveFromPlaylistItem(target.TrackId);
         var playbackSourceItem = IncludePlaybackSource ? BuildPlaybackSourceItem() : null;
         return BuildBaseMenuFlyout().AddItems([
             new MenuFlyoutItem
@@ -191,7 +194,9 @@ public sealed partial class ShowTrackContextFlyoutCommand : CommandWrapper
                 Icon = new FontIcon { Glyph = "\uE71B" },
                 Command = CopyLinkCommand.Instance,
                 CommandParameter = target.Sharable
-            }
+            },
+            removeFromPlaylist is null ? null : new MenuFlyoutSeparator(),
+            removeFromPlaylist
         ]);
     }
 
@@ -243,6 +248,25 @@ public sealed partial class ShowTrackContextFlyoutCommand : CommandWrapper
                 CommandParameter = new AddToPlaylistRequest(playlist, trackIds)
             })
         ]);
+    }
+
+    /// <summary>
+    /// Builds the "Remove from playlist" item when the menu belongs to one of the signed-in user's own normal playlists.
+    /// </summary>
+    private MenuFlyoutItem? BuildRemoveFromPlaylistItem(ulong trackId)
+    {
+        if (trackId == 0 || TrackList is not PlaylistDetailSession session) return null;
+        var snapshot = session.Snapshot;
+        if (!snapshot.CanRemoveTracks || snapshot.Playlist is not { } playlist) return null;
+
+        return new MenuFlyoutItem
+        {
+            Icon = new FontIcon { Glyph = "\uE74D" },
+            Text = "MenuFlyoutItems/RemoveFromPlaylist/Text".GetLocalized() ?? "{InvalidResource}",
+            Foreground = new SolidColorBrush(Colors.Red),
+            Command = RemoveFromPlaylistCommand.Instance,
+            CommandParameter = new RemoveFromPlaylistRequest(session, (ulong[])[trackId], playlist.Title)
+        };
     }
 
     /// <summary>

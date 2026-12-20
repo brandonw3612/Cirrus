@@ -1406,4 +1406,16 @@
     <value>私人 FM</value>
     <comment>播放来源 - 标题 - 私人 FM</comment>
   </data>
+  <data name="MenuFlyoutItems.RemoveFromPlaylist.Text" xml:space="preserve">
+    <value>从歌单移除</value>
+    <comment>弹出菜单 - 从歌单移除 - Text</comment>
+  </data>
+  <data name="Notifications.PlaylistTracksRemovalSucceededFormat" xml:space="preserve">
+    <value>已从“{0}”移除。</value>
+    <comment>消息提示 - 歌曲成功从歌单移除（{0}：歌单标题）</comment>
+  </data>
+  <data name="Notifications.PlaylistTracksRemovalFailedFormat" xml:space="preserve">
+    <value>从“{0}”移除失败。</value>
+    <comment>消息提示 - 歌曲从歌单移除失败（{0}：歌单标题）</comment>
+  </data>
 </root>
