@@ -4,7 +4,6 @@ using Cirrus.Application.Exceptions;
 using Cirrus.Application.Models;
 using Cirrus.Application.Primitives;
 using Cirrus.Application.Snapshots;
-using Cirrus.Base.Services;
 using Cirrus.Base.Services.Abstract;
 using Cirrus.Models.Business.Playlist;
 using Cirrus.Models.Shared.User;

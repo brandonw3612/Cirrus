@@ -1,6 +1,5 @@
 ﻿using System.Collections.ObjectModel;
 using Windows.ApplicationModel;
-using Windows.System;
 using Cirrus.Application.Controllers;
 using Cirrus.Application.Models;
 using Cirrus.Application.Primitives;
@@ -180,7 +179,7 @@ public sealed partial class PlaylistDetailViewModel
     private Task UnsubscribeAsync() => UpdateSubscriptionAsync(false);
 
     [RelayCommand]
-    private async Task OpenInBrowserAsync() => await Launcher.LaunchUriAsync(new(Session.GetPlaylistShareUrl()));
+    private async Task OpenInBrowserAsync() => await Windows.System.Launcher.LaunchUriAsync(new(Session.GetPlaylistShareUrl()));
 
     private bool CanUpdateSubscription() => !IsUpdatingSubscription;
 

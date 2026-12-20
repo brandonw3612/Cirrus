@@ -1,6 +1,5 @@
 using System.Numerics;
 using Wacton.Unicolour;
-using WeightedColorPair = System.Collections.Generic.KeyValuePair<Wacton.Unicolour.Unicolour, int>;
 using WeightedColor = (Wacton.Unicolour.Unicolour Color, double Weight);
 
 namespace Cirrus.Extensions;

@@ -1,6 +1,5 @@
 using Windows.System;
 using Cirrus.Application.Controllers;
-using Cirrus.Application.Models;
 using Cirrus.Application.Sessions;
 using Cirrus.Application.Snapshots;
 using Cirrus.Extensions;

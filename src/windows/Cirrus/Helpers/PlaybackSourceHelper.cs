@@ -1,6 +1,6 @@
-using Cirrus.Extensions;
 using Cirrus.Models.Business.Playback;
 using Cirrus.Views;
+using CommunityToolkit.WinUI;
 
 namespace Cirrus.Helpers;
 

@@ -8,7 +8,6 @@ using Cirrus.Extensions;
 using Cirrus.Generated.Attributes;
 using Cirrus.Helpers;
 using Cirrus.Models.Abstract;
-using Cirrus.Models.Business.Playback;
 using Cirrus.Models.Shared.Album;
 using Cirrus.Utilities;
 using Cirrus.Views;
