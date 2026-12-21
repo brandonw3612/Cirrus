@@ -66,6 +66,7 @@ struct ContentView: View {
     private static let splitCoordinateSpace = "cirrusSplitRoot"
 
     @Environment(ThemeStore.self) private var themeStore
+    @Environment(SoftwareUpdateStore.self) private var softwareUpdateStore
     @Environment(AccountStore.self) private var accountStore
     @Environment(PlaybackStore.self) private var playbackStore
     @Environment(LibraryStore.self) private var libraryStore
@@ -303,15 +304,18 @@ struct ContentView: View {
             if isPreview {
                 SettingsSheet(previewViewModel: SettingsViewModel.previewSignedIn())
                     .environment(themeStore)
+                    .environment(softwareUpdateStore)
                     .environment(accountStore)
             } else {
                 SettingsSheet()
                     .environment(themeStore)
+                    .environment(softwareUpdateStore)
                     .environment(accountStore)
             }
             #else
             SettingsSheet()
                 .environment(themeStore)
+                .environment(softwareUpdateStore)
                 .environment(accountStore)
             #endif
         }
@@ -750,6 +754,7 @@ struct ContentView: View {
 #Preview("Cirrus") {
     ContentView(isPreview: true)
         .environment(ThemeStore.preview())
+        .environment(SoftwareUpdateStore.preview())
         .environment(AccountStore.preview(signedIn: true))
         .environment(PlaybackStore.preview(isPlaying: true))
         .environment(LibraryStore.preview())

@@ -31,6 +31,7 @@ extension FocusedValues {
 }
 
 struct AppAboutCommands: Commands {
+    @Bindable var softwareUpdateStore: SoftwareUpdateStore
     let openAbout: () -> Void
 
     var body: some Commands {
@@ -38,6 +39,13 @@ struct AppAboutCommands: Commands {
             Button("About \(AppAboutInfo.appName)") {
                 openAbout()
             }
+
+            Divider()
+
+            Button("Check for Updates…") {
+                softwareUpdateStore.checkForUpdates()
+            }
+            .disabled(!softwareUpdateStore.canCheckForUpdates)
         }
     }
 }

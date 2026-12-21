@@ -5,12 +5,17 @@ import SwiftUI
 struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(ThemeStore.self) private var themeStore
+    @Environment(SoftwareUpdateStore.self) private var softwareUpdateStore
     @Environment(AccountStore.self) private var accountStore
 
     @State private var viewModel: SettingsViewModel
     @State private var isLoginSheetPresented = false
     @State private var isLogoutConfirmationPresented = false
     @State private var lastFmAuthSession: LastFmAuthSession?
+    @State private var updateSourceModeDraft: UpdateSourceKind = .officialGitHub
+    @State private var updateSourceDraft: String = ""
+    @State private var updateSourceValidationError: String?
+    @State private var updateSourceStatusMessage: String?
 
     init() {
         _viewModel = State(initialValue: SettingsViewModel())
@@ -78,6 +83,7 @@ struct SettingsSheet: View {
 
     var body: some View {
         @Bindable var themeStore = themeStore
+        @Bindable var softwareUpdateStore = softwareUpdateStore
 
         VStack(alignment: .leading, spacing: 0) {
             HStack {
@@ -92,6 +98,7 @@ struct SettingsSheet: View {
                 appearanceSection(themeBinding: $themeStore.theme)
                 playbackSection
                 networkSection
+                softwareUpdateSection(updateStore: softwareUpdateStore)
                 aboutSection
             }
             .formStyle(.grouped)
@@ -124,6 +131,9 @@ struct SettingsSheet: View {
                 return
             }
             viewModel.attachIfNeeded(isCoreReady: accountStore.isCoreReady)
+        }
+        .onAppear {
+            syncUpdateSourceDraft()
         }
         .sheet(isPresented: $isLoginSheetPresented) {
             #if DEBUG
@@ -410,6 +420,140 @@ struct SettingsSheet: View {
         }
     }
 
+    private var updateSourceModeBinding: Binding<UpdateSourceKind> {
+        Binding(
+            get: { updateSourceModeDraft },
+            set: { selectUpdateSourceMode($0) }
+        )
+    }
+
+    private var hasPendingCustomUpdateSourceChanges: Bool {
+        guard updateSourceModeDraft == .customStaticMirror else { return false }
+        let trimmed = updateSourceDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        if softwareUpdateStore.activeUpdateSource.kind != .customStaticMirror {
+            return true
+        }
+        guard let resolved = UpdateSourceResolver.resolve(trimmed) else {
+            return trimmed != softwareUpdateStore.activeUpdateSource.displayValue
+        }
+        return resolved != softwareUpdateStore.activeUpdateSource
+    }
+
+    private func syncUpdateSourceDraft() {
+        let active = softwareUpdateStore.activeUpdateSource
+        updateSourceModeDraft = active.kind
+        updateSourceDraft = active.kind == .customStaticMirror ? active.displayValue : ""
+        updateSourceValidationError = nil
+        updateSourceStatusMessage = nil
+    }
+
+    private func selectUpdateSourceMode(_ mode: UpdateSourceKind) {
+        updateSourceModeDraft = mode
+        updateSourceValidationError = nil
+        updateSourceStatusMessage = nil
+
+        switch mode {
+        case .officialGitHub:
+            _ = softwareUpdateStore.applyUpdateSource(UpdateSourceResolver.officialGitHubSlug)
+        case .customStaticMirror:
+            if updateSourceDraft.isEmpty, softwareUpdateStore.activeUpdateSource.kind == .customStaticMirror {
+                updateSourceDraft = softwareUpdateStore.activeUpdateSource.displayValue
+            }
+        }
+    }
+
+    private func applyCustomUpdateSource() {
+        updateSourceValidationError = nil
+        updateSourceStatusMessage = nil
+
+        guard let resolved = softwareUpdateStore.applyUpdateSource(updateSourceDraft) else {
+            updateSourceValidationError = "Enter a valid HTTP/HTTPS URL."
+            return
+        }
+
+        updateSourceModeDraft = resolved.kind
+        updateSourceDraft = resolved.kind == .customStaticMirror ? resolved.displayValue : ""
+        updateSourceStatusMessage = "Saved."
+    }
+
+    private func softwareUpdateSection(updateStore: SoftwareUpdateStore) -> some View {
+        @Bindable var updateStore = updateStore
+
+        return Section("Updates") {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Check for Updates")
+                    if let lastChecked = updateStore.lastUpdateCheckDate {
+                        Text("Last checked \(lastChecked.formatted(date: .abbreviated, time: .shortened))")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                Spacer()
+
+                Button("Check Now") {
+                    updateStore.checkForUpdates()
+                }
+                .buttonBorderShape(.capsule)
+                .buttonStyle(.glass)
+                .disabled(!updateStore.canCheckForUpdates)
+            }
+
+            Toggle("Check Automatically", isOn: $updateStore.automaticallyChecksForUpdates)
+
+            if updateStore.automaticallyChecksForUpdates && updateStore.allowsAutomaticUpdates {
+                Toggle("Download Automatically", isOn: $updateStore.automaticallyDownloadsUpdates)
+            }
+
+            Toggle("Preview Builds", isOn: $updateStore.arePreviewBuildsEnabled)
+
+            Picker("Source", selection: updateSourceModeBinding) {
+                Text("GitHub").tag(UpdateSourceKind.officialGitHub)
+                Text("Custom").tag(UpdateSourceKind.customStaticMirror)
+            }
+
+            if updateSourceModeDraft == .customStaticMirror {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        TextField(
+                            text: $updateSourceDraft,
+                            prompt: Text(verbatim: "https://mirror.example.com/cirrus/")
+                        ) {
+                            Text("Mirror URL")
+                        }
+                        .labelsHidden()
+                        .textFieldStyle(.roundedBorder)
+                        .onSubmit { applyCustomUpdateSource() }
+                        .onChange(of: updateSourceDraft) { _, _ in
+                            updateSourceValidationError = nil
+                            updateSourceStatusMessage = nil
+                        }
+
+                        Button("Apply") {
+                            applyCustomUpdateSource()
+                        }
+                        .buttonBorderShape(.capsule)
+                        .buttonStyle(.glass)
+                        .disabled(!hasPendingCustomUpdateSourceChanges)
+                    }
+
+                    if let error = updateSourceValidationError {
+                        Text(error)
+                            .font(.caption)
+                            .foregroundStyle(.red)
+                    } else if let status = updateSourceStatusMessage {
+                        Label(status, systemImage: "checkmark.circle.fill")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+        }
+    }
+
     private var aboutSection: some View {
         Section("About") {
             VStack(alignment: .leading, spacing: 2) {
@@ -503,12 +647,14 @@ extension SettingsViewModel {
 #Preview("Signed Out") {
     SettingsSheet(previewViewModel: SettingsViewModel(previewSnapshot: SettingsViewModel.defaultSnapshot()))
         .environment(ThemeStore.preview())
+        .environment(SoftwareUpdateStore.preview())
         .environment(AccountStore.preview(signedIn: false))
 }
 
 #Preview("Signed In") {
     SettingsSheet(previewViewModel: SettingsViewModel.previewSignedIn())
         .environment(ThemeStore.preview())
+        .environment(SoftwareUpdateStore.preview())
         .environment(AccountStore.preview(signedIn: true))
 }
 #endif

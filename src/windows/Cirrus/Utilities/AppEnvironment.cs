@@ -1,4 +1,6 @@
 using System.Reflection;
+using System.Runtime.InteropServices;
+using Velopack.Locators;
 
 namespace Cirrus.Utilities;
 
@@ -9,6 +11,15 @@ public static class AppEnvironment
 {
     public const string ApplicationName = "Cirrus";
 
+    public const string AppUserModelId = "BrandonWong.Cirrus";
+
+    public const string GitHubRepoSlug = "brandonw3612/Cirrus";
+
+    public const string GitHubRepoUrl = "https://github.com/brandonw3612/Cirrus";
+
+    public static string VelopackChannel =>
+        RuntimeInformation.ProcessArchitecture == Architecture.Arm64 ? "win-arm64" : "win-x64";
+
     public static string ApplicationVersion { get; } = ResolveApplicationVersion();
 
     public static string InstalledDate { get; } = ResolveInstalledDate();
@@ -16,7 +27,7 @@ public static class AppEnvironment
     public static string AppDirectory => AppContext.BaseDirectory;
 
     public static string LocalDataFolder => EnsureDirectory(
-        Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ApplicationName));
+        Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), ApplicationName));
 
     public static string LocalCacheFolder => EnsureDirectory(Path.Join(LocalDataFolder, "Cache"));
 
@@ -44,6 +55,11 @@ public static class AppEnvironment
 
     private static string ResolveApplicationVersion()
     {
+        if (VelopackLocator.IsCurrentSet && VelopackLocator.Current.CurrentlyInstalledVersion is { } installedVersion)
+        {
+            return installedVersion.ToString();
+        }
+
         var assembly = typeof(AppEnvironment).Assembly;
         var informational = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
         if (!string.IsNullOrWhiteSpace(informational))

@@ -60,11 +60,14 @@
                                    Visibility="{x:Bind ViewModel.IsChecking, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter=True, Mode=OneWay}" />
                         <ProgressBar HorizontalAlignment="Stretch" Margin="0 8 0 0" IsIndeterminate="True"
                                      Visibility="{x:Bind ViewModel.IsChecking, Mode=OneWay}" />
+                        <ProgressBar HorizontalAlignment="Stretch" Margin="0 8 0 0" Minimum="0" Maximum="100"
+                                     Value="{x:Bind ViewModel.DownloadProgress, Mode=OneWay}"
+                                     Visibility="{x:Bind ViewModel.IsDownloading, Mode=OneWay}" />
                     </StackPanel>
                     <Button x:Uid="Views/SoftwareUpdateView/CheckForUpdatesButton"
                             Style="{ThemeResource AccentButtonStyle}" Foreground="White" Grid.Column="2"
                             VerticalAlignment="Center" Command="{x:Bind ViewModel.GetUpdatesCommand}"
-                            IsEnabled="{x:Bind ViewModel.IsChecking, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}" />
+                            IsEnabled="{x:Bind ViewModel.IsBusy, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}" />
                 </Grid>
                 <ListView Margin="8 0" ItemsSource="{x:Bind ViewModel.AvailableUpdates}"
                           SelectionMode="None" IsItemClickEnabled="False"
@@ -128,22 +131,53 @@
                         </DataTemplate>
                     </ListView.ItemTemplate>
                 </ListView>
-                <Grid Grid.Row="2" Margin="4 0">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-                    <TextBlock x:Uid="Views/SoftwareUpdateView/AdditionalOptionsTextBlock" FontSize="16"
-                               FontWeight="Medium"
-                               Margin="28 12" />
-                    <StackPanel Margin="16 0" Grid.Row="1"
-                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                                BorderThickness="1" BorderBrush="{StaticResource CardStrokeColorDefaultBrush}"
-                                CornerRadius="4" Padding="16">
-                        <CheckBox x:Uid="Views/SoftwareUpdateView/EnablePreviewCheckBox"
-                                  IsChecked="{x:Bind ViewModel.ArePreviewBuildsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                    </StackPanel>
-                </Grid>
+                <StackPanel Margin="4 0" Spacing="4">
+                    <TextBlock x:Uid="Views/SoftwareUpdateView/AdditionalOptionsTextBlock"
+                               FontSize="16" FontWeight="Medium" Margin="28 12 28 8" />
+                    <communityControls:SettingsCard Margin="16 0"
+                                                    x:Uid="Views/SoftwareUpdateView/PreviewBuildsSettingsCard">
+                        <communityControls:SettingsCard.HeaderIcon>
+                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xEC7A;" />
+                        </communityControls:SettingsCard.HeaderIcon>
+                        <ToggleSwitch x:Uid="Views/SettingsView/EnabledDisabledToggleSwitch"
+                                      IsOn="{x:Bind ViewModel.ArePreviewBuildsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                      IsEnabled="{x:Bind ViewModel.IsDownloading, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}" />
+                    </communityControls:SettingsCard>
+                    <communityControls:SettingsCard Margin="16 0"
+                                                    x:Uid="Views/SoftwareUpdateView/UpdateSourceSettingsCard">
+                        <communityControls:SettingsCard.HeaderIcon>
+                            <FontIcon FontFamily="{StaticResource SymbolThemeFontFamily}" Glyph="&#xE774;" />
+                        </communityControls:SettingsCard.HeaderIcon>
+                        <ComboBox MinWidth="160"
+                                  SelectedIndex="{x:Bind ViewModel.SelectedUpdateSourceModeIndex, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                  IsEnabled="{x:Bind ViewModel.IsDownloading, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}">
+                            <ComboBoxItem x:Uid="Views/SoftwareUpdateView/UpdateSourceGitHubItem" />
+                            <ComboBoxItem x:Uid="Views/SoftwareUpdateView/UpdateSourceCustomItem" />
+                        </ComboBox>
+                    </communityControls:SettingsCard>
+                    <communityControls:SettingsCard Margin="16 0"
+                                                    x:Uid="Views/SoftwareUpdateView/CustomUpdateSourceSettingsCard"
+                                                    Visibility="{x:Bind ViewModel.IsCustomUpdateSourceSelected, Mode=OneWay}">
+                        <StackPanel Spacing="6" HorizontalAlignment="Right">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBox x:Uid="Views/SoftwareUpdateView/CustomUpdateSourceTextBox"
+                                         Width="320"
+                                         Text="{x:Bind ViewModel.CustomUpdateSourceInput, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         IsEnabled="{x:Bind ViewModel.IsDownloading, Mode=OneWay, Converter={StaticResource BoolNegationConverter}}"
+                                         KeyDown="OnCustomUpdateSourceKeyDown" />
+                                <Button x:Uid="Views/SoftwareUpdateView/ApplyUpdateSourceButton"
+                                        Command="{x:Bind ViewModel.ApplyCustomUpdateSourceCommand}"
+                                        IsEnabled="{x:Bind ViewModel.CanApplyCustomUpdateSource, Mode=OneWay}" />
+                            </StackPanel>
+                            <TextBlock Text="{x:Bind ViewModel.UpdateSourceValidationError, Mode=OneWay}"
+                                       Style="{ThemeResource CaptionTextBlockStyle}"
+                                       Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                                       TextWrapping="Wrap"
+                                       MaxWidth="400"
+                                       Visibility="{x:Bind ViewModel.HasUpdateSourceValidationError, Mode=OneWay}" />
+                        </StackPanel>
+                    </communityControls:SettingsCard>
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
     </Grid>

@@ -12,4 +12,5 @@ nonisolated enum AppLogger {
     static let media = Logger(subsystem: subsystem, category: "Media")
     static let network = Logger(subsystem: subsystem, category: "Network")
     static let imageCache = Logger(subsystem: subsystem, category: "ImageCache")
+    static let updates = Logger(subsystem: subsystem, category: "Updates")
 }

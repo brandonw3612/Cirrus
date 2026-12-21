@@ -7,6 +7,8 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <LangVersion>latest</LangVersion>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+        <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
     </PropertyGroup>
 
     <PropertyGroup>
@@ -63,8 +65,7 @@
         <ProjectReference Include="..\..\shared\Cirrus.Models\Cirrus.Models.csproj" />
         <ProjectReference Include="..\..\shared\Cirrus.Network\Cirrus.Network.csproj" />
         <ProjectReference Include="..\..\shared\Cirrus.Playback\Cirrus.Playback.csproj" />
-        <ProjectReference Include="..\..\shared\Cirrus.SourceGenerators\Cirrus.SourceGenerators.csproj"
-                          OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+        <ProjectReference Include="..\..\shared\Cirrus.SourceGenerators\Cirrus.SourceGenerators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
         <ProjectReference Include="..\Cirrus.Playback.Windows\Cirrus.Playback.Windows.csproj" />
     </ItemGroup>
 
@@ -97,6 +98,7 @@
         <PackageReference Include="ProjectCirrus.Copycat" Version="1.0.0" />
         <PackageReference Include="System.Formats.Nrbf" Version="11.0.1" />
         <PackageReference Include="System.Reactive" Version="7.0.0" />
+        <PackageReference Include="Velopack" Version="1.2.161" />
         <PackageReference Include="Wacton.Unicolour" Version="8.0.0" />
         <PackageReference Include="WinUIEx" Version="2.9.3" />
     </ItemGroup>

@@ -1,9 +1,11 @@
-﻿using Cirrus.Primitives;
+﻿using Windows.System;
+using Cirrus.Primitives;
 using Cirrus.ViewModels;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.WinUI;
 using CommunityToolkit.WinUI.Animations.Expressions;
 using Microsoft.UI.Xaml.Hosting;
+using Microsoft.UI.Xaml.Input;
 
 namespace Cirrus.Views;
 
@@ -33,5 +35,15 @@ public sealed partial class SoftwareUpdateView
         var textVisual = HeaderTextBlock.GetVisual();
         var textVisualAnimation = progressNode * 32 + 16;
         textVisual.StartAnimation("Offset.X", textVisualAnimation);
+    }
+
+    private void OnCustomUpdateSourceKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key != VirtualKey.Enter) return;
+        e.Handled = true;
+        if (ViewModel.CanApplyCustomUpdateSource)
+        {
+            _ = ViewModel.ApplyCustomUpdateSourceCommand.ExecuteAsync(null);
+        }
     }
 }

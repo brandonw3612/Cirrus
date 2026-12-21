@@ -110,6 +110,7 @@ struct CirrusApp: App {
     @Environment(\.openWindow) private var openWindow
     @State private var activeLocale: Locale = .autoupdatingCurrent
     @State private var themeStore: ThemeStore
+    @State private var softwareUpdateStore: SoftwareUpdateStore
     @State private var accountStore: AccountStore
     @State private var playbackStore: PlaybackStore
     @State private var libraryStore: LibraryStore
@@ -119,11 +120,13 @@ struct CirrusApp: App {
         SingleInstanceGuard.enforceSingleInstanceOrExit()
 
         let themeStore = ThemeStore()
+        let softwareUpdateStore = SoftwareUpdateStore()
         let accountStore = AccountStore()
         let playbackStore = PlaybackStore()
         let libraryStore = LibraryStore()
         let navigationStore = NavigationStore()
         _themeStore = State(initialValue: themeStore)
+        _softwareUpdateStore = State(initialValue: softwareUpdateStore)
         _accountStore = State(initialValue: accountStore)
         _playbackStore = State(initialValue: playbackStore)
         _libraryStore = State(initialValue: libraryStore)
@@ -173,6 +176,7 @@ struct CirrusApp: App {
                 .frame(minWidth: 1280, minHeight: 720)
                 .environment(\.locale, activeLocale)
                 .environment(themeStore)
+                .environment(softwareUpdateStore)
                 .environment(accountStore)
                 .environment(playbackStore)
                 .environment(libraryStore)
@@ -187,7 +191,7 @@ struct CirrusApp: App {
         .defaultSize(width: 1280, height: 780)
         .windowResizability(.contentMinSize)
         .commands {
-            AppAboutCommands {
+            AppAboutCommands(softwareUpdateStore: softwareUpdateStore) {
                 openWindow(id: Self.aboutWindowID)
             }
             CommandGroup(replacing: .newItem) {}

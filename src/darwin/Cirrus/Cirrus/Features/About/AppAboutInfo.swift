@@ -66,6 +66,10 @@ enum AppAboutInfo {
             url: URL(string: "https://github.com/LSXPrime/SoundFlow")!
         ),
         OpenSourceReference(
+            name: "sparkle-project/Sparkle",
+            url: URL(string: "https://github.com/sparkle-project/Sparkle")!
+        ),
+        OpenSourceReference(
             name: "Storyteller-Studios/LiteFM",
             url: URL(string: "https://github.com/Storyteller-Studios/LiteFM")!
         ),

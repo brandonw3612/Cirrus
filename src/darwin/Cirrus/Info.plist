@@ -4,5 +4,13 @@
 <dict>
 	<key>LSMultipleInstancesProhibited</key>
 	<true/>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUEnableInstallerLauncherService</key>
+	<true/>
+	<key>SUFeedURL</key>
+	<string>https://github.com/brandonw3612/Cirrus/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>Daf4Y/9lOVnWP+S5oDUqGWbuIHXDvU1s9QRJjfPHl9U=</string>
 </dict>
 </plist>

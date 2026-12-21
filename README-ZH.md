@@ -67,17 +67,9 @@ Cirrus（前身为 LyricEase）是一款网易云音乐第三方客户端。Cirr
    将 `src/darwin/Cirrus/Config/Local.xcconfig.example` 复制为 `src/darwin/Cirrus/Config/Local.xcconfig`（已被 Git 忽略），
    并填写你的 Apple Developer Team ID（`DEVELOPMENT_TEAM`）。如果没有 Team ID，也可以直接以 ad-hoc 签名进行本地构建。
 
-3. **在 Xcode 中运行或打包 `.dmg`**：
+3. **在 Xcode 中运行或触发发布构建**：
    - 日常开发可直接打开 `src/darwin/Cirrus/Cirrus.xcodeproj` 运行 `Cirrus` scheme（修改共享层或桥接层代码时可打开 `Cirrus.Darwin.slnx`）。
-   - 使用脚本一键完成 `.NET` 桥接构建、归档并打包 `.dmg`：
-
-     ```bash
-     # Ad-hoc 签名打包，适合本地或小范围私下测试（无需 Developer ID）
-     ./scripts/package-darwin.sh --export-method adhoc
-
-     # 使用 Developer ID 证书导出（对外分发）
-     ./scripts/package-darwin.sh --export-method developer-id
-     ```
+   - 发布正式包、更新源清单与编译符号时，在 GitHub Actions 中手动运行 **Release** 工作流（`.github/workflows/release.yml`），按需选择 Windows、macOS 或双端打包。
 
    > **提示**：Ad-hoc 签名的安装包未经 Apple 公证。在其他 Mac 上将 `Cirrus.app` 拖入 `/Applications` 后，首次打开前需在终端执行一次：
    > `xattr -dr com.apple.quarantine /Applications/Cirrus.app`

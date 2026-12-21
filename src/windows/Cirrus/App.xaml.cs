@@ -58,8 +58,7 @@ public sealed partial class App
                 .AddSingleton<ISystemAudioDeviceMonitor, WindowsSystemAudioDeviceMonitor>()
                 .AddSingleton<IPlaybackService<ulong>, NocturnePlaybackService>()
                 .AddSingleton<ICacheService>(new SqliteCacheService(AppEnvironment.LocalCacheFolder))
-        // .AddSingleton<ISoftwareUpdateService, SoftwareUpdateService>()
-        // .RegisterHttpClientForConsumerService<SoftwareUpdateService>()
+                .AddSingleton<ISoftwareUpdateService, VelopackSoftwareUpdateService>()
         );
         if (UserPreferenceService.GetService() is { } userPreferenceService)
             Microsoft.Windows.Globalization.ApplicationLanguages.PrimaryLanguageOverride =
@@ -97,6 +96,7 @@ public sealed partial class App
             await mainInstance.RedirectActivationToAsync(activatedEventArgs);
             Environment.Exit(0);
         }
+        AppIdentityRegistrar.EnsureRegistered();
         mainInstance.Activated += OnActivated;
         await Client.Initialize();
         var dispatcherQueue = DispatcherQueue.GetForCurrentThread();

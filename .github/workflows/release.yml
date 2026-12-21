@@ -1,0 +1,863 @@
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version"
+        required: true
+        type: string
+      build_number:
+        description: "Build Number"
+        required: true
+        type: string
+      targets:
+        description: "Target Platforms"
+        required: true
+        default: "both"
+        type: choice
+        options:
+          - both
+          - windows
+          - macos
+      delta_strategy:
+        description: "Delta Strategy"
+        required: true
+        default: "standard"
+        type: choice
+        options:
+          - standard
+          - fast
+          - none
+      release_notes:
+        description: "Release Notes"
+        required: false
+        default: ""
+        type: string
+      prerelease:
+        description: "Pre-release"
+        required: false
+        default: false
+        type: boolean
+      draft:
+        description: "Draft Release"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Prepare Release Metadata
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      semver: ${{ steps.meta.outputs.semver }}
+      build_number: ${{ steps.meta.outputs.build_number }}
+      build_windows: ${{ steps.meta.outputs.build_windows }}
+      build_macos: ${{ steps.meta.outputs.build_macos }}
+      enable_deltas: ${{ steps.meta.outputs.enable_deltas }}
+      win_delta_mode: ${{ steps.meta.outputs.win_delta_mode }}
+      darwin_delta_compression: ${{ steps.meta.outputs.darwin_delta_compression }}
+      darwin_max_deltas: ${{ steps.meta.outputs.darwin_max_deltas }}
+      is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
+      is_draft: ${{ steps.meta.outputs.is_draft }}
+      has_release_notes: ${{ steps.meta.outputs.has_release_notes }}
+    steps:
+      - name: Validate and normalize release inputs
+        id: meta
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_BUILD_NUMBER: ${{ inputs.build_number }}
+          INPUT_TARGETS: ${{ inputs.targets }}
+          INPUT_DELTA_STRATEGY: ${{ inputs.delta_strategy }}
+          INPUT_RELEASE_NOTES: ${{ inputs.release_notes }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+          INPUT_DRAFT: ${{ inputs.draft }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import sys
+
+          raw_version = os.environ["INPUT_VERSION"].strip()
+          raw_build = os.environ["INPUT_BUILD_NUMBER"].strip()
+          targets = os.environ["INPUT_TARGETS"].strip().lower()
+          delta_strategy = os.environ.get("INPUT_DELTA_STRATEGY", "standard").strip().lower()
+          raw_notes = os.environ.get("INPUT_RELEASE_NOTES", "")
+          prerelease_flag = os.environ.get("INPUT_PRERELEASE", "false").lower() == "true"
+          draft_flag = os.environ.get("INPUT_DRAFT", "false").lower() == "true"
+
+          semver = raw_version[1:] if raw_version[:1] in ("v", "V") else raw_version
+          if not re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?", semver):
+              sys.exit(f"Invalid version '{raw_version}'. Expected SemVer like v0.5.7 or 0.5.7-preview.1.")
+
+          if not re.fullmatch(r"\d+(?:\.\d+){0,2}", raw_build):
+              sys.exit(f"Invalid build_number '{raw_build}'. Expected numeric value like 261221.")
+
+          if targets not in ("both", "windows", "macos"):
+              sys.exit(f"Invalid targets '{targets}'. Expected both, windows, or macos.")
+
+          strategy_map = {
+              "standard": (True, "BestSize", "lzma", "3"),
+              "fast": (True, "BestSpeed", "lzfse", "1"),
+              "none": (False, "None", "default", "0"),
+          }
+          if delta_strategy not in strategy_map:
+              sys.exit(f"Invalid delta_strategy '{delta_strategy}'. Expected standard, fast, or none.")
+
+          enable_deltas, win_delta_mode, darwin_delta_compression, darwin_max_deltas = strategy_map[delta_strategy]
+
+          tag = f"v{semver}"
+          is_prerelease = prerelease_flag or ("-" in semver)
+
+          # Support both pasted multi-line Markdown and single-line inputs using literal \n escapes.
+          notes = raw_notes.replace("\r\n", "\n")
+          if "\n" not in notes and "\\n" in notes:
+              notes = notes.replace("\\n", "\n")
+          notes = notes.strip()
+
+          os.makedirs("release-meta", exist_ok=True)
+          has_notes = bool(notes)
+          if has_notes:
+              with open("release-meta/release-notes.md", "w", encoding="utf-8") as f:
+                  f.write(notes + "\n")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"tag={tag}\n")
+              out.write(f"semver={semver}\n")
+              out.write(f"build_number={raw_build}\n")
+              out.write(f"build_windows={'true' if targets in ('both', 'windows') else 'false'}\n")
+              out.write(f"build_macos={'true' if targets in ('both', 'macos') else 'false'}\n")
+              out.write(f"enable_deltas={'true' if enable_deltas else 'false'}\n")
+              out.write(f"win_delta_mode={win_delta_mode}\n")
+              out.write(f"darwin_delta_compression={darwin_delta_compression}\n")
+              out.write(f"darwin_max_deltas={darwin_max_deltas}\n")
+              out.write(f"is_prerelease={'true' if is_prerelease else 'false'}\n")
+              out.write(f"is_draft={'true' if draft_flag else 'false'}\n")
+              out.write(f"has_release_notes={'true' if has_notes else 'false'}\n")
+
+          print(f"Release tag:        {tag}")
+          print(f"SemVer:             {semver}")
+          print(f"Build number:       {raw_build}")
+          print(f"Targets:            {targets}")
+          print(f"Delta strategy:     {delta_strategy} (Win={win_delta_mode}, macOS={darwin_delta_compression}, max={darwin_max_deltas})")
+          print(f"Pre-release:        {is_prerelease}")
+          print(f"Draft:              {draft_flag}")
+          print(f"Custom notes:       {has_notes}")
+          PY
+
+      - name: Upload release notes artifact
+        if: steps.meta.outputs.has_release_notes == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: meta-release-notes
+          path: release-meta/release-notes.md
+          retention-days: 1
+
+  build-windows:
+    name: Build Windows (${{ matrix.rid }})
+    needs: prepare
+    if: needs.prepare.outputs.build_windows == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: win-x64
+            platform: x64
+            runner: windows-2025
+          - rid: win-arm64
+            platform: ARM64
+            runner: windows-11-arm
+    runs-on: ${{ matrix.runner }}
+    env:
+      RID: ${{ matrix.rid }}
+      PLATFORM: ${{ matrix.platform }}
+      VERSION: ${{ needs.prepare.outputs.semver }}
+      BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
+      ENABLE_DELTAS: ${{ needs.prepare.outputs.enable_deltas }}
+      DELTA_MODE: ${{ needs.prepare.outputs.win_delta_mode }}
+      IS_PRERELEASE: ${{ needs.prepare.outputs.is_prerelease }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Install Velopack CLI (vpk)
+        shell: pwsh
+        run: |
+          dotnet tool install -g vpk
+          "$env:USERPROFILE\.dotnet\tools" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Write app.config.json from secret (optional)
+        shell: pwsh
+        env:
+          APP_CONFIG_JSON: ${{ secrets.APP_CONFIG_JSON }}
+        run: |
+          if (-not [string]::IsNullOrWhiteSpace($env:APP_CONFIG_JSON)) {
+            Set-Content -Path "src\shared\Cirrus.Application\app.config.json" -Value $env:APP_CONFIG_JSON -Encoding utf8NoBOM
+            Write-Host "Wrote src\shared\Cirrus.Application\app.config.json from secret."
+          } else {
+            Write-Host "APP_CONFIG_JSON secret not configured; continuing without custom app.config.json."
+          }
+
+      - name: Download release notes
+        if: needs.prepare.outputs.has_release_notes == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: meta-release-notes
+          path: release-meta
+
+      - name: Publish Cirrus NativeAOT (${{ matrix.rid }})
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $publishDir = "publish\stage\$env:RID"
+          if (Test-Path $publishDir) { Remove-Item -Recurse -Force $publishDir }
+
+          Write-Host "Publishing Cirrus ($env:RID / Release / NativeAOT / v$env:VERSION+$env:BUILD_NUMBER)..."
+          dotnet publish src\windows\Cirrus\Cirrus.csproj `
+            -c Release `
+            -r $env:RID `
+            -p:Platform=$env:PLATFORM `
+            -p:Version=$env:VERSION `
+            -p:InformationalVersion="$env:VERSION+$env:BUILD_NUMBER" `
+            -o $publishDir
+          if ($LASTEXITCODE -ne 0) {
+            throw "dotnet publish failed with exit code $LASTEXITCODE"
+          }
+
+      - name: Extract PDB debug symbols
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $publishDir = (Resolve-Path "publish\stage\$env:RID").Path
+          $symbolsDir = "publish\upload-symbols\$env:RID"
+          if (Test-Path $symbolsDir) { Remove-Item -Recurse -Force $symbolsDir }
+          New-Item -ItemType Directory -Force -Path $symbolsDir | Out-Null
+
+          $pdbFiles = @(Get-ChildItem -Path $publishDir -Filter "*.pdb" -Recurse -File)
+          if ($pdbFiles.Count -eq 0) {
+            throw "No .pdb files found in $publishDir."
+          }
+
+          $stageDir = Join-Path $symbolsDir ".stage"
+          New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
+          foreach ($pdb in $pdbFiles) {
+            $rel = [System.IO.Path]::GetRelativePath($publishDir, $pdb.FullName)
+            $dest = Join-Path $stageDir $rel
+            New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
+            Move-Item -Path $pdb.FullName -Destination $dest -Force
+          }
+
+          $zipName = "Cirrus-$env:VERSION-$env:BUILD_NUMBER-$env:RID-symbols.zip"
+          $zipPath = Join-Path $symbolsDir $zipName
+          Compress-Archive -Path (Join-Path $stageDir "*") -DestinationPath $zipPath -CompressionLevel Optimal -Force
+          Remove-Item -Recurse -Force $stageDir
+
+          $hash = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Path "$zipPath.sha256" -Value "$hash  $zipName" -Encoding Ascii
+          Write-Host "Extracted $($pdbFiles.Count) PDB symbol file(s) to $zipPath"
+
+      - name: Download previous Velopack release for delta generation
+        if: needs.prepare.outputs.enable_deltas == 'true'
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $outputDir = "publish\velopack\$env:RID"
+          New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
+
+          $downloadArgs = @(
+            "download", "github",
+            "--repoUrl", "https://github.com/${{ github.repository }}",
+            "--channel", $env:RID,
+            "--outputDir", $outputDir,
+            "--token", $env:GITHUB_TOKEN
+          )
+          if ($env:IS_PRERELEASE -eq "true") {
+            $downloadArgs += "--pre"
+          }
+
+          & vpk @downloadArgs
+          if ($LASTEXITCODE -ne 0) {
+            Write-Warning "vpk download github exited with code $LASTEXITCODE (expected if no prior Velopack release exists yet)."
+          }
+
+      - name: Pack Velopack release (no portable) and stage assets
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $publishDir = "publish\stage\$env:RID"
+          $outputDir = "publish\velopack\$env:RID"
+          $uploadDir = "publish\upload-release\$env:RID"
+          New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
+          if (Test-Path $uploadDir) { Remove-Item -Recurse -Force $uploadDir }
+          New-Item -ItemType Directory -Force -Path $uploadDir | Out-Null
+
+          $packArgs = @(
+            "pack",
+            "--packId", "Cirrus",
+            "--packTitle", "Cirrus",
+            "--packAuthors", "Brandon Wong",
+            "--packVersion", $env:VERSION,
+            "--packDir", $publishDir,
+            "--mainExe", "Cirrus.exe",
+            "--icon", "src\windows\Cirrus\Assets\ApplicationIcon.ico",
+            "--channel", $env:RID,
+            "--runtime", $env:RID,
+            "--aumid", "BrandonWong.Cirrus",
+            "--delta", $env:DELTA_MODE,
+            "--noPortable",
+            "--outputDir", $outputDir
+          )
+          if (Test-Path "release-meta\release-notes.md") {
+            $packArgs += @("--releaseNotes", (Resolve-Path "release-meta\release-notes.md").Path)
+          }
+
+          Write-Host "Packing Velopack release Cirrus $env:VERSION ($env:RID, delta=$env:DELTA_MODE, noPortable)..."
+          & vpk @packArgs
+          if ($LASTEXITCODE -ne 0) {
+            throw "vpk pack failed with exit code $LASTEXITCODE"
+          }
+
+          $patterns = @(
+            "Cirrus-$env:RID-Setup.exe",
+            "Cirrus-$env:VERSION-$env:RID-full.nupkg",
+            "Cirrus-$env:VERSION-$env:RID-delta.nupkg",
+            "releases.$env:RID.json"
+          )
+          $stagedCount = 0
+          foreach ($pattern in $patterns) {
+            $matchedFiles = @(Get-ChildItem -Path $outputDir -Filter $pattern -File -ErrorAction SilentlyContinue)
+            foreach ($file in $matchedFiles) {
+              Copy-Item -Path $file.FullName -Destination (Join-Path $uploadDir $file.Name) -Force
+              $stagedCount++
+            }
+          }
+          if ($stagedCount -eq 0) {
+            throw "No Velopack release files matched for upload staging in $outputDir."
+          }
+
+          Get-ChildItem -Path $uploadDir | Format-Table Name, Length -AutoSize
+
+      - name: Upload Windows release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-windows-${{ matrix.rid }}
+          path: publish/upload-release/${{ matrix.rid }}/*
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload Windows debug symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: symbols-windows-${{ matrix.rid }}
+          path: publish/upload-symbols/${{ matrix.rid }}/*
+          if-no-files-found: error
+          retention-days: 7
+
+  build-macos:
+    name: Build macOS (arm64)
+    needs: prepare
+    if: needs.prepare.outputs.build_macos == 'true'
+    runs-on: xcode-27
+    env:
+      RID: osx-arm64
+      XCODE_ARCH: arm64
+      VERSION: ${{ needs.prepare.outputs.semver }}
+      BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+      ENABLE_DELTAS: ${{ needs.prepare.outputs.enable_deltas }}
+      MAX_DELTAS: ${{ needs.prepare.outputs.darwin_max_deltas }}
+      DELTA_COMPRESSION: ${{ needs.prepare.outputs.darwin_delta_compression }}
+      IS_PRERELEASE: ${{ needs.prepare.outputs.is_prerelease }}
+    steps:
+      - name: Verify Sparkle EdDSA signing secret
+        env:
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          if [[ -z "$SPARKLE_ED_PRIVATE_KEY" ]]; then
+            echo "::error::Missing repository secret SPARKLE_ED_PRIVATE_KEY. Export your EdDSA private key with Sparkle's generate_keys (--account com.brandonw3612.Cirrus -x) and save it to SPARKLE_ED_PRIVATE_KEY."
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select latest available Xcode and verify Metal toolchain
+        run: |
+          LATEST_XCODE="$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -n 1)"
+          if [[ -n "$LATEST_XCODE" && -d "$LATEST_XCODE/Contents/Developer" ]]; then
+            sudo xcode-select -s "$LATEST_XCODE/Contents/Developer"
+          fi
+          xcodebuild -version
+
+          if ! xcrun metal --version >/dev/null 2>&1; then
+            echo "Metal Toolchain not found; downloading MetalToolchain component..."
+            xcodebuild -downloadComponent MetalToolchain
+          fi
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Write app.config.json from secret (optional)
+        env:
+          APP_CONFIG_JSON: ${{ secrets.APP_CONFIG_JSON }}
+        run: |
+          if [[ -n "$APP_CONFIG_JSON" ]]; then
+            printf '%s' "$APP_CONFIG_JSON" > src/shared/Cirrus.Application/app.config.json
+            echo "Wrote src/shared/Cirrus.Application/app.config.json from secret."
+          else
+            echo "APP_CONFIG_JSON secret not configured; continuing without custom app.config.json."
+          fi
+
+      - name: Download release notes
+        if: needs.prepare.outputs.has_release_notes == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: meta-release-notes
+          path: release-meta
+
+      - name: Publish .NET NativeAOT bridge via DotSwift
+        run: |
+          set -euo pipefail
+          dotnet publish src/darwin/Cirrus.DarwinBridge/Cirrus.DarwinBridge.csproj \
+            -c Release \
+            -r "$RID" \
+            --self-contained \
+            -p:_DotSwiftInAutoPublish=true
+
+          test -f lib/swift/CirrusCore/Package.swift
+          test -d lib/swift/CirrusCore/Frameworks/CCirrusCore.xcframework
+
+      - name: Archive Cirrus.app with xcodebuild (ad-hoc)
+        run: |
+          set -euo pipefail
+          mkdir -p publish/darwin
+          rm -rf publish/darwin/Cirrus.xcarchive
+
+          xcodebuild archive \
+            -project src/darwin/Cirrus/Cirrus.xcodeproj \
+            -scheme Cirrus \
+            -configuration Release \
+            -destination "generic/platform=macOS" \
+            "ARCHS=${XCODE_ARCH}" \
+            ONLY_ACTIVE_ARCH=NO \
+            "MARKETING_VERSION=${VERSION}" \
+            "CURRENT_PROJECT_VERSION=${BUILD_NUMBER}" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY=- \
+            DEVELOPMENT_TEAM= \
+            ENABLE_HARDENED_RUNTIME=NO \
+            -archivePath publish/darwin/Cirrus.xcarchive
+
+      - name: Prepare and verify ad-hoc signed Cirrus.app
+        run: |
+          set -euo pipefail
+          ARCHIVE_APP="publish/darwin/Cirrus.xcarchive/Products/Applications/Cirrus.app"
+          APP_PATH="publish/darwin/export/Cirrus.app"
+          rm -rf publish/darwin/export
+          mkdir -p publish/darwin/export
+          ditto "$ARCHIVE_APP" "$APP_PATH"
+
+          MINIAUDIO_LINK="$APP_PATH/Contents/Frameworks/libminiaudio.dylib"
+          if [[ ! -L "$MINIAUDIO_LINK" || ! -e "$MINIAUDIO_LINK" ]]; then
+            echo "::error::Broken or missing SoundFlow symlink: $MINIAUDIO_LINK"
+            exit 1
+          fi
+
+          SIGN_INFO="$(codesign -dvvv "$APP_PATH" 2>&1 || true)"
+          if ! printf '%s\n' "$SIGN_INFO" | grep -q '^Signature=adhoc$'; then
+            echo "::error::Expected ad-hoc signature on $APP_PATH"
+            exit 1
+          fi
+          if printf '%s\n' "$SIGN_INFO" | grep -qE '^CodeDirectory .*flags=.*\(runtime\)'; then
+            echo "::error::Ad-hoc build unexpectedly has Hardened Runtime enabled."
+            exit 1
+          fi
+
+          resign_framework_adhoc() {
+            local fw="$1"
+            if [[ "$(basename "$fw")" == "Sparkle.framework" ]]; then
+              local ver_dir="$fw/Versions/B"
+              [[ -d "$ver_dir" ]] || ver_dir="$fw/Versions/Current"
+              local xpc
+              for xpc in "$ver_dir/XPCServices/"*.xpc; do
+                [[ -d "$xpc" ]] || continue
+                codesign --force --preserve-metadata=entitlements --sign - "$xpc"
+              done
+              if [[ -f "$ver_dir/Autoupdate" ]]; then
+                codesign --force --sign - "$ver_dir/Autoupdate"
+              fi
+              if [[ -d "$ver_dir/Updater.app" ]]; then
+                codesign --force --preserve-metadata=entitlements --sign - "$ver_dir/Updater.app"
+              fi
+            fi
+            codesign --force --sign - "$fw"
+          }
+
+          RESIGNED=0
+          for fw in "$APP_PATH/Contents/Frameworks/"*.framework; do
+            [[ -d "$fw" ]] || continue
+            FW_SIGN_INFO="$(codesign -dvvv "$fw" 2>&1 || true)"
+            NEEDS_RESIGN=0
+            if ! printf '%s\n' "$FW_SIGN_INFO" | grep -q '^Signature=adhoc$'; then
+              NEEDS_RESIGN=1
+            elif [[ "$(basename "$fw")" == "Sparkle.framework" ]]; then
+              INST="$fw/Versions/B/XPCServices/Installer.xpc"
+              if [[ -d "$INST" ]]; then
+                INST_SIGN_INFO="$(codesign -dvvv "$INST" 2>&1 || true)"
+                if ! printf '%s\n' "$INST_SIGN_INFO" | grep -q '^Signature=adhoc$'; then
+                  NEEDS_RESIGN=1
+                fi
+              fi
+            fi
+            if [[ "$NEEDS_RESIGN" -eq 1 ]]; then
+              echo "Re-signing embedded framework with ad-hoc signature: $(basename "$fw")"
+              resign_framework_adhoc "$fw"
+              RESIGNED=1
+            fi
+          done
+
+          if [[ "$RESIGNED" -eq 1 ]]; then
+            codesign --force --preserve-metadata=entitlements --sign - "$APP_PATH"
+          fi
+
+          codesign --verify --deep --strict --verbose=2 "$APP_PATH"
+
+      - name: Extract dSYM debug symbols
+        run: |
+          set -euo pipefail
+          DSYM_DIR="publish/darwin/Cirrus.xcarchive/dSYMs"
+          SYMBOLS_DIR="publish/upload-symbols/${RID}"
+          mkdir -p "$SYMBOLS_DIR"
+
+          if ! compgen -G "$DSYM_DIR/*.dSYM" >/dev/null; then
+            echo "::error::No .dSYM bundles found under $DSYM_DIR"
+            exit 1
+          fi
+
+          SYMBOLS_ZIP_NAME="Cirrus-${VERSION}-${BUILD_NUMBER}-${XCODE_ARCH}-dSYMs.zip"
+          SYMBOLS_ZIP_PATH="${SYMBOLS_DIR}/${SYMBOLS_ZIP_NAME}"
+          ditto -c -k --sequesterRsrc "$DSYM_DIR" "$SYMBOLS_ZIP_PATH"
+          (cd "$SYMBOLS_DIR" && shasum -a 256 "$SYMBOLS_ZIP_NAME" > "${SYMBOLS_ZIP_NAME}.sha256")
+          ls -lh "$SYMBOLS_DIR"
+
+      - name: Create compressed DMG and SHA-256
+        run: |
+          set -euo pipefail
+          APP_PATH="publish/darwin/export/Cirrus.app"
+          STAGE_DIR="publish/darwin/.dmg-stage"
+          DMG_NAME="Cirrus-${VERSION}-${BUILD_NUMBER}-${XCODE_ARCH}.dmg"
+          DMG_PATH="publish/darwin/${DMG_NAME}"
+
+          rm -rf "$STAGE_DIR" "$DMG_PATH" "${DMG_PATH}.sha256"
+          mkdir -p "$STAGE_DIR"
+          ditto "$APP_PATH" "$STAGE_DIR/Cirrus.app"
+          find "$STAGE_DIR" -name '.DS_Store' -delete
+
+          if command -v create-dmg >/dev/null 2>&1; then
+            create-dmg \
+              --volname "Cirrus" \
+              --window-pos 200 120 \
+              --window-size 600 400 \
+              --icon-size 100 \
+              --icon "Cirrus.app" 150 190 \
+              --hide-extension "Cirrus.app" \
+              --app-drop-link 450 190 \
+              --no-internet-enable \
+              "$DMG_PATH" \
+              "$STAGE_DIR"
+          else
+            ln -s /Applications "$STAGE_DIR/Applications"
+            hdiutil create \
+              -volname "Cirrus" \
+              -srcfolder "$STAGE_DIR" \
+              -ov \
+              -format UDZO \
+              -imagekey zlib-level=9 \
+              "$DMG_PATH"
+          fi
+
+          rm -rf "$STAGE_DIR"
+          (cd publish/darwin && shasum -a 256 "$DMG_NAME" > "${DMG_NAME}.sha256")
+          ls -lh "$DMG_PATH" "${DMG_PATH}.sha256"
+
+      - name: Download existing Sparkle appcast.xml and prior DMGs for delta generation
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-meta/previous publish/darwin/sparkle
+          if gh release download --repo "${{ github.repository }}" --pattern "appcast.xml" --dir release-meta/previous; then
+            echo "Downloaded previous appcast.xml from latest release."
+          else
+            FALLBACK_TAG="$(gh release list --repo "${{ github.repository }}" --limit 10 --json tagName,isDraft -q '[.[] | select(.isDraft == false)][0].tagName // empty')"
+            if [[ -n "$FALLBACK_TAG" ]] && gh release download "$FALLBACK_TAG" --repo "${{ github.repository }}" --pattern "appcast.xml" --dir release-meta/previous; then
+              echo "Downloaded previous appcast.xml from ${FALLBACK_TAG}."
+            else
+              echo "No previous appcast.xml found; a fresh appcast.xml will be created."
+            fi
+          fi
+
+          if [[ "$ENABLE_DELTAS" == "true" && "$MAX_DELTAS" -gt 0 ]]; then
+            echo "Fetching up to ${MAX_DELTAS} prior macOS DMG(s) for Sparkle delta generation..."
+            PRIOR_TAGS="$(
+              gh release list --repo "${{ github.repository }}" --limit 20 --json tagName,isDraft,isPrerelease |
+              python3 -c '
+          import json, os, sys
+          current = os.environ["TAG"]
+          allow_pre = os.environ["IS_PRERELEASE"] == "true"
+          limit = int(os.environ["MAX_DELTAS"])
+          releases = json.load(sys.stdin)
+          picked = []
+          for r in releases:
+              if r.get("isDraft"):
+                  continue
+              if not allow_pre and r.get("isPrerelease"):
+                  continue
+              tag = r.get("tagName", "")
+              if not tag or tag == current:
+                  continue
+              picked.append(tag)
+              if len(picked) >= limit:
+                  break
+          for t in picked:
+              print(t)
+          '
+            )"
+
+            while IFS= read -r prev_tag; do
+              [[ -n "$prev_tag" ]] || continue
+              echo "Downloading arm64 DMG from ${prev_tag}..."
+              gh release download "$prev_tag" \
+                --repo "${{ github.repository }}" \
+                --pattern "Cirrus-*-arm64.dmg" \
+                --dir publish/darwin/sparkle || true
+            done <<< "$PRIOR_TAGS"
+          fi
+
+      - name: Generate Sparkle appcast.xml and deltas with EdDSA signature
+        env:
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          SPARKLE_BIN=""
+          if command -v generate_appcast >/dev/null 2>&1; then
+            SPARKLE_BIN="$(dirname "$(command -v generate_appcast)")"
+          else
+            for candidate in \
+              "$HOME/Library/Developer/Xcode/DerivedData"/Cirrus-*/SourcePackages/artifacts/sparkle/Sparkle/bin \
+              "$HOME/Library/Developer/Xcode/DerivedData"/*/SourcePackages/artifacts/sparkle/Sparkle/bin; do
+              if [[ -x "$candidate/generate_appcast" ]]; then
+                SPARKLE_BIN="$candidate"
+                break
+              fi
+            done
+          fi
+
+          if [[ -z "$SPARKLE_BIN" ]]; then
+            echo "::error::Could not locate Sparkle's generate_appcast binary in DerivedData or PATH."
+            exit 1
+          fi
+
+          SPARKLE_DIR="publish/darwin/sparkle"
+          mkdir -p "$SPARKLE_DIR"
+          if [[ -f release-meta/previous/appcast.xml ]]; then
+            cp -f release-meta/previous/appcast.xml "$SPARKLE_DIR/appcast.xml"
+          fi
+
+          DMG_NAME="Cirrus-${VERSION}-${BUILD_NUMBER}-${XCODE_ARCH}.dmg"
+          cp -f "publish/darwin/${DMG_NAME}" "$SPARKLE_DIR/${DMG_NAME}"
+
+          APPCAST_ARGS=(
+            --ed-key-file -
+            --versions "$BUILD_NUMBER"
+            --download-url-prefix "https://github.com/${{ github.repository }}/releases/download/${TAG}/"
+            --link "https://github.com/${{ github.repository }}/releases"
+            --maximum-deltas "$MAX_DELTAS"
+            --delta-compression "$DELTA_COMPRESSION"
+          )
+
+          if [[ "$IS_PRERELEASE" == "true" ]]; then
+            APPCAST_ARGS+=(--channel preview)
+          fi
+
+          if [[ -f release-meta/release-notes.md ]]; then
+            DMG_STEM="$(basename "$DMG_NAME" .dmg)"
+            cp -f release-meta/release-notes.md "$SPARKLE_DIR/${DMG_STEM}.md"
+            APPCAST_ARGS+=(--embed-release-notes)
+          fi
+
+          printf '%s' "$SPARKLE_ED_PRIVATE_KEY" | "$SPARKLE_BIN/generate_appcast" "${APPCAST_ARGS[@]}" "$SPARKLE_DIR"
+          test -f "$SPARKLE_DIR/appcast.xml"
+
+      - name: Stage macOS release assets
+        run: |
+          set -euo pipefail
+          UPLOAD_DIR="publish/upload-release/${RID}"
+          mkdir -p "$UPLOAD_DIR"
+          DMG_NAME="Cirrus-${VERSION}-${BUILD_NUMBER}-${XCODE_ARCH}.dmg"
+          cp -f "publish/darwin/${DMG_NAME}" "$UPLOAD_DIR/"
+          cp -f "publish/darwin/${DMG_NAME}.sha256" "$UPLOAD_DIR/"
+          cp -f publish/darwin/sparkle/appcast.xml "$UPLOAD_DIR/"
+          if compgen -G "publish/darwin/sparkle/*.delta" >/dev/null; then
+            cp -f publish/darwin/sparkle/*.delta "$UPLOAD_DIR/"
+          fi
+          ls -lh "$UPLOAD_DIR" "publish/upload-symbols/${RID}"
+
+      - name: Upload macOS release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-macos-arm64
+          path: publish/upload-release/osx-arm64/*
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload macOS dSYM debug symbols
+        uses: actions/upload-artifact@v4
+        with:
+          name: symbols-macos-arm64
+          path: publish/upload-symbols/osx-arm64/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish-release:
+    name: Publish GitHub Release
+    needs: [prepare, build-windows, build-macos]
+    if: >-
+      always() &&
+      needs.prepare.result == 'success' &&
+      (needs.build-windows.result == 'success' || needs.build-windows.result == 'skipped') &&
+      (needs.build-macos.result == 'success' || needs.build-macos.result == 'skipped') &&
+      (needs.build-windows.result == 'success' || needs.build-macos.result == 'success')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all release & symbol artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: downloaded-artifacts
+
+      - name: Collect release assets into flat staging directory
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets
+          for dir in downloaded-artifacts/release-* downloaded-artifacts/symbols-*; do
+            [[ -d "$dir" ]] || continue
+            for file in "$dir"/*; do
+              [[ -f "$file" ]] || continue
+              base="$(basename "$file")"
+              if [[ -e "release-assets/$base" ]]; then
+                echo "::error::Duplicate release asset filename detected: $base"
+                exit 1
+              fi
+              cp "$file" "release-assets/$base"
+            done
+          done
+
+          if ! compgen -G "release-assets/*" >/dev/null; then
+            echo "::error::No release assets found to publish."
+            exit 1
+          fi
+
+          ls -lh release-assets/
+
+      - name: Create or update GitHub Release
+        id: release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          SEMVER: ${{ needs.prepare.outputs.semver }}
+          BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
+          IS_PRERELEASE: ${{ needs.prepare.outputs.is_prerelease }}
+          IS_DRAFT: ${{ needs.prepare.outputs.is_draft }}
+          HAS_NOTES: ${{ needs.prepare.outputs.has_release_notes }}
+        run: |
+          set -euo pipefail
+          NOTES_FILE="downloaded-artifacts/meta-release-notes/release-notes.md"
+
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "Release $TAG already exists; uploading/replacing assets..."
+            gh release upload "$TAG" release-assets/* --repo "${{ github.repository }}" --clobber
+            if [[ "$HAS_NOTES" == "true" && -f "$NOTES_FILE" ]]; then
+              gh release edit "$TAG" --repo "${{ github.repository }}" --notes-file "$NOTES_FILE"
+            fi
+          else
+            CREATE_ARGS=(
+              "$TAG"
+              release-assets/*
+              --repo "${{ github.repository }}"
+              --target "${{ github.sha }}"
+              --title "Cirrus ${TAG} (Build ${BUILD_NUMBER})"
+            )
+
+            if [[ "$HAS_NOTES" == "true" && -f "$NOTES_FILE" ]]; then
+              CREATE_ARGS+=(--notes-file "$NOTES_FILE")
+            else
+              CREATE_ARGS+=(--generate-notes)
+            fi
+
+            if [[ "$IS_PRERELEASE" == "true" ]]; then
+              CREATE_ARGS+=(--prerelease)
+            fi
+            if [[ "$IS_DRAFT" == "true" ]]; then
+              CREATE_ARGS+=(--draft)
+            fi
+
+            gh release create "${CREATE_ARGS[@]}"
+          fi
+
+          # GitHub's /releases/latest/download/appcast.xml always resolves to the latest stable
+          # (non-prerelease) release. When publishing a pre-release, also sync the unified
+          # appcast.xml (which tags pre-releases with <sparkle:channel>preview</sparkle:channel>)
+          # onto the latest stable release so macOS clients opted into Preview Builds discover it.
+          if [[ "$IS_PRERELEASE" == "true" && "$IS_DRAFT" != "true" && -f "release-assets/appcast.xml" ]]; then
+            LATEST_STABLE_TAG="$(gh release view --repo "${{ github.repository }}" --json tagName -q .tagName 2>/dev/null || true)"
+            if [[ -n "$LATEST_STABLE_TAG" && "$LATEST_STABLE_TAG" != "$TAG" ]]; then
+              echo "Syncing unified appcast.xml to latest stable release (${LATEST_STABLE_TAG}) for /releases/latest/download/appcast.xml..."
+              gh release upload "$LATEST_STABLE_TAG" release-assets/appcast.xml --repo "${{ github.repository }}" --clobber
+            fi
+          fi
+
+          RELEASE_URL="$(gh release view "$TAG" --repo "${{ github.repository }}" --json url -q .url)"
+          echo "url=$RELEASE_URL" >> "$GITHUB_OUTPUT"
+
+      - name: Write workflow summary
+        env:
+          RELEASE_URL: ${{ steps.release.outputs.url }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
+          IS_PRERELEASE: ${{ needs.prepare.outputs.is_prerelease }}
+          IS_DRAFT: ${{ needs.prepare.outputs.is_draft }}
+        run: |
+          {
+            echo "## Cirrus ${TAG} (Build ${BUILD_NUMBER})"
+            echo ""
+            echo "- **Release:** ${RELEASE_URL}"
+            echo "- **Pre-release:** \`${IS_PRERELEASE}\`"
+            echo "- **Draft:** \`${IS_DRAFT}\`"
+            echo ""
+            echo "### Published Assets"
+            echo ""
+            echo "| File | Size |"
+            echo "| --- | ---: |"
+            for file in release-assets/*; do
+              [[ -f "$file" ]] || continue
+              size="$(du -h "$file" | awk '{print $1}')"
+              echo "| \`$(basename "$file")\` | ${size} |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"

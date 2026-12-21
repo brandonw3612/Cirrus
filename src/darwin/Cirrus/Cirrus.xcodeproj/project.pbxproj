@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		CA30706630BF660200186948 /* CirrusCore in Frameworks */ = {isa = PBXBuildFile; productRef = CA30706530BF660200186948 /* CirrusCore */; };
+		CA5B010230D1000100D9EB95 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = CA5B010130D1000100D9EB95 /* Sparkle */; };
 		CAB808A630C8D7CD00D9EB95 /* Copycat in Frameworks */ = {isa = PBXBuildFile; productRef = CAB808A530C8D7CD00D9EB95 /* Copycat */; };
 /* End PBXBuildFile section */
 
@@ -33,6 +34,7 @@
 		CA30704830BF65BA00186948 /* CirrusTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CirrusTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		CA30705230BF65BA00186948 /* CirrusUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CirrusUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		CA30709030BF670000186948 /* Config/Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config/Base.xcconfig; sourceTree = "<group>"; };
+		CA5B010330D1000100D9EB95 /* Cirrus.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Cirrus.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -59,6 +61,7 @@
 			files = (
 				CAB808A630C8D7CD00D9EB95 /* Copycat in Frameworks */,
 				CA30706630BF660200186948 /* CirrusCore in Frameworks */,
+				CA5B010230D1000100D9EB95 /* Sparkle in Frameworks */,
 			);
 		};
 		CA30704530BF65BA00186948 /* Frameworks */ = {
@@ -77,6 +80,7 @@
 		CA30703230BF65B900186948 = {
 			isa = PBXGroup;
 			children = (
+				CA5B010330D1000100D9EB95 /* Cirrus.entitlements */,
 				CA30709030BF670000186948 /* Config/Base.xcconfig */,
 				CA30703D30BF65B900186948 /* Cirrus */,
 				CA30704B30BF65BA00186948 /* CirrusTests */,
@@ -116,6 +120,7 @@
 			packageProductDependencies = (
 				CA30706530BF660200186948 /* CirrusCore */,
 				CAB808A530C8D7CD00D9EB95 /* Copycat */,
+				CA5B010130D1000100D9EB95 /* Sparkle */,
 			);
 			productName = Cirrus;
 			productReference = CA30703B30BF65B900186948 /* Cirrus.app */;
@@ -198,6 +203,7 @@
 			packageReferences = (
 				CA30706330BF65CF00186948 /* XCLocalSwiftPackageReference "../../../lib/swift/CirrusCore" */,
 				CAB808A430C8D7CD00D9EB95 /* XCRemoteSwiftPackageReference "Copycat" */,
+				CA5B010030D1000100D9EB95 /* XCRemoteSwiftPackageReference "Sparkle" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = CA30703C30BF65B900186948 /* Products */;
@@ -403,6 +409,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = Cirrus;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				CODE_SIGN_ENTITLEMENTS = Cirrus.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_APP_SANDBOX = YES;
@@ -438,6 +445,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = Cirrus;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
+				CODE_SIGN_ENTITLEMENTS = Cirrus.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_APP_SANDBOX = YES;
@@ -580,6 +588,14 @@
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCRemoteSwiftPackageReference section */
+		CA5B010030D1000100D9EB95 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.0.0;
+			};
+		};
 		CAB808A430C8D7CD00D9EB95 /* XCRemoteSwiftPackageReference "Copycat" */ = {
 			isa = XCRemoteSwiftPackageReference;
 			repositoryURL = "https://github.com/brandonw3612/Copycat";
@@ -595,6 +611,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = CA30706330BF65CF00186948 /* XCLocalSwiftPackageReference "../../../lib/swift/CirrusCore" */;
 			productName = CirrusCore;
+		};
+		CA5B010130D1000100D9EB95 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = CA5B010030D1000100D9EB95 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
 		};
 		CAB808A530C8D7CD00D9EB95 /* Copycat */ = {
 			isa = XCSwiftPackageProductDependency;

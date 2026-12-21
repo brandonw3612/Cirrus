@@ -513,6 +513,29 @@ public class UserPreferenceService
 
         #endregion
 
+        #region UpdateSource
+
+        /// <summary>
+        /// Configured update source: the official GitHub repository (<c>brandonw3612/Cirrus</c>)
+        /// or a custom static HTTP(S) mirror base URL hosting Velopack release feeds.
+        /// </summary>
+        public string? UpdateSource
+        {
+            get => _updateSourcePreferenceEntry.GetValue(PreferenceAccessService);
+            set => _updateSourcePreferenceEntry.SetValue(PreferenceAccessService, value);
+        }
+
+        /// <summary>
+        /// Preference entry for <see cref="UpdateSource"/>.
+        /// </summary>
+        private readonly UserPreferenceEntry<string?> _updateSourcePreferenceEntry = new()
+        {
+            PreferencePath = $"{nameof(General)}/{nameof(UpdateSource)}",
+            DefaultValue = null
+        };
+
+        #endregion
+
         #region SendDiagnosticsData
         
         /// <summary>

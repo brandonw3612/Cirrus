@@ -75,17 +75,9 @@ Please ensure your machine is set up with the following tools and configurations
    and set `DEVELOPMENT_TEAM` to your Apple Developer Team ID. If you don't have a Team ID, you can still build
    locally with ad-hoc signing.
 
-3. **Run in Xcode or package a `.dmg`**:
+3. **Run in Xcode or publish a release**:
    - For development, open `src/darwin/Cirrus/Cirrus.xcodeproj` (and optionally `Cirrus.Darwin.slnx` for the .NET bridge/shared libraries) and run the `Cirrus` scheme.
-   - To build a release `.app` and `.dmg` end-to-end:
-
-     ```bash
-     # Ad-hoc signed DMG for local / private testing (no Developer ID required)
-     ./scripts/package-darwin.sh --export-method adhoc
-
-     # Signed with Developer ID for external distribution
-     ./scripts/package-darwin.sh --export-method developer-id
-     ```
+   - To build and publish release installers, update feeds, and debug symbols for Windows and/or macOS, trigger the **Release** workflow manually in GitHub Actions (`.github/workflows/release.yml`).
 
    > **Note**: Ad-hoc signed builds are not notarized by Apple. On another Mac, remove the quarantine attribute once after copying `Cirrus.app` to `/Applications`:
    > `xattr -dr com.apple.quarantine /Applications/Cirrus.app`

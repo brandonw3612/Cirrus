@@ -1,12 +1,19 @@
+using System.Security;
+using Windows.Data.Xml.Dom;
+using Windows.UI.Notifications;
 using Cirrus.Base.Services;
+using Cirrus.Base.Services.Abstract;
 using Cirrus.Constants;
 using Cirrus.Controls;
 using Cirrus.Enums;
 using Cirrus.Models.Business.Appearance;
+using Cirrus.Services;
 using Cirrus.Utilities;
 using Cirrus.ViewModels;
 using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.Messaging;
+using CommunityToolkit.WinUI;
+using CommunityToolkit.WinUI.Behaviors;
 using H.NotifyIcon;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
@@ -65,6 +72,8 @@ public sealed partial class MainWindow
         {
             Navigate(typeof(BrowseView));
         }
+
+        _ = CheckForUpdatesOnStartupAsync();
     }
 
     public void Navigate(Type destinationViewType, object? navigationParameter = null,
@@ -129,6 +138,16 @@ public sealed partial class MainWindow
         }
     }
 
+    public void DisposeTrayIcons()
+    {
+        var icons = RootGrid.Children.OfType<SystemTrayIcon>().ToArray();
+        foreach (var icon in icons)
+        {
+            icon.Dispose();
+            RootGrid.Children.Remove(icon);
+        }
+    }
+
     public void TogglePlaybackDrawer(bool isOpen)
     {
         PlaybackDrawer.IsOpen = isOpen;
@@ -147,6 +166,102 @@ public sealed partial class MainWindow
     {
         ViewModel.NotificationSeverity = severity;
         NotificationQueue.Show(content, durationInMilliseconds, title);
+    }
+
+    public void ShowUpdateNotification(string version)
+    {
+        var title = "Notifications/UpdateAvailableTitle".GetLocalized() ?? "Update available";
+        var messageFormat = "Notifications/UpdateAvailableMessageFormat".GetLocalized() ?? "Cirrus v{0} is available.";
+        var message = string.Format(messageFormat, version);
+        var actionText = "Notifications/ViewUpdateAction".GetLocalized() ?? "View update";
+
+        var viewButton = new Button { Content = actionText };
+        var notification = new CommunityToolkit.WinUI.Behaviors.Notification
+        {
+            Title = title,
+            Message = message,
+            Severity = InfoBarSeverity.Informational,
+            Duration = TimeSpan.FromSeconds(10),
+            ActionButton = viewButton
+        };
+
+        viewButton.Click += (_, _) =>
+        {
+            NotificationQueue.Remove(notification);
+            Navigate(typeof(SoftwareUpdateView));
+        };
+
+        ViewModel.NotificationSeverity = InfoBarSeverity.Informational;
+        NotificationQueue.Show(notification);
+
+        TryShowSystemUpdateToast(title, message);
+    }
+
+    private async Task CheckForUpdatesOnStartupAsync()
+    {
+        try
+        {
+            if (ISoftwareUpdateService.GetService() is not VelopackSoftwareUpdateService updateService) return;
+            var preferences = UserPreferenceService.GetService();
+            var includePrerelease = preferences?.General.ArePreviewBuildsEnabled ?? false;
+
+            var result = await updateService.CheckForUpdatesAsync(includePrerelease);
+            if (preferences is not null)
+            {
+                preferences.General.UpdateCheckedTime = DateTimeOffset.Now;
+            }
+
+            if (!result.HasUpdates) return;
+            var latestUpdate = result.Updates.FirstOrDefault(static u => u.IsUpdatable);
+            if (latestUpdate is null) return;
+
+            DispatcherQueue.TryEnqueue(() => ShowUpdateNotification(latestUpdate.ShortVersion));
+        }
+        catch
+        {
+            // Startup update check is silent; ignore transient network or feed failures.
+        }
+    }
+
+    private void TryShowSystemUpdateToast(string title, string message)
+    {
+        try
+        {
+            var escapedTitle = SecurityElement.Escape(title);
+            var escapedMessage = SecurityElement.Escape(message);
+            var toastXml = new XmlDocument();
+            toastXml.LoadXml(
+                $"""
+                 <toast>
+                     <visual>
+                         <binding template="ToastGeneric">
+                             <text>{escapedTitle}</text>
+                             <text>{escapedMessage}</text>
+                         </binding>
+                     </visual>
+                 </toast>
+                 """);
+
+            var toast = new ToastNotification(toastXml);
+            toast.Activated += (_, _) =>
+            {
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    this.Show();
+                    Activate();
+                    Navigate(typeof(SoftwareUpdateView));
+                });
+            };
+
+            var notifier = AppIdentityRegistrar.IsPackaged()
+                ? ToastNotificationManager.CreateToastNotifier()
+                : ToastNotificationManager.CreateToastNotifier(AppEnvironment.AppUserModelId);
+            notifier.Show(toast);
+        }
+        catch
+        {
+            // Best-effort system toast; in-app notification is already shown.
+        }
     }
 
     private void OnClosed(object sender, WindowEventArgs args)

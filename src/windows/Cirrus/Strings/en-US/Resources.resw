@@ -1452,4 +1452,48 @@
     <value>We failed to remove from “{0}”.</value>
     <comment>消息提示 - 歌曲从歌单移除失败（{0}：歌单标题）</comment>
   </data>
+  <data name="Views.SoftwareUpdateView.PreviewBuildsSettingsCard.Header" xml:space="preserve">
+    <value>Preview builds</value>
+    <comment>软件更新页 - 附加选项 - 预览版本 - Header</comment>
+  </data>
+  <data name="Views.SoftwareUpdateView.UpdateSourceSettingsCard.Header" xml:space="preserve">
+    <value>Source</value>
+    <comment>软件更新页 - 附加选项 - 更新源 - Header</comment>
+  </data>
+  <data name="Views.SoftwareUpdateView.UpdateSourceGitHubItem.Content" xml:space="preserve">
+    <value>GitHub</value>
+    <comment>软件更新页 - 附加选项 - 更新源 - GitHub 选项</comment>
+  </data>
+  <data name="Views.SoftwareUpdateView.UpdateSourceCustomItem.Content" xml:space="preserve">
+    <value>Custom</value>
+    <comment>软件更新页 - 附加选项 - 更新源 - 自定义选项</comment>
+  </data>
+  <data name="Views.SoftwareUpdateView.CustomUpdateSourceSettingsCard.Header" xml:space="preserve">
+    <value>Mirror URL</value>
+    <comment>软件更新页 - 附加选项 - 自定义更新源地址 - Header</comment>
+  </data>
+  <data name="Views.SoftwareUpdateView.CustomUpdateSourceTextBox.PlaceholderText" xml:space="preserve">
+    <value>https://mirror.example.com/cirrus/</value>
+    <comment>软件更新页 - 附加选项 - 自定义更新源地址 - 占位符</comment>
+  </data>
+  <data name="Views.SoftwareUpdateView.ApplyUpdateSourceButton.Content" xml:space="preserve">
+    <value>Apply</value>
+    <comment>软件更新页 - 附加选项 - 更新源 - 应用按钮</comment>
+  </data>
+  <data name="Notifications.UpdateAvailableTitle" xml:space="preserve">
+    <value>Update available</value>
+    <comment>消息提示 - 发现新版本 - 标题</comment>
+  </data>
+  <data name="Notifications.UpdateAvailableMessageFormat" xml:space="preserve">
+    <value>Cirrus v{0} is available.</value>
+    <comment>消息提示 - 发现新版本 - 内容（{0}：版本号）</comment>
+  </data>
+  <data name="Notifications.ViewUpdateAction" xml:space="preserve">
+    <value>View update</value>
+    <comment>消息提示 - 发现新版本 - 查看更新按钮</comment>
+  </data>
+  <data name="Notifications.InvalidUpdateSource" xml:space="preserve">
+    <value>Enter a valid HTTP/HTTPS URL.</value>
+    <comment>消息提示 - 无效更新源地址</comment>
+  </data>
 </root>
