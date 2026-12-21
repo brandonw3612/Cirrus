@@ -39,7 +39,7 @@ final class CloudDriveViewModel {
     var summaryText: String? {
         guard !snapshot.tracks.isEmpty else { return nil }
         var parts: [String] = [
-            trackCount == 1 ? "1 track" : "\(trackCount) tracks"
+            String(localized: "\(trackCount) songs")
         ]
         if snapshot.totalDurationMilliseconds > 0 {
             parts.append(DurationFormatter.playlistSummary(milliseconds: snapshot.totalDurationMilliseconds))
@@ -117,7 +117,7 @@ final class CloudDriveViewModel {
         guard !isPreview, let session else { return }
         do {
             if try await session.playNext(trackId: trackId) {
-                toast.show("Added to Up Next.")
+                toast.show(String(localized: "Added to Up Next."))
             }
         } catch {
             toast.show(error.userFacingMessage)
@@ -128,7 +128,7 @@ final class CloudDriveViewModel {
         guard !isPreview, let session else { return }
         do {
             if try await session.playLast(trackId: trackId) {
-                toast.show("Added to end of queue.")
+                toast.show(String(localized: "Added to end of queue."))
             }
         } catch {
             toast.show(error.userFacingMessage)
@@ -138,7 +138,7 @@ final class CloudDriveViewModel {
     func copyTrackLink(_ trackId: UInt64) {
         guard let url = trackShareURL(for: trackId) else { return }
         PasteboardService.copy(url)
-        toast.show("Link copied.")
+        toast.show(String(localized: "Link copied."))
     }
 
     func openTrackInBrowser(_ trackId: UInt64) {

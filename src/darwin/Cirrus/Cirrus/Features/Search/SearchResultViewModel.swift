@@ -14,12 +14,12 @@ enum SearchResultCategory: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .topResults: return "Top Results"
-        case .artists: return "Artists"
-        case .albums: return "Albums"
-        case .tracks: return "Tracks"
-        case .playlists: return "Playlists"
-        case .profiles: return "Profiles"
+        case .topResults: return String(localized: "Top Results")
+        case .artists: return String(localized: "Artists")
+        case .albums: return String(localized: "Albums")
+        case .tracks: return String(localized: "Tracks")
+        case .playlists: return String(localized: "Playlists")
+        case .profiles: return String(localized: "Profiles")
         }
     }
 
@@ -167,7 +167,7 @@ final class SearchResultViewModel {
         guard !isPreview, let session else { return }
         do {
             if try await session.playTopTrackNext(trackId: trackId) {
-                toast.show("Added to Up Next.")
+                toast.show(String(localized: "Added to Up Next."))
             }
         } catch { toast.show(error.userFacingMessage) }
     }
@@ -176,7 +176,7 @@ final class SearchResultViewModel {
         guard !isPreview, let session else { return }
         do {
             if try await session.playTopTrackLast(trackId: trackId) {
-                toast.show("Added to end of queue.")
+                toast.show(String(localized: "Added to end of queue."))
             }
         } catch { toast.show(error.userFacingMessage) }
     }
@@ -191,7 +191,7 @@ final class SearchResultViewModel {
         guard !isPreview, let session else { return }
         do {
             if try await session.playTrackNext(trackId: trackId) {
-                toast.show("Added to Up Next.")
+                toast.show(String(localized: "Added to Up Next."))
             }
         } catch { toast.show(error.userFacingMessage) }
     }
@@ -200,7 +200,7 @@ final class SearchResultViewModel {
         guard !isPreview, let session else { return }
         do {
             if try await session.playTrackLast(trackId: trackId) {
-                toast.show("Added to end of queue.")
+                toast.show(String(localized: "Added to end of queue."))
             }
         } catch { toast.show(error.userFacingMessage) }
     }
@@ -263,7 +263,7 @@ final class SearchResultViewModel {
     func copyLink(_ url: URL?) {
         guard let url else { return }
         PasteboardService.copy(url)
-        toast.show("Link copied.")
+        toast.show(String(localized: "Link copied."))
     }
 
     func openInBrowser(_ url: URL?) {

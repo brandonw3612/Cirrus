@@ -259,7 +259,7 @@ struct ArtistDetailView: View {
         }
     }
 
-    private func statBadge(count: Int64, label: String) -> some View {
+    private func statBadge(count: Int64, label: LocalizedStringKey) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
             Text(count.formatted(.number))
                 .font(.system(size: 15, weight: .semibold).monospacedDigit())
@@ -311,10 +311,10 @@ struct ArtistDetailView: View {
 
     private func artistMenuEntries(for artist: ArtistMetadata) -> [NativeMenuEntry] {
         [
-            .item(title: "Copy Link", systemImage: "link") {
+            .item(title: String(localized: "Copy Link"), systemImage: "link") {
                 viewModel.copyArtistLink()
             },
-            .item(title: "Open in Browser", systemImage: "safari") {
+            .item(title: String(localized: "Open in Browser"), systemImage: "safari") {
                 viewModel.openArtistInBrowser()
             }
         ]
@@ -431,7 +431,7 @@ struct ArtistDetailView: View {
     // MARK: - Discography Sections
 
     private func albumSection(
-        title: String,
+        title: LocalizedStringKey,
         albums: [AlbumReference],
         isExpanded: Binding<Bool>
     ) -> some View {
@@ -557,10 +557,10 @@ struct ArtistDetailView: View {
         if let url = viewModel.otherArtistShareURL(for: artist.artistId) {
             entries.append(.share(url: url, subject: artist.name))
         }
-        entries.append(.item(title: "Copy Link", systemImage: "link") {
+        entries.append(.item(title: String(localized: "Copy Link"), systemImage: "link") {
             viewModel.copyOtherArtistLink(artist.artistId)
         })
-        entries.append(.item(title: "Open in Browser", systemImage: "safari") {
+        entries.append(.item(title: String(localized: "Open in Browser"), systemImage: "safari") {
             viewModel.openOtherArtistInBrowser(artist.artistId)
         })
         return entries
@@ -605,7 +605,7 @@ struct ArtistDetailView: View {
 
     // MARK: - Helpers
 
-    private func sectionHeader(title: String, count: Int? = nil) -> some View {
+    private func sectionHeader(title: LocalizedStringKey, count: Int? = nil) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(title)
                 .font(.title2.weight(.semibold))
@@ -635,7 +635,7 @@ struct ArtistDetailView: View {
         ContentUnavailableView {
             Label("Unable to Load Artist", systemImage: "music.microphone")
         } description: {
-            Text(viewModel.snapshot.errorMessage ?? "Please check your network connection and try again.")
+            Text(viewModel.snapshot.errorMessage ?? String(localized: "Please check your network connection and try again."))
         } actions: {
             Button {
                 Task { await viewModel.refresh() }

@@ -127,7 +127,7 @@ final class ProxyLoginViewModel {
                 if !opened {
                     NSWorkspace.shared.activateFileViewerSelecting([certURL])
                 }
-                certificateHintMessage = "Opened CA certificate. Add it to Keychain Access and set it to Always Trust."
+                certificateHintMessage = String(localized: "Opened CA certificate. Add it to Keychain Access and set it to Always Trust.")
             } else {
                 certificateHintMessage = error.userFacingMessage
             }

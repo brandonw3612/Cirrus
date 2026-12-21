@@ -237,7 +237,10 @@ struct UserDetailView: View {
 
     private func socialStatsRow(profile: UserProfile) -> some View {
         HStack(spacing: 16) {
-            statBadge(count: Int64(profile.followingCount), label: "Following")
+            statBadge(
+                count: Int64(profile.followingCount),
+                label: LocalizedStringResource("user.stats.following", defaultValue: "Following")
+            )
 
             Circle()
                 .fill(.tertiary)
@@ -255,7 +258,7 @@ struct UserDetailView: View {
         }
     }
 
-    private func statBadge(count: Int64, label: String) -> some View {
+    private func statBadge(count: Int64, label: LocalizedStringResource) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 5) {
             Text(count.formatted(.number))
                 .font(.system(size: 15, weight: .semibold).monospacedDigit())
@@ -317,10 +320,10 @@ struct UserDetailView: View {
 
     private func profileMenuEntries(for profile: UserProfile) -> [NativeMenuEntry] {
         [
-            .item(title: "Copy Link", systemImage: "link") {
+            .item(title: String(localized: "Copy Link"), systemImage: "link") {
                 viewModel.copyProfileLink()
             },
-            .item(title: "Open in Browser", systemImage: "safari") {
+            .item(title: String(localized: "Open in Browser"), systemImage: "safari") {
                 viewModel.openProfileInBrowser()
             }
         ]
@@ -368,7 +371,7 @@ struct UserDetailView: View {
         }
     }
 
-    private func playlistSection(title: String, playlists: [PlaylistReference]) -> some View {
+    private func playlistSection(title: LocalizedStringKey, playlists: [PlaylistReference]) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             sectionHeader(title: title, count: playlists.count)
 
@@ -380,7 +383,7 @@ struct UserDetailView: View {
         }
     }
 
-    private func sectionHeader(title: String, count: Int? = nil) -> some View {
+    private func sectionHeader(title: LocalizedStringKey, count: Int? = nil) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(title)
                 .font(.title2.weight(.semibold))
@@ -398,8 +401,8 @@ struct UserDetailView: View {
 
     private func topChartCard(_ topChart: UserTopChartReference) -> some View {
         MediaDisplayCard(
-            title: "\(topChart.nickname)'s Top Chart",
-            subtitle: "\(topChart.playedTrackCount.formatted(.number)) tracks played",
+            title: String(localized: "\(topChart.nickname)'s Top Chart"),
+            subtitle: String(localized: "\(topChart.playedTrackCount) songs played"),
             isPlayable: topChart.isAccessible,
             isPlayLoading: viewModel.isPlayingTopChart,
             onTap: {
@@ -428,12 +431,12 @@ struct UserDetailView: View {
         } menuEntries: {
             if topChart.isAccessible {
                 [
-                    .item(title: "Play Top Chart", systemImage: "play") {
+                    .item(title: String(localized: "Play"), systemImage: "play") {
                         Task { await viewModel.playTopChart() }
                     }
                 ]
             } else {
-                [.info("Playback record is private")]
+                [.info(String(localized: "Playback record is private"))]
             }
         }
     }
@@ -444,7 +447,7 @@ struct UserDetailView: View {
 
         return MediaDisplayCard(
             title: playlist.title,
-            subtitle: "\(playlist.trackCount) \(playlist.trackCount == 1 ? "track" : "tracks")",
+            subtitle: String(localized: "\(playlist.trackCount) tracks"),
             isPlayable: playlist.trackCount > 0,
             isPlayLoading: isPlayingThis,
             onTap: {
@@ -556,7 +559,7 @@ struct UserDetailView: View {
         ContentUnavailableView {
             Label("Unable to Load Profile", systemImage: "person.crop.circle.badge.exclamationmark")
         } description: {
-            Text(viewModel.snapshot.errorMessage ?? "Please check your network connection and try again.")
+            Text(viewModel.snapshot.errorMessage ?? String(localized: "Please check your network connection and try again."))
         } actions: {
             Button {
                 Task {

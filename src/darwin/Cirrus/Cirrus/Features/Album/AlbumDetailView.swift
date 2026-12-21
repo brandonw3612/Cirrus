@@ -87,7 +87,7 @@ struct AlbumDetailView: View {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("Are you sure you want to remove \"\(viewModel.album?.title ?? "")\" from your library?")
+            Text("Are you sure you want to remove album \"\(viewModel.album?.title ?? "")\" from your library?")
         }
         .task(id: accountStore.isCoreReady) {
             guard accountStore.isCoreReady,
@@ -324,10 +324,10 @@ struct AlbumDetailView: View {
 
     private func albumMenuEntries(for album: AlbumMetadata) -> [NativeMenuEntry] {
         [
-            .item(title: "Copy Link", systemImage: "link") {
+            .item(title: String(localized: "Copy Link"), systemImage: "link") {
                 viewModel.copyAlbumLink()
             },
-            .item(title: "Open in Browser", systemImage: "safari") {
+            .item(title: String(localized: "Open in Browser"), systemImage: "safari") {
                 viewModel.openAlbumInBrowser()
             }
         ]
@@ -426,7 +426,7 @@ struct AlbumDetailView: View {
                 .padding(.vertical, 36)
         } else {
             ContentUnavailableView(
-                "No Tracks",
+                "No Songs",
                 systemImage: "music.note",
                 description: Text("This album doesn't contain any playable tracks.")
             )
@@ -445,7 +445,7 @@ struct AlbumDetailView: View {
                         let duration = DurationFormatter.playlistSummary(
                             milliseconds: viewModel.snapshot.totalDurationMilliseconds
                         )
-                        Text("\(count) \(count == 1 ? "song" : "songs"), \(duration)")
+                        Text("\(count) songs, \(duration)")
                             .font(.system(size: 12.5))
                             .foregroundStyle(.secondary)
                     }
@@ -502,10 +502,10 @@ struct AlbumDetailView: View {
         if let url = viewModel.artistShareURL(for: artist.artistId) {
             entries.append(.share(url: url, subject: artist.name))
         }
-        entries.append(.item(title: "Copy Link", systemImage: "link") {
+        entries.append(.item(title: String(localized: "Copy Link"), systemImage: "link") {
             viewModel.copyArtistLink(artist.artistId)
         })
-        entries.append(.item(title: "Open in Browser", systemImage: "safari") {
+        entries.append(.item(title: String(localized: "Open in Browser"), systemImage: "safari") {
             viewModel.openArtistInBrowser(artist.artistId)
         })
         return entries
@@ -527,7 +527,7 @@ struct AlbumDetailView: View {
         ContentUnavailableView {
             Label("Unable to Load Album", systemImage: "square.stack")
         } description: {
-            Text(viewModel.snapshot.errorMessage ?? "Please check your network connection and try again.")
+            Text(viewModel.snapshot.errorMessage ?? String(localized: "Please check your network connection and try again."))
         } actions: {
             Button {
                 Task { await viewModel.refresh() }

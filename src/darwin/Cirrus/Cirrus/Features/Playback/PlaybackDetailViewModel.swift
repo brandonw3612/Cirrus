@@ -36,9 +36,9 @@ enum PlaybackDetailMode: Int, CaseIterable, Identifiable {
 
     var helpText: String {
         switch self {
-        case .cover: "Artwork"
-        case .lyrics: "Lyrics"
-        case .queue: "Up Next"
+        case .cover: String(localized: "Artwork")
+        case .lyrics: String(localized: "Lyrics")
+        case .queue: String(localized: "Up Next")
         }
     }
 }

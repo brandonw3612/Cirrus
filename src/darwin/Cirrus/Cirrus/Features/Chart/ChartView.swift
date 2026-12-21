@@ -160,7 +160,7 @@ struct ChartView: View {
             systemImage: "chart.bar",
             description: Text(
                 viewModel.selectedPeriod == .pastWeek
-                    ? "No tracks played in the past week."
+                    ? "No songs played in the past week."
                     : "No playback history available for this user."
             )
         )
@@ -170,7 +170,7 @@ struct ChartView: View {
         ContentUnavailableView {
             Label("Unable to Load Chart", systemImage: "chart.bar")
         } description: {
-            Text(viewModel.snapshot.errorMessage ?? "Please check your network connection and try again.")
+            Text(viewModel.snapshot.errorMessage ?? String(localized: "Please check your network connection and try again."))
         } actions: {
             Button {
                 Task { await viewModel.refresh() }

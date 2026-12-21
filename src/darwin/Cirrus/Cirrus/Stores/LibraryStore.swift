@@ -88,7 +88,7 @@ final class LibraryStore {
         guard !ids.isEmpty, canEditPlaylists else { return nil }
 
         var entries: [NativeMenuEntry] = [
-            .item(title: "New Playlist…", systemImage: "plus") { [weak self] in
+            .item(title: String(localized: "New Playlist…"), systemImage: "plus") { [weak self] in
                 self?.requestNewPlaylist(trackIds: ids)
             }
         ]
@@ -100,7 +100,7 @@ final class LibraryStore {
                 }
             }
         }
-        return .submenu(title: "Add to Playlist", systemImage: "text.badge.plus", entries: entries)
+        return .submenu(title: String(localized: "Add to Playlist"), systemImage: "text.badge.plus", entries: entries)
     }
 
     func addTracks(_ trackIds: [UInt64], to playlist: PlaylistReference) async {
@@ -109,13 +109,13 @@ final class LibraryStore {
             let result = try await controller.addTracksToPlaylist(playlistId: playlist.playlistId, trackIds: trackIds)
             switch result {
             case .added:
-                toast.show("Added to \(playlist.title).")
+                toast.show(String(localized: "Added to playlist \"\(playlist.title)\"."))
             case .alreadyInPlaylist:
-                toast.show("Already in \(playlist.title).")
+                toast.show(String(localized: "Already in playlist \"\(playlist.title)\"."))
             case .signedOut:
-                toast.show("Sign in to add to playlists.")
+                toast.show(String(localized: "Sign in to add to playlists."))
             case .rejected, .unknown:
-                toast.show("Could not add to \(playlist.title).")
+                toast.show(String(localized: "Cannot add to playlist \"\(playlist.title)\"."))
             }
         } catch is CancellationError {
             // Ignored.
@@ -131,7 +131,7 @@ final class LibraryStore {
         isPrivate: Bool,
         for request: PlaylistCreationRequest
     ) async -> Result<PlaylistReference, PlaylistCreationFailure> {
-        let fallback = PlaylistCreationFailure(message: "Could not create playlist.")
+        let fallback = PlaylistCreationFailure(message: String(localized: "Cannot create playlist."))
         guard let controller else { return .failure(fallback) }
         let created: PlaylistReference?
         do {
@@ -194,9 +194,9 @@ final class LibraryStore {
             let succeeded = try await controller.setPlaylistSubscription(playlistId: playlist.playlistId, subscribe: true)
             if succeeded {
                 localPlaylistSubscriptions[playlist.playlistId] = true
-                toast.show("Subscribed to playlist.")
+                toast.show(String(localized: "Subscribed to playlist."))
             } else {
-                toast.show("Could not subscribe to playlist.")
+                toast.show(String(localized: "Cannot subscribe to playlist."))
             }
         } catch is CancellationError {
             // Ignored.
@@ -232,9 +232,9 @@ final class LibraryStore {
             let succeeded = try await controller.setPlaylistSubscription(playlistId: playlist.playlistId, subscribe: false)
             if succeeded {
                 localPlaylistSubscriptions[playlist.playlistId] = false
-                toast.show("Unsubscribed from playlist.")
+                toast.show(String(localized: "Unsubscribed from playlist."))
             } else {
-                toast.show("Could not unsubscribe from playlist.")
+                toast.show(String(localized: "Cannot unsubscribe from playlist."))
             }
         } catch is CancellationError {
             // Ignored.
@@ -253,9 +253,9 @@ final class LibraryStore {
             let succeeded = try await controller.deletePlaylist(playlistId: playlist.playlistId)
             if succeeded {
                 localPlaylistSubscriptions.removeValue(forKey: playlist.playlistId)
-                toast.show("Deleted playlist.")
+                toast.show(String(localized: "Playlist deleted."))
             } else {
-                toast.show("Could not delete playlist.")
+                toast.show(String(localized: "Cannot delete playlist."))
             }
         } catch is CancellationError {
             // Ignored.

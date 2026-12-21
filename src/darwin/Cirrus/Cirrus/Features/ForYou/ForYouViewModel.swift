@@ -84,7 +84,7 @@ final class ForYouViewModel {
         guard !isPreview, let session else { return }
         do {
             if try await session.playNext(trackId: trackId) {
-                toast.show("Added to Up Next.")
+                toast.show(String(localized: "Added to Up Next."))
             }
         } catch { toast.show(error.userFacingMessage) }
     }
@@ -93,7 +93,7 @@ final class ForYouViewModel {
         guard !isPreview, let session else { return }
         do {
             if try await session.playLast(trackId: trackId) {
-                toast.show("Added to end of queue.")
+                toast.show(String(localized: "Added to end of queue."))
             }
         } catch { toast.show(error.userFacingMessage) }
     }
@@ -103,7 +103,7 @@ final class ForYouViewModel {
         guard !isPreview, let session else { return }
         do {
             if !(try session.playNewRelease(albumId: albumId)) {
-                toast.show("This release has no playable tracks.")
+                toast.show(String(localized: "This release has no playable tracks."))
             }
         } catch { toast.show(error.userFacingMessage) }
     }
@@ -142,7 +142,7 @@ final class ForYouViewModel {
     func copyLink(_ url: URL?) {
         guard let url else { return }
         PasteboardService.copy(url)
-        toast.show("Link copied.")
+        toast.show(String(localized: "Link copied."))
     }
 
     func openInBrowser(_ url: URL?) {

@@ -200,7 +200,7 @@ struct SearchResultView: View {
         }
     }
 
-    private func topSectionHeader(title: String, targetCategory: SearchResultCategory?) -> some View {
+    private func topSectionHeader(title: LocalizedStringKey, targetCategory: SearchResultCategory?) -> some View {
         HStack(alignment: .firstTextBaseline) {
             Text(title)
                 .font(.title2.weight(.semibold))
@@ -518,8 +518,8 @@ struct SearchResultView: View {
         var entries: [NativeMenuEntry] = []
         let url = viewModel.artistShareURL(artist.artistId)
         if let url { entries.append(.share(url: url, subject: artist.name)) }
-        entries.append(.item(title: "Copy Link", systemImage: "link") { viewModel.copyLink(url) })
-        entries.append(.item(title: "Open in Browser", systemImage: "safari") { viewModel.openInBrowser(url) })
+        entries.append(.item(title: String(localized: "Copy Link"), systemImage: "link") { viewModel.copyLink(url) })
+        entries.append(.item(title: String(localized: "Open in Browser"), systemImage: "safari") { viewModel.openInBrowser(url) })
         return entries
     }
 
@@ -553,8 +553,8 @@ struct SearchResultView: View {
         var entries: [NativeMenuEntry] = []
         let url = viewModel.userShareURL(user.userId)
         if let url { entries.append(.share(url: url, subject: user.nickname)) }
-        entries.append(.item(title: "Copy Link", systemImage: "link") { viewModel.copyLink(url) })
-        entries.append(.item(title: "Open in Browser", systemImage: "safari") { viewModel.openInBrowser(url) })
+        entries.append(.item(title: String(localized: "Copy Link"), systemImage: "link") { viewModel.copyLink(url) })
+        entries.append(.item(title: String(localized: "Open in Browser"), systemImage: "safari") { viewModel.openInBrowser(url) })
         return entries
     }
 
@@ -578,7 +578,7 @@ struct SearchResultView: View {
         ContentUnavailableView {
             Label("Search Failed", systemImage: "magnifyingglass")
         } description: {
-            Text(viewModel.snapshot.errorMessage ?? "Please check your network connection and try again.")
+            Text(viewModel.snapshot.errorMessage ?? String(localized: "Please check your network connection and try again."))
         } actions: {
             Button {
                 Task { await viewModel.refresh() }

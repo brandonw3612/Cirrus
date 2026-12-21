@@ -109,9 +109,9 @@ final class UserDetailViewModel {
         do {
             let succeeded = try await session.setFollowStatus(follow: targetFollow)
             if succeeded {
-                toast.show(targetFollow ? "Followed \(currentProfile.nickname)" : "Unfollowed \(currentProfile.nickname)")
+                toast.show(targetFollow ? String(localized: "Followed \(currentProfile.nickname).") : String(localized: "Unfollowed \(currentProfile.nickname)."))
             } else {
-                toast.show("Could not update follow status.")
+                toast.show(String(localized: "Cannot update follow status."))
             }
         } catch {
             toast.show(error.userFacingMessage)
@@ -154,13 +154,13 @@ final class UserDetailViewModel {
     func copyProfileLink() {
         guard let url = profileShareURL else { return }
         PasteboardService.copy(url)
-        toast.show("Link copied.")
+        toast.show(String(localized: "Link copied."))
     }
 
     func copyPlaylistLink(_ playlistId: UInt64) {
         guard let url = playlistShareURL(for: playlistId) else { return }
         PasteboardService.copy(url)
-        toast.show("Link copied.")
+        toast.show(String(localized: "Link copied."))
     }
 
     func openProfileInBrowser() {

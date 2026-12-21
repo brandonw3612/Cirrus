@@ -293,12 +293,12 @@ extension PlaybackStore {
 
         if let onOpenArtist, !navigableArtists.isEmpty {
             if navigableArtists.count == 1 {
-                entries.append(.item(title: "Go to \(navigableArtists[0].name)", systemImage: "music.microphone") {
+                entries.append(.item(title: String(localized: "Go to \"\(navigableArtists[0].name)\""), systemImage: "music.microphone") {
                     onOpenArtist(navigableArtists[0].artistId)
                 })
             } else {
                 entries.append(.submenu(
-                    title: "Go to Artist",
+                    title: String(localized: "Go to Artist"),
                     systemImage: "music.microphone",
                     entries: navigableArtists.map { artist in
                         .item(title: artist.name, systemImage: "music.microphone") {
@@ -311,7 +311,9 @@ extension PlaybackStore {
 
         if let navigableAlbumId, let onOpenAlbum {
             let trimmedAlbumTitle = albumTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-            let albumMenuTitle = trimmedAlbumTitle.isEmpty ? "Go to Album" : "Go to \(trimmedAlbumTitle)"
+            let albumMenuTitle = trimmedAlbumTitle.isEmpty
+                ? String(localized: "Go to Album")
+                : String(localized: "Go to \"\(trimmedAlbumTitle)\"")
             entries.append(.item(title: albumMenuTitle, systemImage: "square.stack") {
                 onOpenAlbum(navigableAlbumId)
             })
@@ -328,10 +330,10 @@ extension PlaybackStore {
                 entries.append(.divider)
             }
             entries.append(.share(url: shareURL, subject: trackTitle))
-            entries.append(.item(title: "Copy Link", systemImage: "link") {
+            entries.append(.item(title: String(localized: "Copy Link"), systemImage: "link") {
                 self.copyCurrentTrackLink()
             })
-            entries.append(.item(title: "Open in Browser", systemImage: "safari") {
+            entries.append(.item(title: String(localized: "Open in Browser"), systemImage: "safari") {
                 self.openCurrentTrackInBrowser()
             })
         }

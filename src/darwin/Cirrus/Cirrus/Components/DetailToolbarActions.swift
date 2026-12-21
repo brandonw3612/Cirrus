@@ -18,9 +18,9 @@ struct DetailToolbarActions: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     let isLoading: Bool
-    let loadingHelp: String
+    let loadingHelp: LocalizedStringKey
     let showsPlay: Bool
-    let playTitle: String
+    let playTitle: LocalizedStringKey
     let onPlay: () -> Void
     let isRefreshDisabled: Bool
     let onRefresh: () -> Void

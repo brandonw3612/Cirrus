@@ -5,14 +5,14 @@ import Observation
 extension AudioQuality {
     var displayName: String {
         switch self {
-        case .standard: "Standard (128 kbps)"
-        case .higher: "Higher (320 kbps)"
-        case .lossless: "Lossless"
-        case .hiRes: "Hi-Res"
-        case .spatial: "Spatial Audio"
-        case .surround: "Surround"
-        case .master: "Master"
-        case .unknown: "Unknown"
+        case .standard: String(localized: "Standard (128 kbps)")
+        case .higher: String(localized: "Higher (320 kbps)")
+        case .lossless: String(localized: "Lossless")
+        case .hiRes: String(localized: "Hi-Res")
+        case .spatial: String(localized: "Spatial Audio")
+        case .surround: String(localized: "Surround")
+        case .master: String(localized: "Master")
+        case .unknown: String(localized: "Unknown")
         }
     }
 }
@@ -22,10 +22,10 @@ extension ProxyMode {
 
     var displayName: String {
         switch self {
-        case .noProxy: "Off"
-        case .systemProxy: "System"
-        case .customProxy: "Custom"
-        case .unknown: "Off"
+        case .noProxy: String(localized: "Off")
+        case .systemProxy: String(localized: "System")
+        case .customProxy: String(localized: "Custom")
+        case .unknown: String(localized: "Off")
         }
     }
 }
@@ -227,7 +227,7 @@ final class SettingsViewModel {
 
         if isPreview {
             guard !trimmedHost.isEmpty, let port = parsedPort, (1...65535).contains(port) else {
-                proxyValidationError = "Enter a valid hostname or IP address and a port between 1 and 65535."
+                proxyValidationError = String(localized: "Enter a valid hostname or IP address and a port between 1 and 65535.")
                 return
             }
             snapshot = copySnapshot(
@@ -235,7 +235,7 @@ final class SettingsViewModel {
                 customProxyHost: trimmedHost,
                 customProxyPort: port
             )
-            proxyStatusMessage = "Proxy settings saved."
+            proxyStatusMessage = String(localized: "Proxy settings saved.")
             return
         }
 
@@ -250,9 +250,9 @@ final class SettingsViewModel {
             if let parsedPort {
                 customProxyPortDraft = String(parsedPort)
             }
-            proxyStatusMessage = "Proxy settings saved."
+            proxyStatusMessage = String(localized: "Proxy settings saved.")
         } else {
-            proxyValidationError = "Enter a valid hostname or IP address and a port between 1 and 65535."
+            proxyValidationError = String(localized: "Enter a valid hostname or IP address and a port between 1 and 65535.")
         }
     }
 

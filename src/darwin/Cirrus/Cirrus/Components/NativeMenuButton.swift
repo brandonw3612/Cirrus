@@ -16,7 +16,7 @@ enum NativeMenuEntry {
     )
     case info(String)
     case share(
-        title: String = "Share",
+        title: String = String(localized: "Share"),
         systemImage: String = "square.and.arrow.up",
         url: URL,
         subject: String? = nil

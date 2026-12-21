@@ -135,7 +135,7 @@ final class ArtistDetailViewModel {
         guard !isPreview, let session else { return }
         do {
             if try await session.playNext(trackId: trackId) {
-                toast.show("Added to Up Next.")
+                toast.show(String(localized: "Added to Up Next."))
             }
         } catch {
             toast.show(error.userFacingMessage)
@@ -146,7 +146,7 @@ final class ArtistDetailViewModel {
         guard !isPreview, let session else { return }
         do {
             if try await session.playLast(trackId: trackId) {
-                toast.show("Added to end of queue.")
+                toast.show(String(localized: "Added to end of queue."))
             }
         } catch {
             toast.show(error.userFacingMessage)
@@ -185,9 +185,9 @@ final class ArtistDetailViewModel {
         do {
             let succeeded = try await session.setFollowStatus(follow: targetFollow)
             if succeeded {
-                toast.show(targetFollow ? "Followed \(artist.name)." : "Unfollowed \(artist.name).")
+                toast.show(targetFollow ? String(localized: "Followed \(artist.name).") : String(localized: "Unfollowed \(artist.name)."))
             } else {
-                toast.show("Could not update follow status.")
+                toast.show(String(localized: "Cannot update follow status."))
             }
         } catch {
             toast.show(error.userFacingMessage)
@@ -197,25 +197,25 @@ final class ArtistDetailViewModel {
     func copyArtistLink() {
         guard let url = artistShareURL else { return }
         PasteboardService.copy(url)
-        toast.show("Link copied.")
+        toast.show(String(localized: "Link copied."))
     }
 
     func copyOtherArtistLink(_ artistId: UInt64) {
         guard let url = otherArtistShareURL(for: artistId) else { return }
         PasteboardService.copy(url)
-        toast.show("Link copied.")
+        toast.show(String(localized: "Link copied."))
     }
 
     func copyAlbumLink(_ albumId: UInt64) {
         guard let url = albumShareURL(for: albumId) else { return }
         PasteboardService.copy(url)
-        toast.show("Link copied.")
+        toast.show(String(localized: "Link copied."))
     }
 
     func copyTrackLink(_ trackId: UInt64) {
         guard let url = trackShareURL(for: trackId) else { return }
         PasteboardService.copy(url)
-        toast.show("Link copied.")
+        toast.show(String(localized: "Link copied."))
     }
 
     func openArtistInBrowser() {

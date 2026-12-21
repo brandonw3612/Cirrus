@@ -13,11 +13,11 @@ enum Destination: String, CaseIterable, Identifiable {
 
     var label: String {
         switch self {
-        case .search: return "Search"
-        case .forYou: return "For You"
-        case .browse: return "Browse"
-        case .library: return "Library"
-        case .drive: return "Cloud Drive"
+        case .search: return String(localized: "Search")
+        case .forYou: return String(localized: "For You")
+        case .browse: return String(localized: "Discover")
+        case .library: return String(localized: "Library")
+        case .drive: return String(localized: "Cloud Drive")
         }
     }
 
@@ -66,6 +66,7 @@ struct ContentView: View {
     private static let splitCoordinateSpace = "cirrusSplitRoot"
 
     @Environment(ThemeStore.self) private var themeStore
+    @Environment(LanguageStore.self) private var languageStore
     @Environment(SoftwareUpdateStore.self) private var softwareUpdateStore
     @Environment(AccountStore.self) private var accountStore
     @Environment(PlaybackStore.self) private var playbackStore
@@ -294,7 +295,7 @@ struct ContentView: View {
             }
         } message: { request in
             if request.action == .delete {
-                Text("Are you sure you want to delete \"\(request.playlist.title)\"? This action cannot be undone.")
+                Text("Are you sure you want to delete playlist \"\(request.playlist.title)\"? This action cannot be undone.")
             } else {
                 Text("Are you sure you want to remove \"\(request.playlist.title)\" from your subscribed playlists?")
             }
@@ -304,17 +305,20 @@ struct ContentView: View {
             if isPreview {
                 SettingsSheet(previewViewModel: SettingsViewModel.previewSignedIn())
                     .environment(themeStore)
+                    .environment(languageStore)
                     .environment(softwareUpdateStore)
                     .environment(accountStore)
             } else {
                 SettingsSheet()
                     .environment(themeStore)
+                    .environment(languageStore)
                     .environment(softwareUpdateStore)
                     .environment(accountStore)
             }
             #else
             SettingsSheet()
                 .environment(themeStore)
+                .environment(languageStore)
                 .environment(softwareUpdateStore)
                 .environment(accountStore)
             #endif
@@ -754,6 +758,7 @@ struct ContentView: View {
 #Preview("Cirrus") {
     ContentView(isPreview: true)
         .environment(ThemeStore.preview())
+        .environment(LanguageStore.preview())
         .environment(SoftwareUpdateStore.preview())
         .environment(AccountStore.preview(signedIn: true))
         .environment(PlaybackStore.preview(isPlaying: true))

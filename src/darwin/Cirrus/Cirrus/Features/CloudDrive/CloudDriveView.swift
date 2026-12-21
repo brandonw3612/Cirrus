@@ -241,7 +241,7 @@ struct CloudDriveView: View {
         ContentUnavailableView {
             Label("Unable to Load Cloud Drive", systemImage: "cloud")
         } description: {
-            Text(viewModel.snapshot.errorMessage ?? "Please check your network connection and try again.")
+            Text(viewModel.snapshot.errorMessage ?? String(localized: "Please check your network connection and try again."))
         } actions: {
             Button {
                 Task { await viewModel.refresh() }

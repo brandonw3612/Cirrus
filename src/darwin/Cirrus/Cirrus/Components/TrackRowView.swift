@@ -408,9 +408,9 @@ struct TrackRowView: View {
 
     private func buildMenuEntries() -> [NativeMenuEntry] {
         var entries: [NativeMenuEntry] = [
-            .item(title: "Play", systemImage: "play", action: onPlay),
-            .item(title: "Play Next", systemImage: "text.line.first.and.arrowtriangle.forward", action: onPlayNext),
-            .item(title: "Play Last", systemImage: "text.line.last.and.arrowtriangle.forward", action: onPlayLast)
+            .item(title: String(localized: "Play"), systemImage: "play", action: onPlay),
+            .item(title: String(localized: "Play Next"), systemImage: "text.line.first.and.arrowtriangle.forward", action: onPlayNext),
+            .item(title: String(localized: "Play Last"), systemImage: "text.line.last.and.arrowtriangle.forward", action: onPlayLast)
         ]
         if let addToPlaylist = libraryStore?.addToPlaylistMenuEntry(trackIds: [item.trackId]) {
             entries.append(.divider)
@@ -423,11 +423,11 @@ struct TrackRowView: View {
             entries.append(.divider)
             hasNavigationItems = true
             if artists.count == 1 {
-                entries.append(.item(title: "Go to \(artists[0].name)", systemImage: "music.microphone") {
+                entries.append(.item(title: String(localized: "Go to \"\(artists[0].name)\""), systemImage: "music.microphone") {
                     onSelectArtist(artists[0].artistId)
                 })
             } else {
-                entries.append(.submenu(title: "Go to Artist", systemImage: "music.microphone", entries: artists.map({ artist in
+                entries.append(.submenu(title: String(localized: "Go to Artist"), systemImage: "music.microphone", entries: artists.map({ artist in
                         .item(title: artist.name, systemImage: "music.microphone") {
                             onSelectArtist(artist.artistId)
                         }
@@ -439,7 +439,9 @@ struct TrackRowView: View {
                 entries.append(.divider)
             }
             let trimmedAlbumTitle = item.albumTitle.trimmingCharacters(in: .whitespacesAndNewlines)
-            let albumMenuTitle = trimmedAlbumTitle.isEmpty ? "Go to Album" : "Go to \(trimmedAlbumTitle)"
+            let albumMenuTitle = trimmedAlbumTitle.isEmpty
+                ? String(localized: "Go to Album")
+                : String(localized: "Go to \"\(trimmedAlbumTitle)\"")
             entries.append(.item(title: albumMenuTitle, systemImage: "square.stack") {
                 onSelectAlbum(albumId)
             })
@@ -449,13 +451,13 @@ struct TrackRowView: View {
         if let url = shareURL?() {
             entries.append(.share(url: url, subject: item.title))
         } else {
-            entries.append(.item(title: "Share", systemImage: "square.and.arrow.up", action: onShare))
+            entries.append(.item(title: String(localized: "Share"), systemImage: "square.and.arrow.up", action: onShare))
         }
-        entries.append(.item(title: "Copy Link", systemImage: "link", action: onCopyLink))
-        entries.append(.item(title: "Open in Browser", systemImage: "safari", action: onOpenInBrowser))
+        entries.append(.item(title: String(localized: "Copy Link"), systemImage: "link", action: onCopyLink))
+        entries.append(.item(title: String(localized: "Open in Browser"), systemImage: "safari", action: onOpenInBrowser))
         if let onRemoveFromPlaylist {
             entries.append(.divider)
-            entries.append(.item(title: "Remove from Playlist", systemImage: "trash", action: onRemoveFromPlaylist))
+            entries.append(.item(title: String(localized: "Remove from Playlist"), systemImage: "trash", action: onRemoveFromPlaylist))
         }
         return entries
     }

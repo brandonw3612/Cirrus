@@ -18,7 +18,7 @@ enum MediaCardMenu {
         var entries: [NativeMenuEntry] = []
 
         if let onPlay {
-            entries.append(.item(title: "Play", systemImage: "play", action: onPlay))
+            entries.append(.item(title: String(localized: "Play"), systemImage: "play", action: onPlay))
         }
 
         let canSubscribe = libraryStore?.canSubscribe(playlist, accountId: accountId) ?? false
@@ -26,7 +26,7 @@ enum MediaCardMenu {
         let canDelete = libraryStore?.canDelete(playlist, accountId: accountId) ?? false
 
         if canSubscribe, let libraryStore {
-            entries.append(.item(title: "Subscribe", systemImage: "plus") {
+            entries.append(.item(title: String(localized: "Subscribe"), systemImage: "plus") {
                 Task { await libraryStore.subscribePlaylist(playlist) }
             })
         }
@@ -38,7 +38,9 @@ enum MediaCardMenu {
                 entries.append(.divider)
             }
             let trimmedCreator = playlist.creatorNickname?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            let creatorTitle = trimmedCreator.isEmpty ? "Go to User" : "Go to \(trimmedCreator)"
+            let creatorTitle = trimmedCreator.isEmpty
+                ? String(localized: "Go to User")
+                : String(localized: "Go to \"\(trimmedCreator)\"")
             entries.append(.item(title: creatorTitle, systemImage: "person") {
                 onSelectUser(playlist.creatorId)
             })
@@ -50,18 +52,18 @@ enum MediaCardMenu {
         if let shareURL {
             entries.append(.share(url: shareURL, subject: playlist.title))
         }
-        entries.append(.item(title: "Copy Link", systemImage: "link", action: onCopyLink))
-        entries.append(.item(title: "Open in Browser", systemImage: "safari", action: onOpenInBrowser))
+        entries.append(.item(title: String(localized: "Copy Link"), systemImage: "link", action: onCopyLink))
+        entries.append(.item(title: String(localized: "Open in Browser"), systemImage: "safari", action: onOpenInBrowser))
 
         if (canDelete || canUnsubscribe), let libraryStore {
             entries.append(.divider)
             if canDelete {
-                entries.append(.item(title: "Delete", systemImage: "trash") {
+                entries.append(.item(title: String(localized: "Delete"), systemImage: "trash") {
                     libraryStore.requestDeletePlaylist(playlist)
                 })
             }
             if canUnsubscribe {
-                entries.append(.item(title: "Unsubscribe", systemImage: "minus.circle") {
+                entries.append(.item(title: String(localized: "Unsubscribe"), systemImage: "minus.circle") {
                     libraryStore.requestUnsubscribePlaylist(playlist)
                 })
             }
@@ -79,20 +81,20 @@ enum MediaCardMenu {
         onOpenInBrowser: @escaping () -> Void
     ) -> [NativeMenuEntry] {
         var entries: [NativeMenuEntry] = [
-            .item(title: "Play", systemImage: "play", action: onPlay)
+            .item(title: String(localized: "Play"), systemImage: "play", action: onPlay)
         ]
 
         if let onSelectArtist {
             let navigableArtists = album.artists.filter { $0.artistId > 0 }
             if navigableArtists.count == 1, let artist = navigableArtists.first {
                 entries.append(.divider)
-                entries.append(.item(title: "Go to \(artist.name)", systemImage: "music.microphone") {
+                entries.append(.item(title: String(localized: "Go to \"\(artist.name)\""), systemImage: "music.microphone") {
                     onSelectArtist(artist.artistId)
                 })
             } else if navigableArtists.count > 1 {
                 entries.append(.divider)
                 entries.append(.submenu(
-                    title: "Go to Artist",
+                    title: String(localized: "Go to Artist"),
                     systemImage: "music.microphone",
                     entries: navigableArtists.map { artist in
                         .item(title: artist.name, systemImage: "music.microphone") {
@@ -107,8 +109,8 @@ enum MediaCardMenu {
         if let shareURL {
             entries.append(.share(url: shareURL, subject: album.title))
         }
-        entries.append(.item(title: "Copy Link", systemImage: "link", action: onCopyLink))
-        entries.append(.item(title: "Open in Browser", systemImage: "safari", action: onOpenInBrowser))
+        entries.append(.item(title: String(localized: "Copy Link"), systemImage: "link", action: onCopyLink))
+        entries.append(.item(title: String(localized: "Open in Browser"), systemImage: "safari", action: onOpenInBrowser))
         return entries
     }
 }

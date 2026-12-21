@@ -70,7 +70,7 @@ final class AlbumDetailViewModel {
               let date = UnixDateFormatter.shortDate(milliseconds: album.publishTimestamp) else {
             return nil
         }
-        return "Released on \(date)"
+        return String(localized: "Released on \(date)")
     }
 
     var copyrightLabel: String? {
@@ -112,10 +112,10 @@ final class AlbumDetailViewModel {
     func formattedDiscTitle(for disc: AlbumDiscGroup, fallbackIndex: Int) -> String {
         let trimmed = disc.discTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty {
-            return "Disc \(fallbackIndex)"
+            return String(localized: "Disc \(fallbackIndex)")
         }
         if let numeric = Int(trimmed) {
-            return "Disc \(numeric)"
+            return String(localized: "Disc \(numeric)")
         }
         return trimmed
     }
@@ -153,7 +153,7 @@ final class AlbumDetailViewModel {
         guard !isPreview, let session else { return }
         do {
             if try await session.playNext(trackId: trackId) {
-                toast.show("Added to Up Next.")
+                toast.show(String(localized: "Added to Up Next."))
             }
         } catch {
             toast.show(error.userFacingMessage)
@@ -164,7 +164,7 @@ final class AlbumDetailViewModel {
         guard !isPreview, let session else { return }
         do {
             if try await session.playLast(trackId: trackId) {
-                toast.show("Added to end of queue.")
+                toast.show(String(localized: "Added to end of queue."))
             }
         } catch {
             toast.show(error.userFacingMessage)
@@ -179,9 +179,9 @@ final class AlbumDetailViewModel {
         do {
             let succeeded = try await session.setSubscription(subscribe: subscribe)
             if succeeded {
-                toast.show(subscribe ? "Added to library." : "Removed from library.")
+                toast.show(subscribe ? String(localized: "Added to library.") : String(localized: "Removed from library."))
             } else {
-                toast.show("Could not update library.")
+                toast.show(String(localized: "Cannot update library."))
             }
         } catch {
             toast.show(error.userFacingMessage)
@@ -191,19 +191,19 @@ final class AlbumDetailViewModel {
     func copyAlbumLink() {
         guard let url = albumShareURL else { return }
         PasteboardService.copy(url)
-        toast.show("Link copied.")
+        toast.show(String(localized: "Link copied."))
     }
 
     func copyTrackLink(_ trackId: UInt64) {
         guard let url = trackShareURL(for: trackId) else { return }
         PasteboardService.copy(url)
-        toast.show("Link copied.")
+        toast.show(String(localized: "Link copied."))
     }
 
     func copyArtistLink(_ artistId: UInt64) {
         guard let url = artistShareURL(for: artistId) else { return }
         PasteboardService.copy(url)
-        toast.show("Link copied.")
+        toast.show(String(localized: "Link copied."))
     }
 
     func openAlbumInBrowser() {

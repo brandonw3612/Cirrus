@@ -59,7 +59,7 @@ final class PlaylistDetailViewModel {
     var displayTitle: String {
         guard let playlist else { return "" }
         if snapshot.isPersonalLikelist {
-            return "My Favorites"
+            return String(localized: "My Favorites")
         }
         return playlist.title
     }
@@ -72,7 +72,7 @@ final class PlaylistDetailViewModel {
         guard let date = UnixDateFormatter.shortDate(milliseconds: playlist.updatedTimestamp) else {
             return nil
         }
-        return "Updated on \(date)"
+        return String(localized: "Updated on \(date)")
     }
 
     var createdDateLabel: String? {
@@ -80,7 +80,7 @@ final class PlaylistDetailViewModel {
               let date = UnixDateFormatter.shortDate(milliseconds: playlist.createdTimestamp) else {
             return nil
         }
-        return "Created on \(date)"
+        return String(localized: "Created on \(date)")
     }
 
     var playlistShareURL: URL? {
@@ -145,7 +145,7 @@ final class PlaylistDetailViewModel {
         do {
             let started = try await session.startIntelligentStation()
             if !started {
-                toast.show("Could not start Heartbeat Mode.")
+                toast.show(String(localized: "Cannot start Heartbeat Mode."))
             }
         } catch {
             toast.show(error.userFacingMessage)
@@ -156,7 +156,7 @@ final class PlaylistDetailViewModel {
         guard !isPreview, let session else { return }
         do {
             if try await session.playNext(trackId: trackId) {
-                toast.show("Added to Up Next.")
+                toast.show(String(localized: "Added to Up Next."))
             }
         } catch {
             toast.show(error.userFacingMessage)
@@ -167,7 +167,7 @@ final class PlaylistDetailViewModel {
         guard !isPreview, let session else { return }
         do {
             if try await session.playLast(trackId: trackId) {
-                toast.show("Added to end of queue.")
+                toast.show(String(localized: "Added to end of queue."))
             }
         } catch {
             toast.show(error.userFacingMessage)
@@ -182,9 +182,9 @@ final class PlaylistDetailViewModel {
         do {
             let succeeded = try await session.setSubscription(subscribe: subscribe)
             if succeeded {
-                toast.show(subscribe ? "Subscribed to playlist." : "Unsubscribed from playlist.")
+                toast.show(subscribe ? String(localized: "Subscribed to playlist.") : String(localized: "Unsubscribed from playlist."))
             } else {
-                toast.show("Could not update subscription.")
+                toast.show(String(localized: "Cannot update subscription."))
             }
         } catch {
             toast.show(error.userFacingMessage)
@@ -198,15 +198,15 @@ final class PlaylistDetailViewModel {
             let succeeded = try await session.removeTracks(trackIds: [trackId])
             if succeeded {
                 if let playlistTitle, !playlistTitle.isEmpty {
-                    toast.show("Removed from \(playlistTitle).")
+                    toast.show(String(localized: "Removed from playlist \"\(playlistTitle)\"."))
                 } else {
-                    toast.show("Removed from playlist.")
+                    toast.show(String(localized: "Removed from playlist."))
                 }
             } else {
                 if let playlistTitle, !playlistTitle.isEmpty {
-                    toast.show("Could not remove from \(playlistTitle).")
+                    toast.show(String(localized: "Cannot remove from playlist \"\(playlistTitle)\"."))
                 } else {
-                    toast.show("Could not remove from playlist.")
+                    toast.show(String(localized: "Cannot remove from playlist."))
                 }
             }
         } catch is CancellationError {
@@ -219,19 +219,19 @@ final class PlaylistDetailViewModel {
     func copyPlaylistLink() {
         guard let url = playlistShareURL else { return }
         PasteboardService.copy(url)
-        toast.show("Link copied.")
+        toast.show(String(localized: "Link copied."))
     }
 
     func copyTrackLink(_ trackId: UInt64) {
         guard let url = trackShareURL(for: trackId) else { return }
         PasteboardService.copy(url)
-        toast.show("Link copied.")
+        toast.show(String(localized: "Link copied."))
     }
 
     func copyArtistLink(_ artistId: UInt64) {
         guard let url = artistShareURL(for: artistId) else { return }
         PasteboardService.copy(url)
-        toast.show("Link copied.")
+        toast.show(String(localized: "Link copied."))
     }
 
     func openArtistInBrowser(_ artistId: UInt64) {

@@ -10,8 +10,8 @@ enum LibraryCategory: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .albums: return "Albums"
-        case .artists: return "Artists"
+        case .albums: return String(localized: "Albums")
+        case .artists: return String(localized: "Artists")
         }
     }
 
@@ -181,13 +181,13 @@ final class LibraryViewModel {
     func copyAlbumLink(_ albumId: UInt64) {
         guard let url = albumShareURL(for: albumId) else { return }
         PasteboardService.copy(url)
-        toast.show("Link copied.")
+        toast.show(String(localized: "Link copied."))
     }
 
     func copyArtistLink(_ artistId: UInt64) {
         guard let url = artistShareURL(for: artistId) else { return }
         PasteboardService.copy(url)
-        toast.show("Link copied.")
+        toast.show(String(localized: "Link copied."))
     }
 
     func openAlbumInBrowser(_ albumId: UInt64) {

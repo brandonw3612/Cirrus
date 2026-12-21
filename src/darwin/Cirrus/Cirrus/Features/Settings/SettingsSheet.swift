@@ -5,6 +5,7 @@ import SwiftUI
 struct SettingsSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(ThemeStore.self) private var themeStore
+    @Environment(LanguageStore.self) private var languageStore
     @Environment(SoftwareUpdateStore.self) private var softwareUpdateStore
     @Environment(AccountStore.self) private var accountStore
 
@@ -29,7 +30,7 @@ struct SettingsSheet: View {
 
     private var authorCreditText: AttributedString {
         (try? AttributedString(markdown: AppAboutInfo.authorCreditMarkdown))
-            ?? AttributedString("A project by @brandonw3612. Made with love in the Netherlands.")
+            ?? AttributedString(String(localized: "A project by @brandonw3612. Made with love in the Netherlands."))
     }
 
     private var audioQualityBinding: Binding<AudioQuality> {
@@ -83,6 +84,7 @@ struct SettingsSheet: View {
 
     var body: some View {
         @Bindable var themeStore = themeStore
+        @Bindable var languageStore = languageStore
         @Bindable var softwareUpdateStore = softwareUpdateStore
 
         VStack(alignment: .leading, spacing: 0) {
@@ -95,7 +97,10 @@ struct SettingsSheet: View {
 
             Form {
                 accountSection
-                appearanceSection(themeBinding: $themeStore.theme)
+                appearanceSection(
+                    themeBinding: $themeStore.theme,
+                    languageBinding: $languageStore.language
+                )
                 playbackSection
                 networkSection
                 softwareUpdateSection(updateStore: softwareUpdateStore)
@@ -259,7 +264,7 @@ struct SettingsSheet: View {
                     .font(.body.weight(.medium))
 
                 if viewModel.lastFm.isAuthenticated, let username = viewModel.lastFm.username, !username.isEmpty {
-                    Text("Connected as \(username)")
+                    Text("Connected as \"\(username)\".")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else {
@@ -294,7 +299,10 @@ struct SettingsSheet: View {
         .padding(.vertical, 2)
     }
 
-    private func appearanceSection(themeBinding: Binding<AppTheme>) -> some View {
+    private func appearanceSection(
+        themeBinding: Binding<AppTheme>,
+        languageBinding: Binding<AppLanguage>
+    ) -> some View {
         Section("Appearance") {
             HStack {
                 Text("Theme")
@@ -306,6 +314,27 @@ struct SettingsSheet: View {
                     systemImage: \.symbolName
                 )
                 .controlSize(.large)
+            }
+
+            Picker("Language", selection: languageBinding) {
+                ForEach(AppLanguage.allCases) { option in
+                    Text(option.displayName).tag(option)
+                }
+            }
+
+            if languageStore.requiresRestart {
+                HStack(spacing: 10) {
+                    Label("Restart Cirrus to apply the new language.", systemImage: "info.circle")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Quit Cirrus") {
+                        languageStore.quitToApplyLanguage()
+                    }
+                    .controlSize(.small)
+                    .buttonBorderShape(.capsule)
+                    .buttonStyle(.glass)
+                }
             }
         }
     }
@@ -468,13 +497,13 @@ struct SettingsSheet: View {
         updateSourceStatusMessage = nil
 
         guard let resolved = softwareUpdateStore.applyUpdateSource(updateSourceDraft) else {
-            updateSourceValidationError = "Enter a valid HTTP/HTTPS URL."
+            updateSourceValidationError = String(localized: "Enter a valid HTTP/HTTPS URL.")
             return
         }
 
         updateSourceModeDraft = resolved.kind
         updateSourceDraft = resolved.kind == .customStaticMirror ? resolved.displayValue : ""
-        updateSourceStatusMessage = "Saved."
+        updateSourceStatusMessage = String(localized: "Saved.")
     }
 
     private func softwareUpdateSection(updateStore: SoftwareUpdateStore) -> some View {
@@ -485,7 +514,7 @@ struct SettingsSheet: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("Check for Updates")
                     if let lastChecked = updateStore.lastUpdateCheckDate {
-                        Text("Last checked \(lastChecked.formatted(date: .abbreviated, time: .shortened))")
+                        Text("Last checked: \(lastChecked.formatted(date: .abbreviated, time: .shortened)).")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -579,7 +608,7 @@ struct SettingsSheet: View {
                 .help(AppAboutInfo.licenseURL.absoluteString)
             }
 
-            externalLinkRow(title: "View on GitHub", url: AppAboutInfo.repositoryURL)
+            externalLinkRow(title: String(localized: "View on GitHub"), url: AppAboutInfo.repositoryURL)
 
             DisclosureGroup("Open-Source References") {
                 ForEach(AppAboutInfo.openSourceReferences) { reference in
@@ -647,6 +676,7 @@ extension SettingsViewModel {
 #Preview("Signed Out") {
     SettingsSheet(previewViewModel: SettingsViewModel(previewSnapshot: SettingsViewModel.defaultSnapshot()))
         .environment(ThemeStore.preview())
+        .environment(LanguageStore.preview())
         .environment(SoftwareUpdateStore.preview())
         .environment(AccountStore.preview(signedIn: false))
 }
@@ -654,6 +684,7 @@ extension SettingsViewModel {
 #Preview("Signed In") {
     SettingsSheet(previewViewModel: SettingsViewModel.previewSignedIn())
         .environment(ThemeStore.preview())
+        .environment(LanguageStore.preview(language: .simplifiedChinese, launchLanguage: .system))
         .environment(SoftwareUpdateStore.preview())
         .environment(AccountStore.preview(signedIn: true))
 }

@@ -4,29 +4,29 @@ import SwiftUI
 private enum EqualizerPresetLabels {
     static func displayName(for key: String) -> String {
         switch key {
-        case "Off": "Off"
-        case "Custom": "Custom"
-        case "Acoustic": "Acoustic"
-        case "BassBooster": "Bass Booster"
-        case "BassReducer": "Bass Reducer"
-        case "Classical": "Classical"
-        case "Dance": "Dance"
-        case "Deep": "Deep"
-        case "Electronic": "Electronic"
-        case "HipHop": "Hip-Hop"
-        case "Jazz": "Jazz"
-        case "Latin": "Latin"
-        case "Loudness": "Loudness"
-        case "Lounge": "Lounge"
-        case "Piano": "Piano"
-        case "Pop": "Pop"
-        case "RNB": "R&B"
-        case "Rock": "Rock"
-        case "SmallSpeakers": "Small Speakers"
-        case "SpokenWord": "Spoken Word"
-        case "TrebleBooster": "Treble Booster"
-        case "TrebleReducer": "Treble Reducer"
-        case "VocalBooster": "Vocal Booster"
+        case "Off": String(localized: "Off")
+        case "Custom": String(localized: "Custom")
+        case "Acoustic": String(localized: "Acoustic")
+        case "BassBooster": String(localized: "Bass Booster")
+        case "BassReducer": String(localized: "Bass Reducer")
+        case "Classical": String(localized: "Classical")
+        case "Dance": String(localized: "Dance")
+        case "Deep": String(localized: "Deep")
+        case "Electronic": String(localized: "Electronic")
+        case "HipHop": String(localized: "Hip-Hop")
+        case "Jazz": String(localized: "Jazz")
+        case "Latin": String(localized: "Latin")
+        case "Loudness": String(localized: "Loudness")
+        case "Lounge": String(localized: "Lounge")
+        case "Piano": String(localized: "Piano")
+        case "Pop": String(localized: "Pop")
+        case "RNB": String(localized: "R&B")
+        case "Rock": String(localized: "Rock")
+        case "SmallSpeakers": String(localized: "Small Speakers")
+        case "SpokenWord": String(localized: "Spoken Word")
+        case "TrebleBooster": String(localized: "Treble Booster")
+        case "TrebleReducer": String(localized: "Treble Reducer")
+        case "VocalBooster": String(localized: "Vocal Booster")
         default: key
         }
     }

@@ -71,19 +71,17 @@ enum DurationFormatter {
         return String(format: "%d:%02d", minutes, seconds)
     }
 
-    /// Formats a playlist's total duration in milliseconds in a readable macOS summary form.
+    /// Formats a playlist's total duration in milliseconds in a localized macOS summary form.
     static func playlistSummary(milliseconds: Double) -> String {
         let totalSeconds = max(0, Int((milliseconds / 1000).rounded(.down)))
-        let hours = totalSeconds / 3600
-        let minutes = (totalSeconds % 3600) / 60
-        let seconds = totalSeconds % 60
-        if hours > 0 {
-            return minutes > 0 ? "\(hours) hr \(minutes) min" : "\(hours) hr"
+        let duration = Duration.seconds(totalSeconds)
+        if totalSeconds >= 3600 {
+            return duration.formatted(.units(allowed: [.hours, .minutes], width: .abbreviated))
         }
-        if minutes > 0 {
-            return "\(minutes) min \(seconds) sec"
+        if totalSeconds >= 60 {
+            return duration.formatted(.units(allowed: [.minutes, .seconds], width: .abbreviated))
         }
-        return "\(seconds) sec"
+        return duration.formatted(.units(allowed: [.seconds], width: .abbreviated))
     }
 }
 

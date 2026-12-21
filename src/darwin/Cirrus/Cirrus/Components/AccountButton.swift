@@ -56,7 +56,7 @@ struct AccountButton: View {
         HStack(spacing: 8) {
             avatarView(size: 28, iconFont: .title2)
 
-            Text(accountStore.user?.nickname ?? "Log In")
+            Text(accountStore.user?.nickname ?? String(localized: "Log In"))
                 .font(.title3)
                 .lineLimit(1)
                 .truncationMode(.tail)

@@ -10,8 +10,8 @@ enum PlaybackChartPeriod: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .pastWeek: return "Past Week"
-        case .allTime: return "All Time"
+        case .pastWeek: return String(localized: "Past Week")
+        case .allTime: return String(localized: "All Time")
         }
     }
 
@@ -69,7 +69,7 @@ final class ChartViewModel {
     }
 
     var displayTitle: String {
-        nickname.isEmpty ? "Top Chart" : "\(nickname)'s Top Chart"
+        nickname.isEmpty ? String(localized: "Top Chart") : String(localized: "\(nickname)'s Top Chart")
     }
 
     var currentTracks: [PlaybackChartTrackItem] {
@@ -128,7 +128,7 @@ final class ChartViewModel {
         guard !isPreview, let session else { return }
         do {
             if try await session.playNext(trackId: trackId, recentWeek: selectedPeriod.isRecentWeek) {
-                toast.show("Added to Up Next.")
+                toast.show(String(localized: "Added to Up Next."))
             }
         } catch { toast.show(error.userFacingMessage) }
     }
@@ -137,7 +137,7 @@ final class ChartViewModel {
         guard !isPreview, let session else { return }
         do {
             if try await session.playLast(trackId: trackId, recentWeek: selectedPeriod.isRecentWeek) {
-                toast.show("Added to end of queue.")
+                toast.show(String(localized: "Added to end of queue."))
             }
         } catch { toast.show(error.userFacingMessage) }
     }
@@ -145,7 +145,7 @@ final class ChartViewModel {
     func copyTrackLink(_ trackId: UInt64) {
         guard let url = trackShareURL(for: trackId) else { return }
         PasteboardService.copy(url)
-        toast.show("Link copied.")
+        toast.show(String(localized: "Link copied."))
     }
 
     func openTrackInBrowser(_ trackId: UInt64) {

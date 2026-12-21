@@ -195,7 +195,7 @@ struct SearchView: View {
         ContentUnavailableView {
             Label("Unable to Load Trending Searches", systemImage: "magnifyingglass")
         } description: {
-            Text(viewModel.snapshot.errorMessage ?? "Please check your network connection and try again.")
+            Text(viewModel.snapshot.errorMessage ?? String(localized: "Please check your network connection and try again."))
         } actions: {
             Button {
                 Task { await viewModel.refresh() }

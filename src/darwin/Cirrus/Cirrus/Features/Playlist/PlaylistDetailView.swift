@@ -341,10 +341,10 @@ struct PlaylistDetailView: View {
 
     private func playlistMenuEntries(for playlist: PlaylistMetadata) -> [NativeMenuEntry] {
         [
-            .item(title: "Copy Link", systemImage: "link") {
+            .item(title: String(localized: "Copy Link"), systemImage: "link") {
                 viewModel.copyPlaylistLink()
             },
-            .item(title: "Open in Browser", systemImage: "safari") {
+            .item(title: String(localized: "Open in Browser"), systemImage: "safari") {
                 viewModel.openPlaylistInBrowser()
             }
         ]
@@ -443,7 +443,7 @@ struct PlaylistDetailView: View {
                 .padding(.vertical, 36)
         } else {
             ContentUnavailableView(
-                "No Tracks",
+                "No Songs",
                 systemImage: "music.note",
                 description: Text("This playlist doesn't contain any playable tracks.")
             )
@@ -461,7 +461,7 @@ struct PlaylistDetailView: View {
                         let duration = DurationFormatter.playlistSummary(
                             milliseconds: viewModel.snapshot.totalDurationMilliseconds
                         )
-                        Text("\(playlist.trackCount) \(playlist.trackCount == 1 ? "track" : "tracks"), \(duration)")
+                        Text("\(playlist.trackCount) tracks, \(duration)")
                             .font(.system(size: 12.5))
                             .foregroundStyle(.secondary)
                     }
@@ -512,10 +512,10 @@ struct PlaylistDetailView: View {
         if let url = viewModel.artistShareURL(for: artist.artistId) {
             entries.append(.share(url: url, subject: artist.name))
         }
-        entries.append(.item(title: "Copy Link", systemImage: "link") {
+        entries.append(.item(title: String(localized: "Copy Link"), systemImage: "link") {
             viewModel.copyArtistLink(artist.artistId)
         })
-        entries.append(.item(title: "Open in Browser", systemImage: "safari") {
+        entries.append(.item(title: String(localized: "Open in Browser"), systemImage: "safari") {
             viewModel.openArtistInBrowser(artist.artistId)
         })
         return entries
@@ -537,7 +537,7 @@ struct PlaylistDetailView: View {
         ContentUnavailableView {
             Label("Unable to Load Playlist", systemImage: "music.note.list")
         } description: {
-            Text(viewModel.snapshot.errorMessage ?? "Please check your network connection and try again.")
+            Text(viewModel.snapshot.errorMessage ?? String(localized: "Please check your network connection and try again."))
         } actions: {
             Button {
                 Task { await viewModel.refresh() }

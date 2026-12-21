@@ -77,7 +77,7 @@ private struct PlaybackSourceHeader: View {
             .contentShape(.rect(cornerRadius: 8, style: .continuous))
             .onHover { isHovered = $0 }
             .animation(.easeOut(duration: 0.15), value: isHovered)
-            .help("Go to \(source.displayTitle)")
+            .help("Go to \"\(source.displayTitle)\"")
         } else {
             headerContent(showsChevron: false)
         }

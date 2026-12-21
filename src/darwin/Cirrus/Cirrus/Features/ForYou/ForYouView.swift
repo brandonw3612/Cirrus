@@ -189,7 +189,7 @@ struct ForYouView: View {
 
     private var dailyPlaylistsSection: some View {
         VStack(alignment: .leading, spacing: 14) {
-            sectionHeader("Daily Playlists", subtitle: nil)
+            sectionHeader("Playlists for You", subtitle: nil)
                 .padding(.horizontal, Self.horizontalInset)
 
             // Two rows: each column holds a pair of playlists, filled top to bottom.
@@ -221,7 +221,7 @@ struct ForYouView: View {
         // NetEase gives no track count for playlists it generates for each user, such as the radars,
         // so those show the reason they were picked instead.
         let subtitle: String? = playlist.trackCount > 0
-            ? (playlist.trackCount == 1 ? "1 track" : "\(playlist.trackCount) tracks")
+            ? String(localized: "\(playlist.trackCount) tracks")
             : item.recommendReason
 
         return MediaDisplayCard(
@@ -314,7 +314,7 @@ struct ForYouView: View {
 
     // MARK: - Cards & Menus
 
-    private func sectionHeader(_ title: String, subtitle: String?) -> some View {
+    private func sectionHeader(_ title: LocalizedStringKey, subtitle: LocalizedStringKey?) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(title)
                 .font(.title2.weight(.semibold))
@@ -405,9 +405,9 @@ struct ForYouView: View {
 
     private var errorStateView: some View {
         ContentUnavailableView {
-            Label("Unable to Load For You", systemImage: "star.hexagon")
+            Label("Unable to Load \"For You\"", systemImage: "star.hexagon")
         } description: {
-            Text(viewModel.snapshot.errorMessage ?? "Please check your network connection and try again.")
+            Text(viewModel.snapshot.errorMessage ?? String(localized: "Please check your network connection and try again."))
         } actions: {
             Button {
                 Task { await viewModel.refresh() }

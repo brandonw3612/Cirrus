@@ -9,23 +9,27 @@ struct OpenSourceReference: Identifiable, Hashable, Sendable {
 
 enum AppAboutInfo {
     static let appName = "Cirrus"
-    static let summary = "A third-party client for NetEase Cloud Music."
-    static let authorCreditMarkdown =
-        "A project by [@brandonw3612](https://github.com/brandonw3612). Made with love in the Netherlands."
+    static var summary: String {
+        String(localized: "A third-party client for NetEase Cloud Music.")
+    }
+    static var authorCreditMarkdown: String {
+        String(localized: "A project by [@brandonw3612](https://github.com/brandonw3612). Made with love in the Netherlands.")
+    }
     static let licenseName = "Apache-2.0"
-    static let licenseNote =
-        "Licensed under the Apache License 2.0. Please obtain permission before commercial use."
+    static var licenseNote: String {
+        String(localized: "Licensed under the Apache License 2.0. Please obtain permission before commercial use.")
+    }
 
     static let authorURL = URL(string: "https://github.com/brandonw3612")!
     static let repositoryURL = URL(string: "https://github.com/brandonw3612/Cirrus")!
     static let licenseURL = URL(string: "https://github.com/brandonw3612/Cirrus/blob/main/LICENSE")!
 
     static var shortVersion: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Unknown Version"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? String(localized: "Unknown Version")
     }
 
     static var buildNumber: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "Unknown Build"
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? String(localized: "Unknown Build")
     }
 
     static var versionDisplay: String {

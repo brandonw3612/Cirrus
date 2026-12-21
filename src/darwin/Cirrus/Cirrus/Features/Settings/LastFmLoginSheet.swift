@@ -20,7 +20,7 @@ struct LastFmLoginSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text("Connect Last.fm")
+                Text("Connect to Last.fm")
                     .font(.headline)
                 Spacer()
                 if isLoading || isCompleting {

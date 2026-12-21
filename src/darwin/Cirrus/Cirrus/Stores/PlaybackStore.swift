@@ -23,11 +23,11 @@ extension PlaybackMode {
 
     var helpText: String {
         switch self {
-        case .sequential: "Sequential"
-        case .repeatAll: "Repeat All"
-        case .repeatOne: "Repeat One"
-        case .shuffle: "Shuffle"
-        case .unknown: "Playback Mode"
+        case .sequential: String(localized: "Sequential")
+        case .repeatAll: String(localized: "Repeat All")
+        case .repeatOne: String(localized: "Repeat One")
+        case .shuffle: String(localized: "Shuffle")
+        case .unknown: String(localized: "Playback Mode")
         }
     }
 }
@@ -61,13 +61,13 @@ extension PlaybackSource {
     /// Secondary eyebrow label shown above the source title in the queue header.
     var headerEyebrow: String {
         switch kind {
-        case .playlist: "Playing from Playlist"
-        case .intelligentStation: "Playing from Heartbeat Mode"
-        case .album: "Playing from Album"
-        case .artistTopTracks: "Playing from Artist"
-        case .searchResult: "Playing from Search"
+        case .playlist: String(localized: "Playing from Playlist")
+        case .intelligentStation: String(localized: "Playing from Heartbeat Mode")
+        case .album: String(localized: "Playing from Album")
+        case .artistTopTracks: String(localized: "Playing from Artist")
+        case .searchResult: String(localized: "Playing from Search")
         case .dailyMix, .browseNewTracks, .browseBanner, .cloudDrive, .userTopChart, .personalStation:
-            "Playing from"
+            String(localized: "Playing from")
         case .unknown, .unknownValue: ""
         }
     }
@@ -79,30 +79,30 @@ extension PlaybackSource {
 
         switch kind {
         case .playlist:
-            return nonEmptyTitle ?? "Playlist"
+            return nonEmptyTitle ?? String(localized: "Playlist")
         case .intelligentStation:
-            return nonEmptyTitle ?? "Heartbeat Mode"
+            return nonEmptyTitle ?? String(localized: "Heartbeat Mode")
         case .album:
-            return nonEmptyTitle ?? "Album"
+            return nonEmptyTitle ?? String(localized: "Album")
         case .artistTopTracks:
-            return nonEmptyTitle ?? "Artist"
+            return nonEmptyTitle ?? String(localized: "Artist")
         case .searchResult:
-            return nonEmptyTitle ?? "Search"
+            return nonEmptyTitle ?? String(localized: "Search")
         case .dailyMix:
-            return "Daily Mix"
+            return String(localized: "Daily Mix")
         case .browseNewTracks:
-            return "New Tracks"
+            return String(localized: "New Songs")
         case .browseBanner:
-            return "Featured"
+            return String(localized: "Featured")
         case .cloudDrive:
-            return "Cloud Drive"
+            return String(localized: "Cloud Drive")
         case .userTopChart:
             if let nickname = nonEmptyTitle {
-                return "\(nickname)'s Top Chart"
+                return String(localized: "\(nickname)'s Top Chart")
             }
-            return "Top Chart"
+            return String(localized: "Top Chart")
         case .personalStation:
-            return "Personal Station"
+            return String(localized: "Personal Station")
         case .unknown, .unknownValue:
             return ""
         }
@@ -120,7 +120,7 @@ extension PlaybackSource {
 
     /// Menu item label used in playback "More" menus when the source is navigable.
     var menuTitle: String {
-        "Go to Source (\(displayTitle))"
+        String(localized: "Go to Source (\(displayTitle))")
     }
 
     /// Navigable app route for this playback source, or `nil` when navigation is not supported.
@@ -155,7 +155,7 @@ extension PlaybackSource {
 final class PlaybackStore {
     private(set) var trackId: UInt64?
     private(set) var trackTitle: String = "Cirrus"
-    private(set) var artists: String = "Dedicated to creators"
+    private(set) var artists: String = String(localized: "Dedicated to creators")
     private(set) var artistReferences: [ArtistReference] = []
     private(set) var albumTitle: String = ""
     private(set) var albumId: UInt64?
@@ -736,7 +736,7 @@ final class PlaybackStore {
         } else {
             trackId = nil
             trackTitle = "Cirrus"
-            artists = "Dedicated to creators"
+            artists = String(localized: "Dedicated to creators")
             artistReferences = []
             albumTitle = ""
             albumId = nil

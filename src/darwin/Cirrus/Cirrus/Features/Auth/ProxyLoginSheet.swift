@@ -5,7 +5,7 @@ import SwiftUI
 private struct SubtleIconButton: View {
     let systemName: String
     var tint: Color? = nil
-    let helpText: String
+    let helpText: LocalizedStringKey
     let action: () -> Void
 
     @State private var isHovered = false
@@ -50,7 +50,7 @@ struct ProxyLoginSheet: View {
             VStack(alignment: .leading, spacing: 6) {
                 groupedCard {
                     proxyRow(
-                        title: "IP Address",
+                        title: String(localized: "IP Address"),
                         value: viewModel.host,
                         fieldKey: "host",
                         canCopy: true
@@ -60,7 +60,7 @@ struct ProxyLoginSheet: View {
                         .padding(.leading, 14)
 
                     proxyRow(
-                        title: "Port",
+                        title: String(localized: "Port"),
                         value: viewModel.port.map(String.init) ?? "—",
                         fieldKey: "port",
                         canCopy: viewModel.port != nil

@@ -264,11 +264,11 @@ struct LibraryView: View {
             entries.append(.share(url: shareURL, subject: artist.name))
         }
 
-        entries.append(.item(title: "Copy Link", systemImage: "link") {
+        entries.append(.item(title: String(localized: "Copy Link"), systemImage: "link") {
             viewModel.copyArtistLink(artist.artistId)
         })
 
-        entries.append(.item(title: "Open in Browser", systemImage: "safari") {
+        entries.append(.item(title: String(localized: "Open in Browser"), systemImage: "safari") {
             viewModel.openArtistInBrowser(artist.artistId)
         })
 
@@ -311,7 +311,7 @@ struct LibraryView: View {
         ContentUnavailableView {
             Label("Unable to Load Library", systemImage: "square.stack")
         } description: {
-            Text(viewModel.snapshot.errorMessage ?? "Please check your network connection and try again.")
+            Text(viewModel.snapshot.errorMessage ?? String(localized: "Please check your network connection and try again."))
         } actions: {
             Button {
                 Task { await viewModel.retryCurrentCategory() }

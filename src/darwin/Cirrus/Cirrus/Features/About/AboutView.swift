@@ -10,7 +10,7 @@ struct AboutView: View {
 
     private var authorCreditText: AttributedString {
         (try? AttributedString(markdown: AppAboutInfo.authorCreditMarkdown))
-            ?? AttributedString("A project by @brandonw3612. Made with love in the Netherlands.")
+            ?? AttributedString(String(localized: "A project by @brandonw3612. Made with love in the Netherlands."))
     }
 
     var body: some View {

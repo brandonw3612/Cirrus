@@ -58,14 +58,14 @@ struct BrowseView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .navigationTitle("Browse")
+        .navigationTitle("Discover")
         .toolbar {
             if viewModel.snapshot.isLoading && viewModel.hasAnyContent {
                 ToolbarItem(placement: .primaryAction) {
                     ProgressView()
                         .controlSize(.small)
                         .frame(width: 24, height: 24)
-                        .help("Refreshing Browse…")
+                        .help("Refreshing Discover…")
                 }
                 .sharedBackgroundVisibility(.hidden)
             }
@@ -197,7 +197,7 @@ struct BrowseView: View {
     private var newTracksSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .firstTextBaseline) {
-                sectionHeader("New Tracks")
+                sectionHeader("New Songs")
                 Spacer()
                 Button {
                     viewModel.playAllNewTracks()
@@ -330,7 +330,7 @@ struct BrowseView: View {
 
     // MARK: - Cards & Menus
 
-    private func sectionHeader(_ title: String) -> some View {
+    private func sectionHeader(_ title: LocalizedStringKey) -> some View {
         Text(title)
             .font(.title2.weight(.semibold))
             .foregroundStyle(.primary)
@@ -338,7 +338,7 @@ struct BrowseView: View {
 
     private func playlistCard(_ playlist: PlaylistReference) -> some View {
         let subtitle = playlist.trackCount > 0
-            ? (playlist.trackCount == 1 ? "1 track" : "\(playlist.trackCount) tracks")
+            ? String(localized: "\(playlist.trackCount) tracks")
             : playlist.creatorNickname
 
         return MediaDisplayCard(
@@ -425,15 +425,15 @@ struct BrowseView: View {
 
     private func chartMenuEntries(for chart: ChartReference) -> [NativeMenuEntry] {
         var entries: [NativeMenuEntry] = [
-            .item(title: "Play", systemImage: "play") {
+            .item(title: String(localized: "Play"), systemImage: "play") {
                 Task { await viewModel.playPlaylist(chart.playlistId) }
             },
             .divider
         ]
         let url = viewModel.playlistShareURL(chart.playlistId)
         if let url { entries.append(.share(url: url, subject: chart.title)) }
-        entries.append(.item(title: "Copy Link", systemImage: "link") { viewModel.copyLink(url) })
-        entries.append(.item(title: "Open in Browser", systemImage: "safari") { viewModel.openInBrowser(url) })
+        entries.append(.item(title: String(localized: "Copy Link"), systemImage: "link") { viewModel.copyLink(url) })
+        entries.append(.item(title: String(localized: "Open in Browser"), systemImage: "safari") { viewModel.openInBrowser(url) })
         return entries
     }
 
@@ -453,8 +453,8 @@ struct BrowseView: View {
         var entries: [NativeMenuEntry] = []
         let url = viewModel.artistShareURL(artist.artistId)
         if let url { entries.append(.share(url: url, subject: artist.name)) }
-        entries.append(.item(title: "Copy Link", systemImage: "link") { viewModel.copyLink(url) })
-        entries.append(.item(title: "Open in Browser", systemImage: "safari") { viewModel.openInBrowser(url) })
+        entries.append(.item(title: String(localized: "Copy Link"), systemImage: "link") { viewModel.copyLink(url) })
+        entries.append(.item(title: String(localized: "Open in Browser"), systemImage: "safari") { viewModel.openInBrowser(url) })
         return entries
     }
 
@@ -464,7 +464,7 @@ struct BrowseView: View {
         VStack(spacing: 12) {
             ProgressView()
                 .controlSize(.regular)
-            Text("Loading Browse…")
+            Text("Loading Discover…")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
@@ -472,9 +472,9 @@ struct BrowseView: View {
 
     private var errorStateView: some View {
         ContentUnavailableView {
-            Label("Unable to Load Browse", systemImage: "globe")
+            Label("Unable to Load \"Discover\"", systemImage: "globe")
         } description: {
-            Text(viewModel.snapshot.errorMessage ?? "Please check your network connection and try again.")
+            Text(viewModel.snapshot.errorMessage ?? String(localized: "Please check your network connection and try again."))
         } actions: {
             Button {
                 Task { await viewModel.refresh() }
