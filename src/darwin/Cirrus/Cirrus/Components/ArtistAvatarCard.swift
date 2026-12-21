@@ -61,7 +61,7 @@ struct ArtistAvatarCard: View {
                 isHovered = hovering
             }
         }
-        .nativeContextMenu {
+        .nativeContextMenu(isActive: isHovered && menuEntries != nil) {
             menuEntries?() ?? []
         }
     }

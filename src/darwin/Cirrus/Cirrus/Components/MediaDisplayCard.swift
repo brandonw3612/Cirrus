@@ -32,56 +32,57 @@ struct MediaDisplayCard<Artwork: View, BadgeOverlay: View>: View {
                     badgeOverlay()
                 }
                 .overlay {
-                    // Bottom hover gradient scrim
-                    LinearGradient(
-                        colors: [.clear, .black.opacity(0.45)],
-                        startPoint: .center,
-                        endPoint: .bottom
-                    )
-                    .opacity(isHovered || isPlayLoading ? 1 : 0)
-                    .allowsHitTesting(false)
+                    if isHovered || isPlayLoading {
+                        // Bottom hover gradient scrim
+                        LinearGradient(
+                            colors: [.clear, .black.opacity(0.45)],
+                            startPoint: .center,
+                            endPoint: .bottom
+                        )
+                        .allowsHitTesting(false)
+                        .transition(.opacity)
+                    }
                 }
                 .overlay(alignment: .bottom) {
-                    // Hover action buttons (Play & More)
-                    HStack {
-                        if isPlayable, let onPlay {
-                            Button(action: onPlay) {
-                                Group {
-                                    if isPlayLoading {
-                                        ProgressView()
-                                            .controlSize(.small)
-                                            .tint(.white)
-                                    } else {
-                                        Image(systemName: "play.fill")
-                                            .font(.system(size: 16, weight: .semibold))
-                                            .foregroundStyle(.white)
-                                            .offset(x: 1)
+                    if isHovered || isPlayLoading {
+                        // Hover action buttons (Play & More)
+                        HStack {
+                            if isPlayable, let onPlay {
+                                Button(action: onPlay) {
+                                    Group {
+                                        if isPlayLoading {
+                                            ProgressView()
+                                                .controlSize(.small)
+                                                .tint(.white)
+                                        } else {
+                                            Image(systemName: "play.fill")
+                                                .font(.system(size: 16, weight: .semibold))
+                                                .foregroundStyle(.white)
+                                                .offset(x: 1)
+                                        }
                                     }
+                                    .frame(width: 24, height: 24)
                                 }
-                                .frame(width: 24, height: 24)
+                                .buttonBorderShape(.circle)
+                                .buttonStyle(.glassProminent)
+                                .disabled(isPlayLoading)
+                                .help("Play")
+                            }
+
+                            Spacer()
+
+                            NativeMenuButton(entries: menuEntries) {
+                                Image(systemName: "ellipsis")
+                                    .font(.system(size: 16, weight: .semibold))
+                                    .frame(width: 24, height: 24)
                             }
                             .buttonBorderShape(.circle)
-                            .buttonStyle(.glassProminent)
-                            .disabled(isPlayLoading)
-                            .help("Play")
-                            .transition(.scale(scale: 0.88).combined(with: .opacity))
+                            .buttonStyle(.glass)
+                            .help("More")
                         }
-
-                        Spacer()
-
-                        NativeMenuButton(entries: menuEntries) {
-                            Image(systemName: "ellipsis")
-                                .font(.system(size: 16, weight: .semibold))
-                                .frame(width: 24, height: 24)
-                        }
-                        .buttonBorderShape(.circle)
-                        .buttonStyle(.glass)
-                        .help("More")
-                        .transition(.scale(scale: 0.88).combined(with: .opacity))
+                        .padding(10)
+                        .transition(.opacity)
                     }
-                    .padding(10)
-                    .opacity(isHovered || isPlayLoading ? 1 : 0)
-                    .allowsHitTesting(isHovered || isPlayLoading)
                 }
                 .clipShape(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
                 .overlay {
@@ -134,7 +135,7 @@ struct MediaDisplayCard<Artwork: View, BadgeOverlay: View>: View {
                 isHovered = hovering
             }
         }
-        .nativeContextMenu(entries: menuEntries)
+        .nativeContextMenu(isActive: isHovered, entries: menuEntries)
     }
 }
 

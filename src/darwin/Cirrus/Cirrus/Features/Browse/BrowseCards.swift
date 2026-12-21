@@ -151,7 +151,7 @@ struct BrowseChartCard: View {
                 isHovered = hovering
             }
         }
-        .nativeContextMenu(entries: menuEntries)
+        .nativeContextMenu(isActive: isHovered, entries: menuEntries)
     }
 }
 

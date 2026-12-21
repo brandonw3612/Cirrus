@@ -108,7 +108,7 @@ struct ChartTrackRowView: View {
         .contentShape(Rectangle())
         .onHover { isHovered = $0 }
         .onTapGesture(count: 2, perform: onPlay)
-        .nativeContextMenu(entries: buildMenuEntries)
+        .nativeContextMenu(isActive: isHovered, entries: buildMenuEntries)
     }
 
     private var rowBackgroundColor: Color {

@@ -141,7 +141,7 @@ struct TrackRowView: View {
         .onTapGesture(count: 2) {
             onPlay()
         }
-        .nativeContextMenu(entries: buildMenuEntries)
+        .nativeContextMenu(isActive: isHovered, entries: buildMenuEntries)
     }
 
     private var rowBackgroundColor: Color {

@@ -48,9 +48,21 @@ struct NativeMenuButton<Label: View>: View {
 
 /// Presents a native macOS `NSMenu` on right-click or Control-click so context menus
 /// share `[NativeMenuEntry]` definitions and preserve visible item icons on macOS 27+.
+///
+/// Pass `isActive` (typically the view's hover state) so the AppKit `NSView` bridge is only
+/// mounted while the pointer is over the view, avoiding persistent `NSView` overlays on every
+/// item in large scrollable grids and lists.
 extension View {
-    func nativeContextMenu(entries: @escaping () -> [NativeMenuEntry]) -> some View {
-        overlay(NativeContextMenuRepresentable(entries: entries))
+    func nativeContextMenu(
+        isActive: Bool = true,
+        entries: @escaping () -> [NativeMenuEntry]
+    ) -> some View {
+        overlay {
+            if isActive {
+                NativeContextMenuRepresentable(entries: entries)
+                    .transition(.identity)
+            }
+        }
     }
 }
 
