@@ -824,23 +824,6 @@
         }
       }
     },
-    "Browse" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "发现"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "發現"
-          }
-        }
-      }
-    },
     "CA Certificate" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3516,23 +3499,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "立即播放"
-          }
-        }
-      }
-    },
-    "Play Top Chart" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "播放听歌排行"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "播放聽歌排行"
           }
         }
       }
