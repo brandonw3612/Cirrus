@@ -3,8 +3,14 @@
   <br/>
   Cirrus
   <br/>
+  <a href="https://github.com/brandonw3612/Cirrus/releases">
+    <img alt="GitHub Release" src="https://img.shields.io/github/v/release/brandonw3612/Cirrus?include_prereleases">
+  </a>
+  <a href="https://github.com/brandonw3612/Cirrus/actions/workflows/release.yml">
+    <img alt="Release Workflow" src="https://github.com/brandonw3612/Cirrus/actions/workflows/release.yml/badge.svg">
+  </a>
   <a href="https://github.com/brandonw3612/Cirrus/blob/main/LICENSE">
-    <img alt="GitHub" src="https://img.shields.io/github/license/brandonw3612/Cirrus">
+    <img alt="License" src="https://img.shields.io/github/license/brandonw3612/Cirrus">
   </a>
   <br/>
   <a href="https://github.com/brandonw3612/Cirrus/blob/main/README.md">
@@ -19,11 +25,46 @@ Cirrus, previously known as LyricEase, is a third-party client for NetEase Cloud
 WinUI on Windows 11 and SwiftUI on macOS and backed by a shared .NET core (NativeAOT), Cirrus aims to provide
 a modern and native user experience on each platform.
 
-## Build
+## Download & Install
 
-Currently, the project is under active development. We don't provide official pre-built binaries yet, but
-you can build the project yourself using this repository. Please note that the project is in an early
-stage, and the codebase may be unstable.
+Pre-built installers are automatically built and published via GitHub Actions on the
+[GitHub Releases](https://github.com/brandonw3612/Cirrus/releases) page. The project is still under active
+development, so expect frequent updates and occasional rough edges.
+
+### Windows
+
+- **Requirements**: Windows 10 (version 2004 / build 19041+) or Windows 11 (`x64` or `ARM64`).
+- **Install**: Download `Cirrus-win-x64-Setup.exe` (or `Cirrus-win-arm64-Setup.exe` on ARM64) from
+  [GitHub Releases](https://github.com/brandonw3612/Cirrus/releases) and run the installer.
+- **Updates**: Packaged with [Velopack](https://velopack.io/) for automatic in-app updates (including delta updates).
+
+> **Note**: Windows release installers are currently unsigned. On first run, Windows SmartScreen may display an
+> unrecognized app warning—select **More info** → **Run anyway** to proceed.
+
+### macOS
+
+- **Requirements**: **macOS 26.0** or later on **Apple Silicon (`arm64`)**. (Intel Macs are not included in CI
+  releases, but can be built from source with `-r osx-x64`.)
+- **Install**: Download `Cirrus-<version>-<build>-arm64.dmg` from
+  [GitHub Releases](https://github.com/brandonw3612/Cirrus/releases) (an optional `.sha256` checksum is provided),
+  open the disk image, and drag `Cirrus.app` into `/Applications`.
+- **Updates**: Powered by [Sparkle](https://sparkle-project.org/) with EdDSA-signed `appcast.xml` feeds and delta
+  updates.
+
+> **Note**: macOS release builds are currently ad-hoc signed and not notarized by Apple. After copying `Cirrus.app`
+> to `/Applications`, remove the quarantine attribute once in Terminal before opening it:
+>
+> ```bash
+> xattr -dr com.apple.quarantine /Applications/Cirrus.app
+> ```
+
+### In-App Updates
+
+Both Windows and macOS clients check [GitHub Releases](https://github.com/brandonw3612/Cirrus/releases) for updates
+automatically. In **Settings → Software Update**, you can also opt into preview (pre-release) builds or configure a
+custom static HTTP(S) update mirror.
+
+## Build from Source
 
 ### Shared Configuration (Optional)
 
@@ -35,20 +76,24 @@ stage, and the codebase may be unstable.
 
 #### Prerequisites
 
-Please ensure your machine is set up with the following tools and configurations, as suggested by the
+Please ensure your machine is set up with the following tools, as suggested by the
 [Microsoft documentation](https://learn.microsoft.com/en-us/windows/apps/get-started/start-here):
 
-- **Developer Mode** is enabled.
-- **[Visual Studio 2026](https://visualstudio.microsoft.com/downloads/)** is installed with the **Windows App SDK** workloads.
-- **[.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)** is installed.
+- **[Visual Studio 2026](https://visualstudio.microsoft.com/downloads/)** with the **Windows App SDK** workloads
+  (for IDE development).
+- **[.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)**.
 
-#### Build Tips
+#### Build Steps
 
-- Open `Cirrus.Windows.slnx` and build under the `Debug` configuration if you want to contribute to the project.
-- Create an application package under the `Release` configuration if you simply want to use the software. This requires
-  a signing certificate to sign the package, which can be created by yourself or obtained from a trusted certificate
-  authority. We have made the project NativeAOT-ready and the package is expected to be smaller and deliver better
-  performance.
+- For development, open `Cirrus.Windows.slnx` and build under the `Debug` configuration (`x64` or `ARM64`).
+- Cirrus on Windows runs as a self-contained unpackaged NativeAOT app (`WindowsPackageType=None`), so no MSIX
+  signing certificate is required. To publish a standalone release build from the CLI:
+
+  ```powershell
+  dotnet publish src/windows/Cirrus/Cirrus.csproj -c Release -r win-x64 -p:Platform=x64
+  ```
+
+  Use `-r win-arm64 -p:Platform=ARM64` for ARM64 builds.
 
 ### macOS (Darwin)
 
@@ -56,7 +101,7 @@ Please ensure your machine is set up with the following tools and configurations
 
 - **macOS 26.0** or later (Apple Silicon `arm64` recommended; Intel `x64` is supported by passing `-r osx-x64`).
 - **Xcode** supporting the macOS 26 SDK.
-- **[.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)** is installed.
+- **[.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)**.
 
 #### Build Steps
 
@@ -75,12 +120,10 @@ Please ensure your machine is set up with the following tools and configurations
    and set `DEVELOPMENT_TEAM` to your Apple Developer Team ID. If you don't have a Team ID, you can still build
    locally with ad-hoc signing.
 
-3. **Run in Xcode or publish a release**:
-   - For development, open `src/darwin/Cirrus/Cirrus.xcodeproj` (and optionally `Cirrus.Darwin.slnx` for the .NET bridge/shared libraries) and run the `Cirrus` scheme.
-   - To build and publish release installers, update feeds, and debug symbols for Windows and/or macOS, trigger the **Release** workflow manually in GitHub Actions (`.github/workflows/release.yml`).
+3. **Run in Xcode**:
 
-   > **Note**: Ad-hoc signed builds are not notarized by Apple. On another Mac, remove the quarantine attribute once after copying `Cirrus.app` to `/Applications`:
-   > `xattr -dr com.apple.quarantine /Applications/Cirrus.app`
+   Open `src/darwin/Cirrus/Cirrus.xcodeproj` (and optionally `Cirrus.Darwin.slnx` for the .NET bridge/shared
+   libraries) and run the `Cirrus` scheme.
 
 ## License and Commercial Use
 

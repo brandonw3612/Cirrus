@@ -3,8 +3,14 @@
   <br/>
   Cirrus
   <br/>
+  <a href="https://github.com/brandonw3612/Cirrus/releases">
+    <img alt="GitHub Release" src="https://img.shields.io/github/v/release/brandonw3612/Cirrus?include_prereleases">
+  </a>
+  <a href="https://github.com/brandonw3612/Cirrus/actions/workflows/release.yml">
+    <img alt="Release Workflow" src="https://github.com/brandonw3612/Cirrus/actions/workflows/release.yml/badge.svg">
+  </a>
   <a href="https://github.com/brandonw3612/Cirrus/blob/main/LICENSE">
-    <img alt="GitHub" src="https://img.shields.io/github/license/brandonw3612/Cirrus">
+    <img alt="License" src="https://img.shields.io/github/license/brandonw3612/Cirrus">
   </a>
   <br/>
   <a href="https://github.com/brandonw3612/Cirrus/blob/main/README.md">
@@ -18,9 +24,35 @@
 
 Cirrus（前身为 LyricEase）是一款网易云音乐第三方客户端。Cirrus 在 Windows 11 上基于 WinUI、在 macOS 上基于 SwiftUI 原生构建，底层共享 .NET（NativeAOT）核心，旨在为各平台提供现代、原生的用户体验。
 
-## 构建
+## 下载与安装
 
-目前该项目处于活跃开发阶段。我们尚未提供官方预编译版本，但你可以使用此仓库自行构建项目。请注意，该项目尚处于早期阶段，代码库可能不稳定。
+官方预编译安装包由 GitHub Actions 自动构建并发布在 [GitHub Releases](https://github.com/brandonw3612/Cirrus/releases) 页面。项目目前仍处于活跃开发阶段，版本迭代较快。
+
+### Windows
+
+- **系统要求**：Windows 10（2004 / 19041 及以上）或 Windows 11（`x64` / `ARM64`）。
+- **安装方式**：前往 [GitHub Releases](https://github.com/brandonw3612/Cirrus/releases) 下载对应架构的安装程序 `Cirrus-win-x64-Setup.exe` 或 `Cirrus-win-arm64-Setup.exe` 并运行即可。
+- **自动更新**：使用 [Velopack](https://velopack.io/) 打包，支持应用内自动更新与增量（Delta）更新。
+
+> **提示**：Windows 安装包目前尚未进行代码签名，首次运行时 Windows SmartScreen 可能会提示“未知发布者”，点击 **更多信息** → **仍要运行** 即可继续安装。
+
+### macOS
+
+- **系统要求**：**macOS 26.0** 及以上版本，**Apple Silicon (`arm64`)**。（CI 发布包暂不包含 Intel `x64`，Intel Mac 用户可通过 `-r osx-x64` 从源码自行构建。）
+- **安装方式**：前往 [GitHub Releases](https://github.com/brandonw3612/Cirrus/releases) 下载 `Cirrus-<version>-<build>-arm64.dmg`（附带 `.sha256` 校验文件），打开后将 `Cirrus.app` 拖入 `/Applications`。
+- **自动更新**：内置 [Sparkle](https://sparkle-project.org/) 更新框架，支持 EdDSA 签名校验与增量更新。
+
+> **提示**：macOS 发布包目前使用 ad-hoc 签名且未经 Apple 公证。将 `Cirrus.app` 拖入 `/Applications` 后，首次打开前需在终端执行一次以下命令以移除隔离属性：
+>
+> ```bash
+> xattr -dr com.apple.quarantine /Applications/Cirrus.app
+> ```
+
+### 应用内更新
+
+Windows 与 macOS 客户端默认均通过 [GitHub Releases](https://github.com/brandonw3612/Cirrus/releases) 检查更新。你可以在应用的 **设置 → 软件更新** 中开启预览版（Pre-release）通道，或配置自定义的静态 HTTP(S) 更新镜像源。
+
+## 从源码构建
 
 ### 通用配置（可选）
 
@@ -32,16 +64,21 @@ Cirrus（前身为 LyricEase）是一款网易云音乐第三方客户端。Cirr
 
 #### 前置要求
 
-请确保你的设备已按照 [Microsoft 文档](https://learn.microsoft.com/en-us/windows/apps/get-started/start-here) 的建议安装了以下工具并进行了配置：
+请确保你的设备已按照 [Microsoft 文档](https://learn.microsoft.com/en-us/windows/apps/get-started/start-here) 的建议安装了以下工具：
 
-- 已启用 **开发者模式**。
-- 已安装 **[Visual Studio 2026](https://visualstudio.microsoft.com/downloads/)**，并包含 **Windows App SDK** 工作负载。
+- 已安装 **[Visual Studio 2026](https://visualstudio.microsoft.com/downloads/)**，并包含 **Windows App SDK** 工作负载（用于 IDE 开发）。
 - 已安装 **[.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0)**。
 
-#### 构建提示
+#### 构建步骤
 
-- 打开 `Cirrus.Windows.slnx`，如果你想为项目做出贡献，请在 `Debug` 配置下构建。
-- 如果你只是想使用该软件，请在 `Release` 配置下创建应用程序包。这需要一个签名证书来对包进行签名，你可以自行创建，也可以从受信任的证书颁发机构获取。我们已使项目支持 NativeAOT，预计生成的安装包体积更小，性能表现也更好。
+- 日常开发可打开 `Cirrus.Windows.slnx`，在 `Debug` 配置下选择 `x64` 或 `ARM64` 平台进行构建与调试。
+- Windows 版 Cirrus 已采用独立非打包（Unpackaged）+ NativeAOT 模式（`WindowsPackageType=None`），不再需要 MSIX 签名证书。如需从命令行发布独立的 Release 版本：
+
+  ```powershell
+  dotnet publish src/windows/Cirrus/Cirrus.csproj -c Release -r win-x64 -p:Platform=x64
+  ```
+
+  ARM64 设备请改为 `-r win-arm64 -p:Platform=ARM64`。
 
 ### macOS (Darwin)
 
@@ -67,12 +104,9 @@ Cirrus（前身为 LyricEase）是一款网易云音乐第三方客户端。Cirr
    将 `src/darwin/Cirrus/Config/Local.xcconfig.example` 复制为 `src/darwin/Cirrus/Config/Local.xcconfig`（已被 Git 忽略），
    并填写你的 Apple Developer Team ID（`DEVELOPMENT_TEAM`）。如果没有 Team ID，也可以直接以 ad-hoc 签名进行本地构建。
 
-3. **在 Xcode 中运行或触发发布构建**：
-   - 日常开发可直接打开 `src/darwin/Cirrus/Cirrus.xcodeproj` 运行 `Cirrus` scheme（修改共享层或桥接层代码时可打开 `Cirrus.Darwin.slnx`）。
-   - 发布正式包、更新源清单与编译符号时，在 GitHub Actions 中手动运行 **Release** 工作流（`.github/workflows/release.yml`），按需选择 Windows、macOS 或双端打包。
+3. **在 Xcode 中运行**：
 
-   > **提示**：Ad-hoc 签名的安装包未经 Apple 公证。在其他 Mac 上将 `Cirrus.app` 拖入 `/Applications` 后，首次打开前需在终端执行一次：
-   > `xattr -dr com.apple.quarantine /Applications/Cirrus.app`
+   打开 `src/darwin/Cirrus/Cirrus.xcodeproj` 运行 `Cirrus` scheme（修改共享层或桥接层代码时可打开 `Cirrus.Darwin.slnx`）。
 
 ## 许可与商业用途
 
