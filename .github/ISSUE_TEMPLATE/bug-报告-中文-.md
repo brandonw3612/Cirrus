@@ -26,7 +26,7 @@ assignees: brandonw3612
 **环境**
 <!-- - 平台与系统版本：[例如：Windows 11 25H2、macOS 26.0 等] -->
 <!-- - 芯片架构：[例如：x64、Apple Silicon (arm64)] -->
-<!-- - Cirrus 版本：[例如：0.5.7 (261221)、commit hash] -->
+<!-- - Cirrus 版本：[例如：1.0.0-rc (1)、commit hash] -->
 <!-- - 安装来源：[例如：GitHub Release（正式版 / 预览版）、自行从源码构建] -->
 <!-- - 构建工具链（如自行编译）：[例如：.NET 10.0、Xcode 26 等] -->
 

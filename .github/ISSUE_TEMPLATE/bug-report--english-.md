@@ -26,7 +26,7 @@ assignees: brandonw3612
 **Environment**
 <!-- - Platform & OS Version: [e.g. Windows 11 25H2, macOS 26.0, etc.] -->
 <!-- - Architecture: [e.g. x64, Apple Silicon (arm64)] -->
-<!-- - Cirrus Version: [e.g. 0.5.7 (261221), commit hash] -->
+<!-- - Cirrus Version: [e.g. 1.0.0-rc (1), commit hash] -->
 <!-- - Install Source: [e.g. GitHub Release (Stable / Preview), Built from source] -->
 <!-- - Build Toolchain (if built from source): [e.g. .NET 10.0, Xcode 26, etc.] -->
 
