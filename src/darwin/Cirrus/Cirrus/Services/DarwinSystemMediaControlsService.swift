@@ -5,6 +5,7 @@ import MediaPlayer
 
 nonisolated final class DarwinSystemMediaControlsService: SystemMediaControlsBridge, @unchecked Sendable {
     private static let artworkPixelSize = 600
+    private static let artworkRetryDelay: Duration = .seconds(2)
 
     private var commandDispatcher: SystemMediaCommandDispatcher?
     private var commandTargets: [(command: MPRemoteCommand, target: Any)] = []
@@ -83,10 +84,11 @@ nonisolated final class DarwinSystemMediaControlsService: SystemMediaControlsBri
             applyNowPlayingOnMain()
 
             if let track,
-               let artworkUri = track.albumArtworkUri,
-               let scheme = artworkUri.scheme,
-               scheme.lowercased().hasPrefix("http"),
-               let imageUrl = URL(string: "\(artworkUri.absoluteString)?param=\(Self.artworkPixelSize)y\(Self.artworkPixelSize)") {
+               let imageUrl = NeteaseImageURL.resized(
+                   track.albumArtworkUri?.absoluteString,
+                   size: Self.artworkPixelSize
+               ),
+               imageUrl.scheme?.lowercased() == "https" {
                 let trackId = track.trackId
                 artworkTask = Task { [weak self] in
                     await self?.loadArtwork(from: imageUrl, trackId: trackId)
@@ -245,25 +247,29 @@ nonisolated final class DarwinSystemMediaControlsService: SystemMediaControlsBri
     }
 
     private func loadArtwork(from url: URL, trackId: UInt64) async {
-        do {
-            let (data, _) = try await URLSession.shared.data(from: url)
-            guard !Task.isCancelled, !data.isEmpty else { return }
+        let maxPixelSize = CGFloat(Self.artworkPixelSize)
+        var loadedImage = await ImageCacheStore.shared.loadImage(from: url, maxPixelSize: maxPixelSize)
 
-            DispatchQueue.main.async { [weak self] in
-                guard let self,
-                      !self.isDisposed,
-                      self.currentTrack?.trackId == trackId,
-                      let image = NSImage(data: data),
-                      image.size.width > 0,
-                      image.size.height > 0 else {
-                    return
-                }
+        // Metadata is only pushed once per track, so retry once to recover from transient network failures.
+        if loadedImage == nil {
+            try? await Task.sleep(for: Self.artworkRetryDelay)
+            guard !Task.isCancelled else { return }
+            loadedImage = await ImageCacheStore.shared.loadImage(from: url, maxPixelSize: maxPixelSize)
+        }
 
-                self.currentArtwork = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
-                self.applyNowPlayingOnMain()
+        guard !Task.isCancelled, let cgImage = loadedImage else { return }
+
+        DispatchQueue.main.async { [weak self] in
+            guard let self,
+                  !self.isDisposed,
+                  self.currentTrack?.trackId == trackId else {
+                return
             }
-        } catch {
-            // Ignored.
+
+            let size = NSSize(width: cgImage.width, height: cgImage.height)
+            let image = NSImage(cgImage: cgImage, size: size)
+            self.currentArtwork = MPMediaItemArtwork(boundsSize: size) { _ in image }
+            self.applyNowPlayingOnMain()
         }
     }
 

@@ -1,6 +1,6 @@
 import Foundation
 
-enum NeteaseImageURL {
+nonisolated enum NeteaseImageURL {
     /// Normalizes a NetEase image URL (upgrading HTTP to HTTPS for macOS ATS)
     /// and applies the square resize `param` query parameter.
     static func resized(_ rawURL: String?, size: Int) -> URL? {
