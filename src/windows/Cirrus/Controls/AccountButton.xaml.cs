@@ -32,7 +32,11 @@ public sealed partial class AccountButton
         if (MainWindow.Current is not { } window) return;
         ContentDialog dialog = new()
         {
-            Title = "Dialogs/ProxyLoginDialog/Title".GetLocalized()
+            Title = "Dialogs/ProxyLoginDialog/Title".GetLocalized(),
+            PrimaryButtonText = "Controls/Buttons/Finish/Content".GetLocalized(),
+            CloseButtonText = "Controls/Buttons/Cancel/Content".GetLocalized(),
+            DefaultButton = ContentDialogButton.Primary,
+            IsPrimaryButtonEnabled = false
         };
         dialog.Content = new ProxyLoginDialogContent(dialog);
         await window.DialogController.ShowCustomContentDialogAsync(dialog);

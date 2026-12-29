@@ -1,7 +1,7 @@
+using System.ComponentModel;
 using Cirrus.Behaviors;
 using Cirrus.Primitives;
 using Cirrus.ViewModels;
-using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.WinUI;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -15,6 +15,8 @@ public abstract class ProxyLoginDialogContentBase : View<ProxyLoginDialogContent
 public sealed partial class ProxyLoginDialogContent
 {
     private readonly ContentDialog _parentDialog;
+    private CancellationTokenSource? _copyHostFeedbackCts;
+    private CancellationTokenSource? _copyPortFeedbackCts;
 
     public string CopyTooltip { get; } =
         "Dialogs/ProxyLoginDialog/CopyTooltip".GetLocalized() ?? "Copy";
@@ -27,58 +29,117 @@ public sealed partial class ProxyLoginDialogContent
         _parentDialog = parentDialog;
         InitializeComponent();
         this.AttachEventTriggerBehaviorToCommand<FrameworkElement, LoadedEventTriggerBehavior>(ViewModel.StartProxyCommand);
-        Unloaded += OnUnloaded;
+
+        ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+        _parentDialog.IsPrimaryButtonEnabled = ViewModel.CanFinish;
+        _parentDialog.PrimaryButtonClick += OnParentDialogPrimaryButtonClick;
+        _parentDialog.CloseButtonClick += OnParentDialogCloseButtonClick;
+
+        // Clean up on ContentDialog.Closed instead of FrameworkElement.Unloaded:
+        // WinUI 3 ContentDialog fires a spurious Unloaded event on its content during ShowAsync layout/reparenting,
+        // which would otherwise terminate the Copycat sidecar mid-startup.
+        _parentDialog.Closed += OnParentDialogClosed;
     }
 
-    private void OnUnloaded(object sender, RoutedEventArgs e)
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        Unloaded -= OnUnloaded;
+        if (e.PropertyName is nameof(ProxyLoginDialogContentViewModel.CanFinish) or null)
+        {
+            _parentDialog.IsPrimaryButtonEnabled = ViewModel.CanFinish;
+        }
+    }
+
+    private async void OnParentDialogPrimaryButtonClick(ContentDialog sender, ContentDialogButtonClickEventArgs args)
+    {
+        var deferral = args.GetDeferral();
+        try
+        {
+            await ViewModel.Complete();
+        }
+        finally
+        {
+            deferral.Complete();
+        }
+    }
+
+    private async void OnParentDialogCloseButtonClick(ContentDialog sender, ContentDialogButtonClickEventArgs args)
+    {
+        if (ViewModel.IsWorkingOnAction)
+        {
+            args.Cancel = true;
+            return;
+        }
+
+        var deferral = args.GetDeferral();
+        try
+        {
+            await ViewModel.Cancel();
+        }
+        finally
+        {
+            deferral.Complete();
+        }
+    }
+
+    private void OnParentDialogClosed(ContentDialog sender, ContentDialogClosedEventArgs args)
+    {
+        ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        _parentDialog.PrimaryButtonClick -= OnParentDialogPrimaryButtonClick;
+        _parentDialog.CloseButtonClick -= OnParentDialogCloseButtonClick;
+        _parentDialog.Closed -= OnParentDialogClosed;
+
+        _copyHostFeedbackCts?.Cancel();
+        _copyHostFeedbackCts?.Dispose();
+        _copyHostFeedbackCts = null;
+
+        _copyPortFeedbackCts?.Cancel();
+        _copyPortFeedbackCts?.Dispose();
+        _copyPortFeedbackCts = null;
+
         ViewModel.Cleanup();
     }
 
     private void CopyHostButton_Click(object sender, RoutedEventArgs e)
     {
-        CopyWithFeedback(ViewModel.Host, CopyHostIcon);
+        StartCopyFeedback(ViewModel.Host, CopyHostIcon, ref _copyHostFeedbackCts);
     }
 
     private void CopyPortButton_Click(object sender, RoutedEventArgs e)
     {
         if (!ViewModel.HasPort) return;
-        CopyWithFeedback(ViewModel.PortDisplay, CopyPortIcon);
+        StartCopyFeedback(ViewModel.PortDisplay, CopyPortIcon, ref _copyPortFeedbackCts);
     }
 
-    private async void CopyWithFeedback(string text, FontIcon icon)
+    private static void StartCopyFeedback(string text, FontIcon icon, ref CancellationTokenSource? cts)
+    {
+        cts?.Cancel();
+        cts?.Dispose();
+        cts = new CancellationTokenSource();
+        _ = RunCopyFeedbackAsync(text, icon, cts.Token);
+    }
+
+    private static async Task RunCopyFeedbackAsync(string text, FontIcon icon, CancellationToken cancellationToken)
     {
         var package = new DataPackage();
         package.SetText(text);
         Clipboard.SetContent(package);
 
-        var originalGlyph = icon.Glyph;
-        var originalForeground = icon.Foreground;
-
         icon.Glyph = "\uE73E";
-        var successColor = ActualTheme == ElementTheme.Dark
-            ? Windows.UI.Color.FromArgb(255, 108, 203, 95)
-            : Windows.UI.Color.FromArgb(255, 15, 123, 15);
-        icon.Foreground = new SolidColorBrush(successColor);
+        if (WinApp.Current.Resources.TryGetValue("SystemFillColorSuccessBrush", out var brushObj)
+            && brushObj is Brush successBrush)
+        {
+            icon.Foreground = successBrush;
+        }
 
-        await Task.Delay(1500);
-
-        icon.Glyph = originalGlyph;
-        icon.Foreground = originalForeground;
-    }
-
-    [RelayCommand]
-    private async Task Finish()
-    {
-        await ViewModel.Complete();
-        _parentDialog.Hide();
-    }
-
-    [RelayCommand]
-    private async Task Cancel()
-    {
-        await ViewModel.Cancel();
-        _parentDialog.Hide();
+        try
+        {
+            await Task.Delay(1500, cancellationToken);
+            icon.Glyph = "\uE8C8";
+            icon.ClearValue(IconElement.ForegroundProperty);
+        }
+        catch (TaskCanceledException)
+        {
+            // Superseded by a newer copy action or dialog close.
+        }
     }
 }

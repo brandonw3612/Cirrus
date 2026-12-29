@@ -70,7 +70,7 @@ public partial class ProxyLoginDialogContentViewModel : ViewModel
     [RelayCommand]
     private async Task StartProxyAsync()
     {
-        if (_hasStarted) return;
+        if (_hasStarted || _isFinalizing) return;
         _hasStarted = true;
 
         State = "Preparing";
@@ -113,7 +113,7 @@ public partial class ProxyLoginDialogContentViewModel : ViewModel
             StopProxy();
             if (!_isFinalizing)
             {
-                ErrorMessage = ex.Message;
+                ErrorMessage = GetErrorMessage(ex);
                 State = "Error";
             }
         }
@@ -128,11 +128,13 @@ public partial class ProxyLoginDialogContentViewModel : ViewModel
         try
         {
             await Task.Run(() => proxy.TrustRootCertificate());
+            if (_isFinalizing) return;
             IsCertificateTrusted = true;
             CertificateHintMessage = null;
         }
         catch (Exception ex)
         {
+            if (_isFinalizing) return;
             var certPath = proxy.CaCertificatePath;
             if (File.Exists(certPath))
             {
@@ -154,7 +156,7 @@ public partial class ProxyLoginDialogContentViewModel : ViewModel
             }
             else
             {
-                CertificateHintMessage = ex.Message;
+                CertificateHintMessage = GetErrorMessage(ex);
             }
         }
         finally
@@ -189,7 +191,7 @@ public partial class ProxyLoginDialogContentViewModel : ViewModel
         DispatcherQueue?.TryEnqueue(() =>
         {
             if (IsReady || _isFinalizing) return;
-            ErrorMessage = ex.Message;
+            ErrorMessage = GetErrorMessage(ex);
             State = "Error";
         });
         if (_proxy is null) return;
@@ -312,5 +314,12 @@ public partial class ProxyLoginDialogContentViewModel : ViewModel
         proxy.HeadersCaptured -= ProxyOnHeadersCaptured;
         proxy.Error -= ProxyOnError;
         proxy.Dispose();
+    }
+
+    private static string GetErrorMessage(Exception ex)
+    {
+        return ex is AggregateException aggregate
+            ? aggregate.Flatten().InnerException?.Message ?? aggregate.Message
+            : ex.Message;
     }
 }
