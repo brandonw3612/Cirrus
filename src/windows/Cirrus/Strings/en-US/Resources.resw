@@ -982,6 +982,34 @@
     <value>An error occurred.</value>
     <comment>对话框 - 通过代理登录 - 状态 - 错误</comment>
   </data>
+  <data name="Dialogs.ProxyLoginDialog.CertificateCaption.Text" xml:space="preserve">
+    <value>CA Certificate</value>
+    <comment>对话框 - 通过代理登录 - CA 证书</comment>
+  </data>
+  <data name="Dialogs.ProxyLoginDialog.CertificateTrusted.Text" xml:space="preserve">
+    <value>Trusted</value>
+    <comment>对话框 - 通过代理登录 - CA 证书已信任</comment>
+  </data>
+  <data name="Dialogs.ProxyLoginDialog.TrustButton.Content" xml:space="preserve">
+    <value>Trust</value>
+    <comment>对话框 - 通过代理登录 - 信任按钮</comment>
+  </data>
+  <data name="Dialogs.ProxyLoginDialog.RevealCertificateTooltip" xml:space="preserve">
+    <value>Reveal CA Certificate in File Explorer</value>
+    <comment>对话框 - 通过代理登录 - 在资源管理器中显示证书提示</comment>
+  </data>
+  <data name="Dialogs.ProxyLoginDialog.CopyTooltip" xml:space="preserve">
+    <value>Copy</value>
+    <comment>对话框 - 通过代理登录 - 复制按钮提示</comment>
+  </data>
+  <data name="Dialogs.ProxyLoginDialog.CertificateHint" xml:space="preserve">
+    <value>Opened CA certificate. Install it into Trusted Root Certification Authorities.</value>
+    <comment>对话框 - 通过代理登录 - 手动信任证书提示</comment>
+  </data>
+  <data name="Dialogs.ProxyLoginDialog.State.ReadySubtitle.Text" xml:space="preserve">
+    <value>Ready to finish signing in</value>
+    <comment>对话框 - 通过代理登录 - 就绪副标题</comment>
+  </data>
   <data name="Views.SearchResultView.Header.Format" xml:space="preserve">
     <value>Search results for "{0}"</value>
     <comment>搜索结果视图 - 标题格式</comment>

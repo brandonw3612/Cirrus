@@ -236,6 +236,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) {
             throw "dotnet publish failed with exit code $LASTEXITCODE"
           }
+          if (-not (Test-Path (Join-Path $publishDir "copycat.exe"))) {
+            throw "Expected Copycat sidecar executable not found in $publishDir\copycat.exe"
+          }
 
       - name: Extract PDB debug symbols
         shell: pwsh

@@ -968,6 +968,27 @@
   <data name="Dialogs.ProxyLoginDialog.State.Error.Text" xml:space="preserve">
     <value>發生了錯誤。</value>
   </data>
+  <data name="Dialogs.ProxyLoginDialog.CertificateCaption.Text" xml:space="preserve">
+    <value>CA 證書</value>
+  </data>
+  <data name="Dialogs.ProxyLoginDialog.CertificateTrusted.Text" xml:space="preserve">
+    <value>已信任</value>
+  </data>
+  <data name="Dialogs.ProxyLoginDialog.TrustButton.Content" xml:space="preserve">
+    <value>信任</value>
+  </data>
+  <data name="Dialogs.ProxyLoginDialog.RevealCertificateTooltip" xml:space="preserve">
+    <value>在檔案總管中顯示 CA 證書</value>
+  </data>
+  <data name="Dialogs.ProxyLoginDialog.CopyTooltip" xml:space="preserve">
+    <value>複製</value>
+  </data>
+  <data name="Dialogs.ProxyLoginDialog.CertificateHint" xml:space="preserve">
+    <value>已打開 CA 證書，請將其安裝到「受信任的根憑證授權單位」。</value>
+  </data>
+  <data name="Dialogs.ProxyLoginDialog.State.ReadySubtitle.Text" xml:space="preserve">
+    <value>準備就緒，點擊完成即可登錄</value>
+  </data>
   <data name="Views.SearchResultView.Header.Format" xml:space="preserve">
     <value>“{0}”的搜索結果</value>
   </data>
