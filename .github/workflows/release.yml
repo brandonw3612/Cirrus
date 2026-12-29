@@ -480,6 +480,12 @@ jobs:
             exit 1
           fi
 
+          COPYCAT_HELPER="$APP_PATH/Contents/Frameworks/CopycatHelper.framework/Versions/Current/Helpers/copycat"
+          if [[ ! -x "$COPYCAT_HELPER" ]]; then
+            echo "::error::Missing or non-executable Copycat sidecar binary: $COPYCAT_HELPER"
+            exit 1
+          fi
+
           SIGN_INFO="$(codesign -dvvv "$APP_PATH" 2>&1 || true)"
           if ! printf '%s\n' "$SIGN_INFO" | grep -q '^Signature=adhoc$'; then
             echo "::error::Expected ad-hoc signature on $APP_PATH"
@@ -506,6 +512,11 @@ jobs:
               if [[ -d "$ver_dir/Updater.app" ]]; then
                 codesign --force --preserve-metadata=entitlements --sign - "$ver_dir/Updater.app"
               fi
+            elif [[ "$(basename "$fw")" == "CopycatHelper.framework" ]]; then
+              local helper="$fw/Versions/Current/Helpers/copycat"
+              if [[ -f "$helper" ]]; then
+                codesign --force --sign - "$helper"
+              fi
             fi
             codesign --force --sign - "$fw"
           }
@@ -522,6 +533,14 @@ jobs:
               if [[ -d "$INST" ]]; then
                 INST_SIGN_INFO="$(codesign -dvvv "$INST" 2>&1 || true)"
                 if ! printf '%s\n' "$INST_SIGN_INFO" | grep -q '^Signature=adhoc$'; then
+                  NEEDS_RESIGN=1
+                fi
+              fi
+            elif [[ "$(basename "$fw")" == "CopycatHelper.framework" ]]; then
+              HELPER="$fw/Versions/Current/Helpers/copycat"
+              if [[ -f "$HELPER" ]]; then
+                HELPER_SIGN_INFO="$(codesign -dvvv "$HELPER" 2>&1 || true)"
+                if ! printf '%s\n' "$HELPER_SIGN_INFO" | grep -q '^Signature=adhoc$'; then
                   NEEDS_RESIGN=1
                 fi
               fi

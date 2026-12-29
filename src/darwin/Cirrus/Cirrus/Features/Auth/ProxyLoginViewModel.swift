@@ -3,7 +3,6 @@ import CirrusCore
 import Copycat
 import Foundation
 import Observation
-import Security
 
 @Observable
 final class ProxyLoginViewModel {
@@ -93,10 +92,7 @@ final class ProxyLoginViewModel {
             }
 
             port = startedPort
-            let certURL = proxy.caCertificateURL
-            isCertificateTrusted = await Task.detached {
-                Self.checkCertificateTrust(at: certURL)
-            }.value
+            isCertificateTrusted = proxy.isCertificateTrusted
             state = .capturing
 
             captureTask = Task { [weak self] in
@@ -198,35 +194,5 @@ final class ProxyLoginViewModel {
         proxy?.onError = nil
         proxy?.onHeadersCaptured = nil
         proxy?.terminate()
-    }
-
-    private nonisolated static func checkCertificateTrust(at url: URL) -> Bool {
-        guard let pem = try? String(contentsOf: url, encoding: .utf8) else {
-            return false
-        }
-        let base64 = pem
-            .components(separatedBy: .newlines)
-            .filter { !$0.hasPrefix("-----") && !$0.isEmpty }
-            .joined()
-        guard let derData = Data(base64Encoded: base64),
-              let certificate = SecCertificateCreateWithData(nil, derData as CFData) else {
-            return false
-        }
-
-        var trustSettings: CFArray?
-        let status = SecTrustSettingsCopyTrustSettings(certificate, .user, &trustSettings)
-        guard status == errSecSuccess else {
-            return false
-        }
-        guard let settings = trustSettings as? [[String: Any]], !settings.isEmpty else {
-            return true
-        }
-        return settings.contains { entry in
-            guard let result = entry[kSecTrustSettingsResult as String] as? NSNumber else {
-                return true
-            }
-            let value = SecTrustSettingsResult(rawValue: result.uint32Value)
-            return value == .trustRoot || value == .trustAsRoot
-        }
     }
 }
